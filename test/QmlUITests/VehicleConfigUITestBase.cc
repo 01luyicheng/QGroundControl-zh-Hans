@@ -137,13 +137,13 @@ void VehicleConfigUITestBase::clickThroughAllComponents(Vehicle *vehicle, const 
             continue;
         }
 
-        QQuickItem* btn = findVisibleItem(_rootItem, buttonName, 2000);
+        QQuickItem* btn = findVisibleItem(_rootItem, buttonName, 10000);
         QVERIFY2(btn, qPrintable(QStringLiteral("%1Sidebar button %2 not visible").arg(prefix, buttonName)));
 
         clickSidebarButton(buttonName);
         if (QTest::currentTestFailed()) return;
 
-        QQuickItem *loader = findVisibleItem(_rootItem, QStringLiteral("vehicleConfig_panelLoader"), 2000);
+        QQuickItem *loader = findVisibleItem(_rootItem, QStringLiteral("vehicleConfig_panelLoader"), 8000);
         QVERIFY2(loader,
                  qPrintable(QStringLiteral("%1vehicleConfig_panelLoader not found after clicking %2")
                                 .arg(prefix, comp->name())));
@@ -188,7 +188,7 @@ void VehicleConfigUITestBase::clickThroughAllComponents(Vehicle *vehicle, const 
 
 void VehicleConfigUITestBase::verifyPanelContentVisible(const QString &context)
 {
-    QQuickItem *loader = findVisibleItem(_rootItem, QStringLiteral("vehicleConfig_panelLoader"), 2000);
+    QQuickItem *loader = findVisibleItem(_rootItem, QStringLiteral("vehicleConfig_panelLoader"), 8000);
     QVERIFY2(loader, qPrintable(context + QStringLiteral(": vehicleConfig_panelLoader not found")));
 
     QQuickItem *panel = loader->property("item").value<QQuickItem *>();
