@@ -412,6 +412,13 @@ QLocale::Language AppSettings::_qLocaleLanguageEarlyAccess(void)
         const QStringList args = QCoreApplication::arguments();
         for (const QString& arg : args) {
             if (arg.startsWith(QStringLiteral("--unittest"))) {
+                // Persist English so the AppSettings Fact agrees with the UI locale.
+                // Without this the Fact still reports the JSON default (Chinese) while
+                // the UI runs in English; the language-switch UI tests capture that
+                // Fact value as the "saved" language and restore the UI to Chinese,
+                // which then breaks every later test class that asserts on English
+                // object names.
+                settings.setValue(qLocaleLanguageName, QLocale::English);
                 return QLocale::English;
             }
         }
