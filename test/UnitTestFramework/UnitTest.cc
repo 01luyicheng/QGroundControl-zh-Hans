@@ -801,6 +801,18 @@ void UnitTest::initTestCase()
     // so no Chinese translators get installed and tr() returns English source text.
     // This is scoped to the test process only; normal application startup is unaffected.
     QLocale::setDefault(QLocale::c());
+
+    // The language-switch UI tests retranslate the running QML tree to Chinese and back.
+    // That translation stays installed for the rest of the process, so reset the stored
+    // language and reload the English source strings before each test class: any UI built
+    // by the class then starts in English and its hard-coded English object names match.
+    if (qgcApp()) {
+        Fact* const languageFact = SettingsManager::instance()->appSettings()->qLocaleLanguage();
+        if (languageFact->rawValue().toInt() != QLocale::English) {
+            languageFact->setRawValue(QLocale::English);
+        }
+        qgcApp()->setLanguage();
+    }
 }
 
 void UnitTest::cleanupTestCase()
