@@ -37,8 +37,11 @@
 
 QGC_LOGGING_CATEGORY(GuidedActionsControllerLog, "QMLControls.GuidedActionsController")
 
-QGeoCoordinate QGroundControlQmlGlobal::_coord = QGeoCoordinate(0.0,0.0);
-double QGroundControlQmlGlobal::_zoom = 2;
+// First-run map position. Upstream starts at (0, 0) in the Gulf of Guinea, which is a
+// blank patch of ocean for a new user. Start on mainland China at a country-wide zoom;
+// the position is persisted from then on, so existing users keep their saved view.
+QGeoCoordinate QGroundControlQmlGlobal::_coord = QGeoCoordinate(35.0, 105.0);
+double QGroundControlQmlGlobal::_zoom = 4;
 
 QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)
     : QObject(parent)
