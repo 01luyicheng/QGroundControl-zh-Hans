@@ -7,13 +7,8 @@
 
 namespace {
 
-struct Projections
-{
-    QGeoProjectionGCJ gcj;
-    QGeoProjectionWebMercator plain;
-};
-
-Projections _makeProjections(const QGeoCoordinate& center)
+// QGeoProjection is neither copyable nor movable, so set the camera in place.
+void _setCamera(QGeoProjection& projection, const QGeoCoordinate& center)
 {
     QGeoCameraData camera;
     camera.setCenter(center);
@@ -21,12 +16,8 @@ Projections _makeProjections(const QGeoCoordinate& center)
     camera.setBearing(0.0);
     camera.setTilt(0.0);
 
-    Projections projections;
-    projections.gcj.setViewportSize(QSize(1024, 768));
-    projections.gcj.setCameraData(camera, true);
-    projections.plain.setViewportSize(QSize(1024, 768));
-    projections.plain.setCameraData(camera, true);
-    return projections;
+    projection.setViewportSize(QSize(1024, 768));
+    projection.setCameraData(camera, true);
 }
 
 QPointF _toPoint(const QDoubleVector2D& vector)
@@ -40,10 +31,10 @@ QPointF _toPoint(const QDoubleVector2D& vector)
 void QGeoProjectionGCJTest::_testInsideChinaRoundTrip()
 {
     const QGeoCoordinate beijing(39.9042, 116.4074);
-    const Projections projections = _makeProjections(beijing);
+    QGeoProjectionGCJ gcj;
+    _setCamera(gcj, beijing);
 
-    const QGeoCoordinate back =
-        projections.gcj.itemPositionToCoordinate(projections.gcj.coordinateToItemPosition(beijing));
+    const QGeoCoordinate back = gcj.itemPositionToCoordinate(gcj.coordinateToItemPosition(beijing));
     QVERIFY2(back.distanceTo(beijing) < 1.0,
              qPrintable(QStringLiteral("round trip error %1 m").arg(back.distanceTo(beijing))));
     QCOMPARE(back.altitude(), beijing.altitude());
@@ -53,29 +44,36 @@ void QGeoProjectionGCJTest::_testInsideChinaRoundTrip()
 void QGeoProjectionGCJTest::_testInsideChinaOffsetIsApplied()
 {
     const QGeoCoordinate beijing(39.9042, 116.4074);
-    const Projections projections = _makeProjections(beijing);
+    QGeoProjectionGCJ gcj;
+    QGeoProjectionWebMercator plain;
+    _setCamera(gcj, beijing);
+    _setCamera(plain, beijing);
 
-    const QPointF compensated = _toPoint(projections.gcj.coordinateToItemPosition(beijing));
-    const QPointF plain = _toPoint(projections.plain.coordinateToItemPosition(beijing));
-    QVERIFY2(QLineF(compensated, plain).length() > 1.0,
-             qPrintable(
-                 QStringLiteral("GCJ-02 compensation is not visible: %1 px").arg(QLineF(compensated, plain).length())));
+    const QPointF compensated = _toPoint(gcj.coordinateToItemPosition(beijing));
+    const QPointF plainItem = _toPoint(plain.coordinateToItemPosition(beijing));
+    QVERIFY2(
+        QLineF(compensated, plainItem).length() > 1.0,
+        qPrintable(
+            QStringLiteral("GCJ-02 compensation is not visible: %1 px").arg(QLineF(compensated, plainItem).length())));
 }
 
 // Coordinates outside mainland China pass through unchanged.
 void QGeoProjectionGCJTest::_testOutsideChinaNoOffset()
 {
     const QGeoCoordinate newYork(40.7128, -74.0060);
-    const Projections projections = _makeProjections(newYork);
+    QGeoProjectionGCJ gcj;
+    QGeoProjectionWebMercator plain;
+    _setCamera(gcj, newYork);
+    _setCamera(plain, newYork);
 
-    const QPointF compensated = _toPoint(projections.gcj.coordinateToItemPosition(newYork));
-    const QPointF plain = _toPoint(projections.plain.coordinateToItemPosition(newYork));
+    const QPointF compensated = _toPoint(gcj.coordinateToItemPosition(newYork));
+    const QPointF plainItem = _toPoint(plain.coordinateToItemPosition(newYork));
     QVERIFY2(
-        QLineF(compensated, plain).length() < 0.001,
-        qPrintable(QStringLiteral("unexpected offset outside China: %1 px").arg(QLineF(compensated, plain).length())));
+        QLineF(compensated, plainItem).length() < 0.001,
+        qPrintable(
+            QStringLiteral("unexpected offset outside China: %1 px").arg(QLineF(compensated, plainItem).length())));
 
-    const QGeoCoordinate back =
-        projections.gcj.itemPositionToCoordinate(projections.gcj.coordinateToItemPosition(newYork));
+    const QGeoCoordinate back = gcj.itemPositionToCoordinate(gcj.coordinateToItemPosition(newYork));
     QVERIFY2(back.distanceTo(newYork) < 0.01,
              qPrintable(QStringLiteral("round trip error %1 m").arg(back.distanceTo(newYork))));
 }
