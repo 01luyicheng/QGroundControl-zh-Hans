@@ -425,6 +425,14 @@ parse:
         SOURCES: *one_per_line
         OUTPUT_DIRECTORY: 1
 
+    # Same shape as qt_add_library: name and STATIC/SHARED share a line, plugin keywords keep their value.
+    qt_add_plugin:
+      pargs: [[2], ['*', {max_pargs_hwrap: 1}]]
+      kwargs:
+        CLASS_NAME: 1
+        OUTPUT_TARGETS: 1
+        OUTPUT_DIRECTORY: 1
+
     qt_add_qml_module:
       pargs:
         nargs: 1
