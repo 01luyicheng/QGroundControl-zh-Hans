@@ -31,22 +31,27 @@
 | Windows x64 | `QGroundControl-installer-AMD64.exe` | 直接安装(未签名,SmartScreen 提示时选择「仍要运行」) |
 | Linux x64 | `QGroundControl-x86_64.AppImage` | `chmod +x` 后直接运行(glibc 2.38+) |
 
-首次启动后在 应用设置 → General → Language 中选择简体中文。
+首次启动后界面语言默认跟随系统；中文系统即为简体中文，其他语言可在 应用设置 → General → Language 切换。
 
 ### 3. 中国大陆改版默认值（开箱即用，无需申请API）
 
-为适配国内使用，本版默认值与上游不同，默认即可用，无需申请任何 API Key：
+为适配国内使用，本版在中国大陆首次启动即可直接使用，无需申请任何 API Key：
 
 | 项目 | 上游默认 | 本版默认 | 说明 |
 |---|---|---|---|
-| 地图提供商 | Bing（国内不可访问，会白屏） | **高德 AMap（免 Key）** | 大陆直连可用，无需注册或 Token |
-| 地图类型 | Hybrid | **Road（街道图）** | 另有 Satellite（卫星图）可切换 |
-| 界面语言 | 跟随系统 | **简体中文** | 首次启动即中文 |
+| 地图提供商 | Bing | **按系统地区自适应** | 中国大陆默认高德 AMap（免 Key、直连可用）；其他地区沿用 Bing |
+| 地图类型 | Hybrid | **按图源自适应** | 大陆默认 Road（街道图），Bing 默认 Hybrid |
+| 界面语言 | 跟随系统 | 跟随系统 | 中文系统自动显示简体中文；其他语言跟随系统 |
 | 首次地图位置 | (0, 0) 大西洋 | **按系统地区** | 中文系统显示中国，其他国家显示本国 |
+
+#### 默认值怎么来的
+
+- 界面语言保持**跟随系统**：中文系统首次启动即为简体中文（得益于本仓库补全的 `zh_CN` 翻译），英文等其他系统维持原语言，不会把中文强加给全球用户。
+- 地图默认值**按系统地区自动选择**：仅当用户从未保存过地图设置、且系统地区为中国大陆时，首次默认 `AMap Road`；其他地区保持上游 `Bing Hybrid`。用户在设置里手动改过之后，不再自动覆盖。
 
 #### 地图选择
 
-- **高德 AMap（默认）**：免费、无需 Token，大陆直连可用，开箱即用。街道图和卫星图在 **General → Maps → Map Type** 切换。
+- **高德 AMap（中国大陆默认）**：免费、无需 Token，大陆直连可用，开箱即用。街道图和卫星图在 **General → Maps → Map Type** 切换。
 - **天地图 (TianDiTu)**：中国官方地图，但需要免费 API Token。如需使用，去 [天地图开放平台](https://lbs.tianditu.gov.cn) 申请免费 Key，填入 **General → Maps → TianDiTu Token**，然后将 Map Provider 切换为 TianDiTu。
 
 如需使用其他地图（Bing、Google、Mapbox、Esri、VWorld 等），在 **General → Maps → Map Provider** 下拉框切换即可。这些海外地图在国内可能访问受限。
@@ -57,11 +62,12 @@
 
 本 fork 以某一上游 master 快照为基线,且直接修改了上游文件,同步时以下位置最易冲突:
 
-- `src/Settings/App.SettingsGroup.json`、`src/Settings/AppSettings.cc`(语言默认值等 fork 改动)
+- `src/Settings/FlightMapSettings.cc`、`src/Settings/FlightMap.SettingsGroup.json`(地区自适应默认地图源)
 - `translations/qgc_source_zh_CN.ts`、`qgc_json_zh_CN.ts`(上游 Crowdin 会定期重写)
 - 做过 `qsTr()`/`tr()` 包裹改造的 `src` 源文件
+- `src/QtLocationPlugin/` 下的 AMap 图源与 GCJ-02 投影补偿
 
-发布前执行 `git fetch origin && git rebase origin/master` 同步上游。ts 文件冲突时保留本地译文、再合并上游新增条目(可借助 `lupdate`)。注意:界面语言默认值改动依赖 Qt6 的 `QLocale::Chinese` 枚举数值(= 58,JSON 里硬编码),升级 Qt 大版本时需复核该数值是否变化。
+发布前执行 `git fetch origin && git rebase origin/master` 同步上游。ts 文件冲突时保留本地译文、再合并上游新增条目(可借助 `lupdate`)。界面语言保持跟随系统,不再硬编码 `QLocale::Chinese` 数值;地图默认值仅在中国大陆首次运行且无历史设置时生效。
 
 ## 构建
 
