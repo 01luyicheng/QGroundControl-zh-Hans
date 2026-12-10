@@ -39,16 +39,19 @@
 
 | 项目 | 上游默认 | 本版默认 | 说明 |
 |---|---|---|---|
-| 地图提供商 | Bing（国内不可访问，会白屏） | **OpenStreetMap（免费，无需Token）** | 国际开源地图，国内可访问，无需 Token |
-| 地图类型 | Hybrid | **Map（道路图）** | OpenStreetMap 道路图 |
+| 地图提供商 | Bing（国内不可访问，会白屏） | **高德 AMap（免 Key）** | 大陆直连可用，无需注册或 Token |
+| 地图类型 | Hybrid | **Road（街道图）** | 另有 Satellite（卫星图）可切换 |
 | 界面语言 | 跟随系统 | **简体中文** | 首次启动即中文 |
+| 首次地图位置 | (0, 0) 大西洋 | **按系统地区** | 中文系统显示中国，其他国家显示本国 |
 
 #### 地图选择
 
-- **OpenStreetMap（默认）**：免费、无需 Token，国内可访问，开箱即用。
-- **天地图 (TianDiTu)**：中国官方地图，国内访问质量更好，但需要免费 API Token。如需使用，去 [天地图开放平台](https://lbs.tianditu.gov.cn) 申请免费 Key，填入 **General → Maps → TianDiTu Token**，然后将 Map Provider 切换为 TianDiTu。
+- **高德 AMap（默认）**：免费、无需 Token，大陆直连可用，开箱即用。街道图和卫星图在 **General → Maps → Map Type** 切换。
+- **天地图 (TianDiTu)**：中国官方地图，但需要免费 API Token。如需使用，去 [天地图开放平台](https://lbs.tianditu.gov.cn) 申请免费 Key，填入 **General → Maps → TianDiTu Token**，然后将 Map Provider 切换为 TianDiTu。
 
 如需使用其他地图（Bing、Google、Mapbox、Esri、VWorld 等），在 **General → Maps → Map Provider** 下拉框切换即可。这些海外地图在国内可能访问受限。
+
+> 注意：高德瓦片使用 GCJ-02（火星坐标），而飞控上报的是 WGS-84，国内显示约有数百米偏移。仓库已内置 `QGCGeo::wgs84ToGcj02/gcj02ToWgs84` 转换函数，投影级补偿尚未接入。
 
 ## 与上游同步
 
