@@ -48,6 +48,8 @@ qt_add_plugin(QGCLocation
     QGeoFileTileCacheQGC.h
     QGeoMapReplyQGC.cpp
     QGeoMapReplyQGC.h
+    QGeoProjectionGCJ.cpp
+    QGeoProjectionGCJ.h
     QGeoServiceProviderPluginQGC.cpp
     QGeoServiceProviderPluginQGC.h
     QGeoTiledMappingManagerEngineQGC.cpp
@@ -69,6 +71,7 @@ target_link_libraries(QGCLocation
         QGCDatabase
         QGCFileSystem
         QGCFormat
+        QGCGeoMath
         QGCLogging
         QGCNetwork
     PUBLIC
