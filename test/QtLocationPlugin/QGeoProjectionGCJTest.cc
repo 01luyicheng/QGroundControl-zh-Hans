@@ -30,14 +30,15 @@ QPointF _toPoint(const QDoubleVector2D& vector)
 // Item positions must map back to the original WGS-84 coordinate.
 void QGeoProjectionGCJTest::_testInsideChinaRoundTrip()
 {
-    const QGeoCoordinate beijing(39.9042, 116.4074, 123.0);
+    const QGeoCoordinate beijing(39.9042, 116.4074);
     QGeoProjectionGCJ gcj;
     _setCamera(gcj, beijing);
 
+    // Item positions are 2D, so only the horizontal position round-trips.
     const QGeoCoordinate back = gcj.itemPositionToCoordinate(gcj.coordinateToItemPosition(beijing));
+    QVERIFY(back.isValid());
     QVERIFY2(back.distanceTo(beijing) < 1.0,
              qPrintable(QStringLiteral("round trip error %1 m").arg(back.distanceTo(beijing))));
-    QCOMPARE(back.altitude(), 123.0);
 }
 
 // The compensation must actually move the item relative to a plain Web Mercator projection.
