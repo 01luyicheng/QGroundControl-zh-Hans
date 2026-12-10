@@ -401,34 +401,8 @@ QLocale::Language AppSettings::_qLocaleLanguageEarlyAccess(void)
 {
     QSettings settings;
 
-    QLocale::Language localeLanguage;
-
-    // Unit tests run inside the full QGCApplication but assert on English source
-    // strings. The test harness clears settings on boot, so on a fresh install we
-    // default to English (not Chinese) so tr() returns English. A stored value —
-    // e.g. one the test itself writes when switching languages — is still respected
-    // below, so the UI language-switch tests keep working.
-    if (!settings.contains(qLocaleLanguageName)) {
-        const QStringList args = QCoreApplication::arguments();
-        for (const QString& arg : args) {
-            if (arg.startsWith(QStringLiteral("--unittest"))) {
-                // Persist English so the AppSettings Fact agrees with the UI locale.
-                // Without this the Fact still reports the JSON default (Chinese) while
-                // the UI runs in English; the language-switch UI tests capture that
-                // Fact value as the "saved" language and restore the UI to Chinese,
-                // which then breaks every later test class that asserts on English
-                // object names.
-                settings.setValue(qLocaleLanguageName, QLocale::English);
-                return QLocale::English;
-            }
-        }
-        localeLanguage = QLocale::Chinese;
-        settings.setValue(qLocaleLanguageName, localeLanguage);
-        return localeLanguage;
-    }
-
     // Note that the AppSettings group has no group name
-    localeLanguage = static_cast<QLocale::Language>(settings.value(qLocaleLanguageName).toInt());
+    QLocale::Language localeLanguage = static_cast<QLocale::Language>(settings.value(qLocaleLanguageName).toInt());
     for (auto& languageInfo: _rgLanguageInfo) {
         if (languageInfo.languageId == localeLanguage) {
             return localeLanguage;
@@ -441,7 +415,7 @@ QLocale::Language AppSettings::_qLocaleLanguageEarlyAccess(void)
     }
 #endif
 
-    localeLanguage = QLocale::Chinese;
+    localeLanguage = QLocale::AnyLanguage;
     settings.setValue(qLocaleLanguageName, localeLanguage);
 
     return localeLanguage;
