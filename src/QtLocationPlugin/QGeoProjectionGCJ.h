@@ -21,5 +21,6 @@ public:
     ~QGeoProjectionGCJ() override = default;
 
     QGeoCoordinate itemPositionToCoordinate(const QDoubleVector2D& pos, bool clipToViewport = true) const override;
-    QDoubleVector2D coordinateToItemPosition(const QGeoCoordinate& coordinate, bool clipToViewport = true) const override;
+    QDoubleVector2D coordinateToItemPosition(const QGeoCoordinate& coordinate,
+                                             bool clipToViewport = true) const override;
 };

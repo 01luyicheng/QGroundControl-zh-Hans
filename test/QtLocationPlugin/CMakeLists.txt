@@ -20,13 +20,19 @@ target_sources(
         QGCTileCacheDatabaseTest.h
         QGCTileSetTest.cc
         QGCTileSetTest.h
+        QGeoProjectionGCJTest.cc
+        QGeoProjectionGCJTest.h
         UrlFactoryTest.cc
         UrlFactoryTest.h
 )
 
 target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+# The GCJ-02 projection derives from Qt's private QGeoProjectionWebMercator.
+target_link_libraries(QGCUnitTests PRIVATE Qt6::LocationPrivate)
+
 add_qgc_test(MapProviderTest LABELS Unit)
+add_qgc_test(QGeoProjectionGCJTest LABELS Unit)
 add_qgc_test(QGeoMapReplyQGCTest LABELS Unit)
 add_qgc_test(QGCCacheWorkerTest LABELS Unit)
 add_qgc_test(QGCCachedTileSetTest LABELS Unit)

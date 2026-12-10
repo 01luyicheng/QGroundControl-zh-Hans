@@ -3,8 +3,8 @@
 #include <QtLocation/private/qgeomaptype_p.h>
 #include <QtLocation/private/qgeotiledmap_p_p.h>
 
-#include "QGeoProjectionGCJ.h"
 #include "QGCLoggingCategory.h"
+#include "QGeoProjectionGCJ.h"
 #include "QGeoTiledMappingManagerEngineQGC.h"
 
 QGC_LOGGING_CATEGORY(QGeoTiledMapQGCLog, "QtLocationPlugin.QGeoTiledMapQGC")
@@ -16,8 +16,7 @@ class QGeoTiledMapQGCPrivate : public QGeoTiledMapPrivate
 public:
     explicit QGeoTiledMapQGCPrivate(QGeoTiledMappingManagerEngine* engine)
         : QGeoTiledMapPrivate(engine)
-    {
-    }
+    {}
 
 protected:
     void changeActiveMapType(const QGeoMapType& mapType) override;
@@ -66,9 +65,7 @@ QGeoTiledMapQGC::~QGeoTiledMapQGC()
 
 QGeoMap::Capabilities QGeoTiledMapQGC::capabilities() const
 {
-    return Capabilities(SupportsVisibleRegion
-                        | SupportsAnchoringCoordinate
-                        | SupportsVisibleArea);
+    return Capabilities(SupportsVisibleRegion | SupportsAnchoringCoordinate | SupportsVisibleArea);
 }
 
 /*void QGeoTiledMapQGC::evaluateCopyrights(const QSet<QGeoTileSpec>& visibleTiles)
