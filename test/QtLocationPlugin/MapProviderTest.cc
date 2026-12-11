@@ -1,10 +1,11 @@
 #include "MapProviderTest.h"
 
-#include <QtCore/QtMath>
-
 #include <array>
 #include <memory>
 
+#include <QtCore/QtMath>
+
+#include "AMapProvider.h"
 #include "GenericMapProvider.h"
 #include "MapProvider.h"
 #include "QGCTileSet.h"
@@ -16,17 +17,13 @@ public:
                                  const QString& imageFormat = QStringLiteral("png"),
                                  quint32 avgSize = QGC_AVERAGE_TILE_SIZE)
         : MapProvider(name, QString(), imageFormat, avgSize, MapProvider::CustomMap)
-    {
-    }
+    {}
 
     using MapProvider::_getServerNum;
     using MapProvider::_tileXYToQuadKey;
 
 private:
-    QString _getURL(int, int, int) const override
-    {
-        return {};
-    }
+    QString _getURL(int, int, int) const override { return {}; }
 };
 
 // --- Image format detection ---
@@ -236,6 +233,28 @@ void MapProviderTest::_testGettersReturnConstructorValues()
     QVERIFY(!p.isElevationProvider());
     QVERIFY(!p.isBingProvider());
     QVERIFY(p.getMapId() > 0);
+}
+
+// --- AMap tile URLs ---
+
+void MapProviderTest::_testAMapRoadTileUrl()
+{
+    AMapRoadProvider provider;
+    const QString url = provider.getTileURL(1686, 777, 11).toString();
+    // The host needs a two-digit server number: webrd01..webrd04 (webrd1 does not resolve).
+    QVERIFY2(url.startsWith(QStringLiteral("https://webrd0")), qPrintable(url));
+    QVERIFY2(url.contains(QStringLiteral(".is.autonavi.com/appmaptile")), qPrintable(url));
+    QVERIFY2(url.contains(QStringLiteral("style=7")), qPrintable(url));
+    QVERIFY2(url.endsWith(QStringLiteral("x=1686&y=777&z=11")), qPrintable(url));
+}
+
+void MapProviderTest::_testAMapSatelliteTileUrl()
+{
+    AMapSatelliteProvider provider;
+    const QString url = provider.getTileURL(1686, 777, 11).toString();
+    // Satellite tiles are served by webst, not webrd.
+    QVERIFY2(url.startsWith(QStringLiteral("https://webst0")), qPrintable(url));
+    QVERIFY2(url.contains(QStringLiteral("style=6")), qPrintable(url));
 }
 
 UT_REGISTER_TEST(MapProviderTest, TestLabel::Unit)

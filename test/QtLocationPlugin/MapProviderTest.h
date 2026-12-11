@@ -30,4 +30,6 @@ private slots:
     void _testGetServerNumBasic();
     void _testGetServerNumWrap();
     void _testGettersReturnConstructorValues();
+    void _testAMapRoadTileUrl();
+    void _testAMapSatelliteTileUrl();
 };
