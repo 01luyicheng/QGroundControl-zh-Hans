@@ -4,6 +4,7 @@
 #include <QtCore/QSettings>
 #include <QtCore/QString>
 
+#include "AppMessages.h"
 #include "QGCLoggingCategory.h"
 
 namespace {
