@@ -1,10 +1,10 @@
 #include "FlightMapSettings.h"
 
-#include "QGCLoggingCategory.h"
-
 #include <QtCore/QLocale>
 #include <QtCore/QSettings>
 #include <QtCore/QString>
+
+#include "QGCLoggingCategory.h"
 
 namespace {
 
@@ -19,8 +19,7 @@ void applyRegionDefaultMapSource()
 
     QSettings settings;
     settings.beginGroup(FlightMapSettings::settingsGroup);
-    if (settings.contains(FlightMapSettings::mapProviderName) ||
-        settings.contains(FlightMapSettings::mapTypeName)) {
+    if (settings.contains(FlightMapSettings::mapProviderName) || settings.contains(FlightMapSettings::mapTypeName)) {
         return;
     }
 
@@ -33,7 +32,7 @@ void applyRegionDefaultMapSource()
     settings.setValue(FlightMapSettings::mapTypeName, QStringLiteral("Road"));
 }
 
-} // namespace
+}  // namespace
 
 DECLARE_SETTINGGROUP(FlightMap, "FlightMap")
 {
