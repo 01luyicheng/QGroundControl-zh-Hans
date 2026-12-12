@@ -11179,26 +11179,6 @@ Switch to raw joystick mode and calibrate again?</source>
       <source>Assigned buttons</source>
       <translation>已分配按键</translation>
     </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="197"/>
-      <source>Function: </source>
-      <translation>功能：</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="202"/>
-      <source>Shift Function: </source>
-      <translation>组合功能：</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="322"/>
-      <source>QGC functions do not support shift actions</source>
-      <translation>QGC 功能不支持组合键动作</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="328"/>
-      <source>No firmware support</source>
-      <translation>固件不支持</translation>
-    </message>
   </context>
   <context>
     <name>JoystickComponentSettings</name>
@@ -23236,16 +23216,6 @@ Create them again to have terrain elevation without an internet connection.</sou
       <translation>未知类型：%1</translation>
     </message>
     <message>
-      <location filename="../src/QtLocationPlugin/Providers/TianDiTuProvider.h" line="30"/>
-      <source>TianDiTu Road</source>
-      <translation>天地图道路</translation>
-    </message>
-    <message>
-      <location filename="../src/QtLocationPlugin/Providers/TianDiTuProvider.h" line="42"/>
-      <source>TianDiTu Satellite</source>
-      <translation>天地图卫星影像</translation>
-    </message>
-    <message>
       <location filename="../src/Utilities/Compression/QGCCompression.cc" line="1013"/>
       <source>Failed to open compressed file: %1</source>
       <translation>无法打开压缩文件：%1</translation>
@@ -28979,14 +28949,6 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/QmlControls/OfflineMapButton.qml" line="52"/>
       <source>%1 (%n tile(s))</source>
       <translation><numerusform>%1（%n 个瓦片）</numerusform></translation>
-    </message>
-  </context>
-  <context>
-    <name>FactBitMaskCheckBoxSlider</name>
-    <message>
-      <location filename="../src/FactSystem/FactControls/FactBitMaskCheckBoxSlider.qml" line="11"/>
-      <source>Continue in Auto mode</source>
-      <translation>在自动模式下继续</translation>
     </message>
   </context>
   <context>

@@ -1,7 +1,7 @@
 {
   "files": {
     "translations/qgc_source_zh_CN.ts": {
-      "total": 5359,
+      "total": 5358,
       "unfinished": 11,
       "fake": [
         [
@@ -9622,16 +9622,6 @@
           [
             "../src/Utilities/Parsing/Json/JsonParsing.cc",
             "192"
-          ]
-        ]
-      ],
-      [
-        "QObject",
-        "TianDiTu Road",
-        [
-          [
-            "../src/QtLocationPlugin/Providers/TianDiTuProvider.h",
-            "30"
           ]
         ]
       ],

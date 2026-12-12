@@ -34,9 +34,11 @@ private:
 class AMapRoadProvider : public AMapProvider
 {
 public:
+    // Provider names are persisted in settings and parsed as "<provider> <type>",
+    // so they must stay untranslated identifiers like the other providers.
     AMapRoadProvider()
-        : AMapProvider(QObject::tr("AMap Road"), QStringLiteral("https://www.amap.com/"), QStringLiteral("png"),
-                       AVERAGE_AMAP_ROAD_MAP, MapProvider::StreetMap, QStringLiteral("webrd"), QStringLiteral("7"))
+        : AMapProvider(QStringLiteral("AMap Road"), QStringLiteral("https://www.amap.com/"), QStringLiteral("png"), AVERAGE_AMAP_ROAD_MAP, MapProvider::StreetMap,
+                       QStringLiteral("webrd"), QStringLiteral("7"))
     {}
 };
 
@@ -44,7 +46,7 @@ class AMapSatelliteProvider : public AMapProvider
 {
 public:
     AMapSatelliteProvider()
-        : AMapProvider(QObject::tr("AMap Satellite"), QStringLiteral("https://www.amap.com/"), QStringLiteral("jpg"),
-                       AVERAGE_AMAP_SAT_MAP, MapProvider::SatelliteMapDay, QStringLiteral("webst"), QStringLiteral("6"))
+        : AMapProvider(QStringLiteral("AMap Satellite"), QStringLiteral("https://www.amap.com/"), QStringLiteral("jpg"), AVERAGE_AMAP_SAT_MAP, MapProvider::SatelliteMapDay,
+                       QStringLiteral("webst"), QStringLiteral("6"))
     {}
 };
