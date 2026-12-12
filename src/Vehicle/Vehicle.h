@@ -216,6 +216,7 @@ public:
     Q_PROPERTY(bool           rover                                READ rover                                                         NOTIFY vehicleTypeChanged)
     Q_PROPERTY(bool           sub                                  READ sub                                                           NOTIFY vehicleTypeChanged)
     Q_PROPERTY(QString        prearmError                          READ prearmError                          WRITE setPrearmError     NOTIFY prearmErrorChanged)
+    Q_PROPERTY(QString        prearmErrorDisplayText               READ prearmErrorDisplayText               NOTIFY prearmErrorChanged)
     Q_PROPERTY(int            sensorsPresentBits                   READ sensorsPresentBits                                            NOTIFY sensorsPresentBitsChanged)
     Q_PROPERTY(int            sensorsEnabledBits                   READ sensorsEnabledBits                                            NOTIFY sensorsEnabledBitsChanged)
     Q_PROPERTY(int            sensorsHealthBits                    READ sensorsHealthBits                                             NOTIFY sensorsHealthBitsChanged)
@@ -487,6 +488,7 @@ public:
     void setGuidedMode(bool guidedMode);
 
     QString prearmError() const { return _prearmError; }
+    QString prearmErrorDisplayText() const;
     void setPrearmError(const QString& prearmError);
 
     QmlObjectListModel* cameraTriggerPoints ();

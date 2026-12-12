@@ -32,7 +32,7 @@ Rectangle {
             visible:                    _prearmErrorVisible
             color:                      "black"
             font.pointSize:             ScreenTools.largeFontPointSize
-            text:                       _activeVehicle ? _activeVehicle.prearmError : ""
+            text:                       _activeVehicle ? _activeVehicle.prearmErrorDisplayText : ""
         }
 
         QGCLabel {

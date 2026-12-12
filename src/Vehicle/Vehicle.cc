@@ -2301,6 +2301,11 @@ void Vehicle::cancelRequestMessage(void* resultHandlerData)
     }
 }
 
+QString Vehicle::prearmErrorDisplayText() const
+{
+    return StatusTextTranslator::translate(_prearmError, px4Firmware());
+}
+
 void Vehicle::setPrearmError(const QString& prearmError)
 {
     _prearmError = prearmError;
