@@ -20,7 +20,7 @@
 ### 3. 翻译全量覆盖(2026-11-22)
 
 - ts 与源码全量对齐:从 src/(含 .js)重新提取全部 `tr/qsTr/translate` 条目,补入 `qgc_source_zh_CN.ts` 1517 条、`qgc_json_zh_CN.ts` 346 条(此前这些句子因不在 ts 中运行时直接英文回退)。
-- 两个 ts 全文件翻译收尾:除白名单(纯缩写/单位/参数名/文件 glob/固件机架模式名等 293 条)与 30 条 MockLink 测试专用条目外,全部界面文案为中文——包括固件刷写、PX4/ArduPilot 传感器校准、失控保护/安全设置页描述、日志事件目录、地图/视频/摇杆交互等此前整页英文的区域。
+- 两个 ts 持续翻译收尾:固件刷写、PX4/ArduPilot 传感器校准、失控保护/安全设置页描述、日志事件目录、地图/视频/摇杆交互、电机识别与连接错误等用户可见文案已有中文。当前检查器统计的未完成条目仅为 MockLink 开发模拟界面、少量搜索关键词和技术标识;纯缩写、单位、参数名、文件 glob 与固件机架模式名按需要保留原文。
 - 术语统一:vehicle=载具、failsafe=故障保护、arm=解锁、disarm=上锁、fence=围栏、RTL=返航,并修正基线遗留的繁体字与禁用词。
 
 ### 4. 飞控消息友好翻译(STATUSTEXT)
@@ -45,6 +45,14 @@
 | Linux x64 | `QGroundControl-x86_64.AppImage` | `chmod +x` 后直接运行(glibc 2.38+) |
 
 首次启动时界面语言**跟随系统**;中文系统自动显示简体中文,其他语言可在首启「偏好设置」或 **应用设置 → General → Language** 中切换。部分设置元数据的完整翻译需重启后生效。
+
+每个安装包均附同名 `.sha256` 文件。Linux 下载 AppImage 与校验文件后,在下载目录执行:
+
+```bash
+sha256sum -c QGroundControl-x86_64.AppImage.sha256
+```
+
+Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`,再与 `.sha256` 文件中的哈希值比对。
 
 ### 中国大陆默认值(开箱即用,无需申请 API Key)
 
