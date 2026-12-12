@@ -63,6 +63,7 @@ FirstRunPrompt {
         QGCGroupBox {
             Layout.fillWidth: true
             Layout.maximumWidth: _descriptionWidth
+            visible: QGroundControl.corePlugin.showInitialSetupLanguage
             heading: qsTr("Language")
             headingDescription: qsTr("Choose the application language. Some setting descriptions are fully translated after a restart.")
 
