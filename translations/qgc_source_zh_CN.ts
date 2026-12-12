@@ -1573,6 +1573,11 @@
       <source>Int. Pressure failsafe:</source>
       <translation>内部压力故障保护：</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponentSummarySub.qml" line="39"/>
+      <source>Firmware not supported</source>
+      <translation>不支持该固件</translation>
+    </message>
   </context>
   <context>
     <name>APMFirmwarePlugin</name>
@@ -3436,6 +3441,26 @@ Click Ok to start calibration.</source>
       <source>Ready</source>
       <translation>就绪</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponentSummary.qml" line="51"/>
+      <source>Primary</source>
+      <translation>主</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponentSummary.qml" line="54"/>
+      <source>Secondary</source>
+      <translation>第二</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponentSummary.qml" line="57"/>
+      <source>Tertiary</source>
+      <translation>第三</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponentSummary.qml" line="59"/>
+      <source>Unused</source>
+      <translation>未使用</translation>
+    </message>
   </context>
   <context>
     <name>APMServoComponent</name>
@@ -3601,6 +3626,11 @@ Please place your vehicle in water, click the button, and wait. Note that the th
       <location filename="../src/AutoPilotPlugins/APM/APMSubMotorComponent.qml" line="227"/>
       <source>Auto-Detect Directions</source>
       <translation>自动检测方向</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSubMotorComponent.qml" line="162"/>
+      <source>A 10 second cooldown is required before testing again, please stand by...</source>
+      <translation>再次测试前需要冷却 10 秒，请稍候…</translation>
     </message>
   </context>
   <context>
@@ -5423,6 +5453,11 @@ Click Ok to start the auto-tuning process.
       <source>Scan for Devices</source>
       <translation>扫描设备</translation>
     </message>
+    <message>
+      <location filename="../src/AppSettings/BluetoothSettings.qml" line="471"/>
+      <source>%1 [Connected]</source>
+      <translation>%1 [已连接]</translation>
+    </message>
   </context>
   <context>
     <name>BluetoothWorker</name>
@@ -6469,6 +6504,11 @@ Click Ok to start the auto-tuning process.
       <location filename="../src/AutoPilotPlugins/Common/ESP8266Component.h" line="14"/>
       <source>The ESP8266 WiFi Bridge Component is used to setup the WiFi link.</source>
       <translation>ESP8266 WiFi 桥接组件用于设置 WiFi 链接。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Common/ESP8266Component.qml" line="136"/>
+      <source>Access Point Mode</source>
+      <translation>接入点模式</translation>
     </message>
   </context>
   <context>
@@ -7830,6 +7870,44 @@ Click Ok to start the auto-tuning process.
       <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="581"/>
       <source>Flash ChibiOS Bootloader</source>
       <translation>刷写 ChibiOS Bootloader</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="213"/>
+      <source>Firmware Files</source>
+      <translation>固件文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="275"/>
+      <source>No supported flight stack is available for firmware upgrade.</source>
+      <translation>没有可用于固件升级的受支持飞控栈。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="603"/>
+      <source>Connected vehicle %1 (%2, link %3). These act on it, not on the port selected above:</source>
+      <translation>已连接载具 %1（%2，链路 %3）。这些操作作用于该载具，而不是上方选择的端口：</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="607"/>
+      <source>No vehicle is connected.</source>
+      <translation>未连接任何载具。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="619"/>
+      <source>Reboot to ROM Bootloader</source>
+      <translation>重启进入 ROM 引导程序</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="625"/>
+      <source>The vehicle will reboot into its processor's ROM bootloader (such as STM32 USB DFU), so that vendor tools can rewrite all of its flash.
+
+It will stay in the ROM bootloader, with no MAVLink connection, until it is power cycled.
+
+Select Ok to continue.</source>
+      <translation>载具将重启进入处理器自带的 ROM 引导程序（例如 STM32 USB DFU），以便厂商工具重写全部 Flash。
+
+在断电重启之前，它将一直停留在 ROM 引导程序中，且没有 MAVLink 连接。
+
+选择“确定”继续。</translation>
     </message>
   </context>
   <context>
@@ -9941,6 +10019,11 @@ VTOL</translation>
       <source>Start Tagging</source>
       <translation>开始标记</translation>
     </message>
+    <message>
+      <location filename="../src/AnalyzeView/GeoTag/GeoTagPage.qml" line="158"/>
+      <source>Flight logs</source>
+      <translation>飞行日志</translation>
+    </message>
   </context>
   <context>
     <name>GimbalController</name>
@@ -11044,6 +11127,20 @@ VTOL</translation>
       <source>Touchpad</source>
       <translation>触摸板</translation>
     </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponent.qml" line="141"/>
+      <source>Joystick Misdetected as Gamepad?</source>
+      <translation>摇杆被误识别为游戏手柄？</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponent.qml" line="142"/>
+      <source>The %1 input only moves through the top half of its range. This usually means an RC transmitter was misdetected as a gamepad.
+
+Switch to raw joystick mode and calibrate again?</source>
+      <translation>%1 输入只在其行程的上半段变化。这通常意味着遥控器被误识别为游戏手柄。
+
+是否切换到原始摇杆模式并重新校准？</translation>
+    </message>
   </context>
   <context>
     <name>JoystickComponentButtons</name>
@@ -11056,6 +11153,31 @@ VTOL</translation>
       <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="76"/>
       <source>Repeat</source>
       <translation>重复</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="115"/>
+      <source>Assigned buttons</source>
+      <translation>已分配按键</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="197"/>
+      <source>Function: </source>
+      <translation>功能：</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="202"/>
+      <source>Shift Function: </source>
+      <translation>组合功能：</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="322"/>
+      <source>QGC functions do not support shift actions</source>
+      <translation>QGC 功能不支持组合键动作</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="328"/>
+      <source>No firmware support</source>
+      <translation>固件不支持</translation>
     </message>
   </context>
   <context>
@@ -11185,6 +11307,21 @@ VTOL</translation>
       <location filename="../src/Vehicle/VehicleSetup/JoystickComponentSettings.qml" line="209"/>
       <source>Channel 10</source>
       <translation>通道 10</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentSettings.qml" line="70"/>
+      <source>Use as raw joystick</source>
+      <translation>作为原始摇杆使用</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentSettings.qml" line="80"/>
+      <source>Ignores the gamepad mapping. Turn this on if some axes only show half their range (common for RC transmitters like OpenTX/EdgeTX radios). Changing it requires recalibration.</source>
+      <translation>忽略游戏手柄映射。如果某些轴只显示一半行程（OpenTX/EdgeTX 等遥控器常见），请开启此选项。更改后需要重新校准。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentSettings.qml" line="89"/>
+      <source>Some inputs rest off-center in a way typical of a misdetected RC transmitter. If calibration fails, turn this on.</source>
+      <translation>某些输入的静止位置偏离中心，这是遥控器被误识别的典型表现。如果校准失败，请开启此选项。</translation>
     </message>
   </context>
   <context>
@@ -12429,6 +12566,11 @@ VTOL</translation>
       <source>All Files (*)</source>
       <translation>所有文件 (*)</translation>
     </message>
+    <message>
+      <location filename="../src/AppSettings/LogReplaySettings.qml" line="32"/>
+      <source>Telemetry Logs</source>
+      <translation>遥测日志</translation>
+    </message>
   </context>
   <context>
     <name>LogReplayStatusBar</name>
@@ -12476,6 +12618,11 @@ VTOL</translation>
       <location filename="../src/QmlControls/LogReplayStatusBar.qml" line="112"/>
       <source>Close</source>
       <translation>关闭</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/LogReplayStatusBar.qml" line="31"/>
+      <source>Telemetry Logs</source>
+      <translation>遥测日志</translation>
     </message>
   </context>
   <context>
@@ -12819,6 +12966,21 @@ VTOL</translation>
       <location filename="../src/AnalyzeView/LogViewer/LogViewerPage.qml" line="554"/>
       <source>Failed to start telemetry replay for the selected .tlog file.</source>
       <translation>无法启动所选 .tlog 文件的遥测回放。</translation>
+    </message>
+    <message>
+      <location filename="../src/AnalyzeView/LogViewer/LogViewerPage.qml" line="116"/>
+      <source>DataFlash Logs</source>
+      <translation>DataFlash 日志</translation>
+    </message>
+    <message>
+      <location filename="../src/AnalyzeView/LogViewer/LogViewerPage.qml" line="124"/>
+      <source>PX4 ULog Files</source>
+      <translation>PX4 ULog 文件</translation>
+    </message>
+    <message>
+      <location filename="../src/AnalyzeView/LogViewer/LogViewerPage.qml" line="137"/>
+      <source>Telemetry Logs</source>
+      <translation>遥测日志</translation>
     </message>
   </context>
   <context>
@@ -14842,6 +15004,11 @@ Do you wish to proceed?</source>
       <source>Motors Setup is used to manually test motor control and direction.</source>
       <translation>电机设置，用于手动测试电机的控制和方向。</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Common/MotorComponent.qml" line="147"/>
+      <source>Careful: Motors are enabled</source>
+      <translation>注意：电机已启用</translation>
+    </message>
   </context>
   <context>
     <name>MultiRotorChecklist</name>
@@ -15616,6 +15783,11 @@ Is this really what you want?</source>
       <source>Edit</source>
       <translation>编辑</translation>
     </message>
+    <message numerus="yes">
+      <location filename="../src/AppSettings/OfflineMapInfo.qml" line="29"/>
+      <source>%1 (%n tile(s))</source>
+      <translation><numerusform>%1（%n 个瓦片）</numerusform></translation>
+    </message>
   </context>
   <context>
     <name>OfflineMapSettings</name>
@@ -15708,6 +15880,11 @@ Is this really what you want?</source>
       <location filename="../src/AppSettings/OfflineMapSettings.qml" line="186"/>
       <source>Error Message</source>
       <translation>错误信息</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/OfflineMapSettings.qml" line="98"/>
+      <source>Tile Sets</source>
+      <translation>瓦片集合</translation>
     </message>
   </context>
   <context>
@@ -20301,6 +20478,21 @@ Is this really what you want?</source>
       <source>TODO</source>
       <translation>TODO</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/PX4/PX4TuningComponentPlaneTECS.qml" line="22"/>
+      <source>Airspeed Setpoint</source>
+      <translation>空速设定值</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/PX4/PX4TuningComponentPlaneTECS.qml" line="23"/>
+      <source>Altitude (Rel)</source>
+      <translation>高度（相对）</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/PX4/PX4TuningComponentPlaneTECS.qml" line="24"/>
+      <source>Altitude Setpoint</source>
+      <translation>高度设定值</translation>
+    </message>
   </context>
   <context>
     <name>PX4TuningComponentSpacecraftAll</name>
@@ -20845,6 +21037,16 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
       <location filename="../src/QmlControls/ParameterEditor.qml" line="92"/>
       <source>Select Ok to reboot vehicle.</source>
       <translation>点击“确定”重启载具。</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/ParameterEditor.qml" line="102"/>
+      <source>Parameter Files</source>
+      <translation>参数文件</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/ParameterEditor.qml" line="102"/>
+      <source>Mission Planner Files</source>
+      <translation>Mission Planner 文件</translation>
     </message>
   </context>
   <context>
@@ -22307,6 +22509,11 @@ Click 'Ok' to upload the Plan anyway.</source>
       <location filename="../src/QmlControls/QGCFileDialog.qml" line="299"/>
       <source>Save to existing file:</source>
       <translation>保存到已有的文件：</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialog.qml" line="21"/>
+      <source>All Files</source>
+      <translation>所有文件</translation>
     </message>
   </context>
   <context>
@@ -24406,6 +24613,11 @@ Create them again to have terrain elevation without an internet connection.</sou
       <location filename="../src/AutoPilotPlugins/Common/ScriptingComponent.h" line="14"/>
       <source>Provides access to onboard script management.</source>
       <translation>提供机载脚本管理功能。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Common/ScriptingComponent.qml" line="22"/>
+      <source>Lua Scripts</source>
+      <translation>Lua 脚本</translation>
     </message>
   </context>
   <context>
@@ -27552,6 +27764,11 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <source>Firmware</source>
       <translation>固件</translation>
     </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/VehicleConfigView.qml" line="299"/>
+      <source>%1 does not currently support configuration of your vehicle. If your vehicle is already configured you can still Fly.</source>
+      <translation>%1 目前不支持对你的载具进行配置。如果载具已完成配置，你仍然可以飞行。</translation>
+    </message>
   </context>
   <context>
     <name>VehicleGPSFactGroup</name>
@@ -28668,6 +28885,38 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/GeoMap/GeoMapView.qml" line="238"/>
       <source>No network connection. Only cached map tiles are available.</source>
       <translation>当前无网络连接，仅可使用已缓存的地图瓦片。</translation>
+    </message>
+  </context>
+  <context>
+    <name>OfflineMapButton</name>
+    <message numerus="yes">
+      <location filename="../src/QmlControls/OfflineMapButton.qml" line="52"/>
+      <source>%1 (%n tile(s))</source>
+      <translation><numerusform>%1（%n 个瓦片）</numerusform></translation>
+    </message>
+  </context>
+  <context>
+    <name>FactBitMaskCheckBoxSlider</name>
+    <message>
+      <location filename="../src/FactSystem/FactControls/FactBitMaskCheckBoxSlider.qml" line="11"/>
+      <source>Continue in Auto mode</source>
+      <translation>在自动模式下继续</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewOccluderViewer</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewOccluderViewer.qml" line="54"/>
+      <source>custom</source>
+      <translation>自定义</translation>
+    </message>
+  </context>
+  <context>
+    <name>GeoMapStructureScanVisual</name>
+    <message>
+      <location filename="../src/GeoMap/GeoMapStructureScanVisual.qml" line="191"/>
+      <source>Entry/Exit</source>
+      <translation>进入/退出</translation>
     </message>
   </context>
 </TS>
