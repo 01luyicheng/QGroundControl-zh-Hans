@@ -2657,7 +2657,7 @@
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="43"/>
       <source>Enable motors and set the throttle, then click Identify Motors. Each motor pulses in turn so you can click where it is on the diagram.</source>
-      <translation>启用电机并设置油门，然后点击「识别电机」。每个电机会依次脉动，你可以在示意图上点击它的位置。</translation>
+      <translation>启用电机并设置油门，然后点击“识别电机”。每个电机会依次脉动，你可以在示意图上点击它的位置。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="46"/>
@@ -4203,12 +4203,12 @@ Please place your vehicle in water, click the button, and wait. Note that the th
     <message>
       <location filename="../src/Settings/AppSettings.cc" line="105"/>
       <source>This version of Android does not allow saving to the SD card. Application data is saved in the Documents folder.</source>
-      <translation>此 Android 版本不允许保存到 SD 卡。应用数据将保存在「文档」文件夹中。</translation>
+      <translation>此 Android 版本不允许保存到 SD 卡。应用数据将保存在“文档”文件夹中。</translation>
     </message>
     <message>
       <location filename="../src/Settings/AppSettings.cc" line="109"/>
       <source>Save to SD card specified for application data. But SD card is write protected. Using Documents folder.</source>
-      <translation>已指定将应用数据保存到 SD 卡，但 SD 卡处于写保护状态。将改用「文档」文件夹。</translation>
+      <translation>已指定将应用数据保存到 SD 卡，但 SD 卡处于写保护状态。将改用“文档”文件夹。</translation>
     </message>
     <message>
       <location filename="../src/Settings/AppSettings.cc" line="286"/>
@@ -9516,7 +9516,7 @@ VTOL</translation>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="366"/>
       <source>Click in the map to add vertices. Click 'Done Tracing' when finished.</source>
-      <translation>点击地图添加顶点。完成后点击「完成描绘」。</translation>
+      <translation>点击地图添加顶点。完成后点击“完成描绘”。</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="367"/>
@@ -11739,23 +11739,23 @@ VTOL</translation>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="165"/>
       <source>Cannot connect '%1': its serial port is already open as the link '%2'. Disconnect that link first.</source>
-      <translation>无法连接「%1」：其串口已作为连接「%2」打开。请先断开该连接。</translation>
+      <translation>无法连接“%1”：其串口已作为连接“%2”打开。请先断开该连接。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="173"/>
       <source>Cannot connect '%1': the serial port is in use.</source>
-      <translation>无法连接「%1」：串口正被占用。</translation>
+      <translation>无法连接“%1”：串口正被占用。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="176"/>
       <source>Cannot connect '%1': the serial port is in use by %2.</source>
       <extracomment>%2 is what has the port open, such as "the GPS receiver"</extracomment>
-      <translation>无法连接「%1」：串口正被 %2 占用。</translation>
+      <translation>无法连接“%1”：串口正被 %2 占用。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="218"/>
       <source>Cannot connect '%1': USB permission was denied.</source>
-      <translation>无法连接「%1」：USB 权限被拒绝。</translation>
+      <translation>无法连接“%1”：USB 权限被拒绝。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="707"/>
@@ -13325,12 +13325,12 @@ VTOL</translation>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="418"/>
       <source>Unable to save telemetry log '%1': '%2'. Rename it to .%3 to keep it, otherwise it is deleted the next time the application starts.</source>
-      <translation>无法保存遥测日志「%1」：「%2」。如需保留，请将其重命名为 .%3；否则下次启动应用时会将其删除。</translation>
+      <translation>无法保存遥测日志“%1”：“%2”。如需保留，请将其重命名为 .%3；否则下次启动应用时会将其删除。</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="489"/>
       <source>MAVLink Logging failed. Could not reopen file '%1': '%2', logging disabled.</source>
-      <translation>MAVLink 日志记录失败。无法重新打开文件「%1」：「%2」，日志记录已禁用。</translation>
+      <translation>MAVLink 日志记录失败。无法重新打开文件“%1”：“%2”，日志记录已禁用。</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="517"/>
@@ -13340,7 +13340,7 @@ VTOL</translation>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="521"/>
       <source>Telemetry save directory "%1" does not exist.</source>
-      <translation>遥测保存目录「%1」不存在。</translation>
+      <translation>遥测保存目录“%1”不存在。</translation>
     </message>
   </context>
   <context>
@@ -21436,7 +21436,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/MissionManager/PlanMasterController.cc" line="342"/>
       <source>This vehicle does not support home-centered GeoFence circles. Untick "Center on home" on those circles or delete them, then upload again.</source>
-      <translation>此载具不支持以 Home 点为中心的圆形地理围栏。请取消这些圆的「以 Home 点为中心」选项或删除它们，然后重新上传。</translation>
+      <translation>此载具不支持以 Home 点为中心的圆形地理围栏。请取消这些圆的“以 Home 点为中心”选项或删除它们，然后重新上传。</translation>
     </message>
     <message>
       <location filename="../src/MissionManager/PlanMasterController.cc" line="357"/>
@@ -22179,7 +22179,7 @@ Click 'Ok' to upload the Plan anyway.</source>
     <message>
       <location filename="../src/QtLocationPlugin/QGCCachedTileSet.cpp" line="101"/>
       <source>The download of "%1" did not start: QGroundControl could not check the version of its terrain data, which needs an internet connection. Resume the download once connected.</source>
-      <translation>「%1」的下载未开始：QGroundControl 无法检查其地形数据版本，该检查需要互联网连接。联网后请继续下载。</translation>
+      <translation>“%1”的下载未开始：QGroundControl 无法检查其地形数据版本，该检查需要互联网连接。联网后请继续下载。</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCCachedTileSet.cpp" line="104"/>
@@ -22258,7 +22258,7 @@ Click 'Ok' to upload the Plan anyway.</source>
     <message>
       <location filename="../src/QmlControls/QGCFenceCircle.cc" line="80"/>
       <source>GeoFence Circle version %1 does not match its home-centered setting</source>
-      <translation>圆形地理围栏版本 %1 与其「以 Home 点为中心」设置不匹配</translation>
+      <translation>圆形地理围栏版本 %1 与其“以 Home 点为中心”设置不匹配</translation>
     </message>
   </context>
   <context>

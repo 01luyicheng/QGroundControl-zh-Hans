@@ -10031,7 +10031,7 @@
       <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Auto shows the video with the aspect ratio of its frames. For a camera whose video looks squeezed or stretched, choose the ratio of its picture: the video, and the photos taken of it, are then stretched to that ratio. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Changing between Auto and a ratio restarts the video stream.</source>
-      <translation>「自动」按视频帧的宽高比显示。如果摄像头画面看起来被压缩或拉伸，请选择其实际画面比例：视频及从中拍摄的照片都会调整到该比例。此设置作用于此处选择的视频源，不适用于载具摄像头公布的视频流，也不适用于 USB 摄像头。在「自动」和固定比例之间切换会重启视频流。</translation>
+      <translation>“自动”按视频帧的宽高比显示。如果摄像头画面看起来被压缩或拉伸，请选择其实际画面比例：视频及从中拍摄的照片都会调整到该比例。此设置作用于此处选择的视频源，不适用于载具摄像头公布的视频流，也不适用于 USB 摄像头。在“自动”和固定比例之间切换会重启视频流。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].enumStrings</extracomment>
@@ -10213,7 +10213,7 @@
       <extracomment>.QGC.MetaData.Facts[rtspTimeout].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>An RTSP stream that delivers nothing for this long counts as lost; the first data of a connection may take 5 s longer. Auto-reconnect on stream loss decides whether the stream then reconnects or stops. Only RTSP streams use this setting, including those a camera announces. UDP, TCP and MPEG-TS streams count as lost after 3 s, and a UDP stream that hasn't started yet is awaited without limit.</source>
-      <translation>RTSP 流连续这么久没有数据即判定为丢失；建立连接后的首批数据可能再多等 5 秒。「流丢失后自动重连」决定随后是重连还是停止。仅 RTSP 流使用此设置，包括摄像头公布的流。UDP、TCP 和 MPEG-TS 流在 3 秒后判定为丢失；尚未开始的 UDP 流会无限期等待。</translation>
+      <translation>RTSP 流连续这么久没有数据即判定为丢失；建立连接后的首批数据可能再多等 5 秒。“流丢失后自动重连”决定随后是重连还是停止。仅 RTSP 流使用此设置，包括摄像头公布的流。UDP、TCP 和 MPEG-TS 流在 3 秒后判定为丢失；尚未开始的 UDP 流会无限期等待。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtspTimeout].label</extracomment>
@@ -10338,7 +10338,7 @@
       <extracomment>.QGC.MetaData.Facts[videoBackend].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>GStreamer plays every stream source and records them. Qt Multimedia plays them with FFmpeg: RTSP, MPEG-TS over UDP or TCP, and H.264 or H.265 RTP over UDP with payload type 96. It records a stream by encoding the video on display anew, with the Recording Codec and Recording Quality settings, and the decoder, CPU video path and RTP jitter latency settings don't apply to it. Changing it restarts the video stream.</source>
-      <translation>GStreamer 可播放并录制所有流源。Qt Multimedia 使用 FFmpeg 播放：RTSP、UDP 或 TCP 上的 MPEG-TS，以及负载类型为 96 的 UDP H.264/H.265 RTP。它通过重新编码显示中的视频来录制流，并使用「录制编码器」和「录制质量」设置；解码器、CPU 视频路径和 RTP 抖动延迟设置不适用于此录制方式。更改此设置会重启视频流。</translation>
+      <translation>GStreamer 可播放并录制所有流源。Qt Multimedia 使用 FFmpeg 播放：RTSP、UDP 或 TCP 上的 MPEG-TS，以及负载类型为 96 的 UDP H.264/H.265 RTP。它通过重新编码显示中的视频来录制流，并使用“录制编码器”和“录制质量”设置；解码器、CPU 视频路径和 RTP 抖动延迟设置不适用于此录制方式。更改此设置会重启视频流。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[videoBackend].enumStrings</extracomment>
@@ -10741,7 +10741,7 @@
       <extracomment>.QGC.MetaData.Facts[uvcRecordingCodec].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. One of the codecs Qt can encode on this computer, by its QMediaFormat::VideoCodec key, such as "H264". Empty (Auto), or a codec the encoder turns down, records with the first of H.264, H.265, AV1, VP9, MPEG-4 Part 2 and MPEG-2 that encodes.</source>
-      <translation>适用于 QGroundControl 自行编码的录制：USB 摄像头录制，以及使用 Qt Multimedia 视频后端时的视频流录制。不适用于 GStreamer 录制的流，后者在数据到达时直接保存。填写 Qt 在本机可编码的编解码器之一，使用其 QMediaFormat::VideoCodec 键，例如「H264」。留空（自动），或编码器拒绝所填编解码器时，将依次尝试 H.264、H.265、AV1、VP9、MPEG-4 Part 2 和 MPEG-2，采用第一个可编码的格式。</translation>
+      <translation>适用于 QGroundControl 自行编码的录制：USB 摄像头录制，以及使用 Qt Multimedia 视频后端时的视频流录制。不适用于 GStreamer 录制的流，后者在数据到达时直接保存。填写 Qt 在本机可编码的编解码器之一，使用其 QMediaFormat::VideoCodec 键，例如“H264”。留空（自动），或编码器拒绝所填编解码器时，将依次尝试 H.264、H.265、AV1、VP9、MPEG-4 Part 2 和 MPEG-2，采用第一个可编码的格式。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingCodec].label</extracomment>
