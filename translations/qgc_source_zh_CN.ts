@@ -10561,47 +10561,58 @@ VTOL</translation>
       <translation>温度</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="57"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="67"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="72"/>
+      <source>Language</source>
+      <translation>界面语言</translation>
+    </message>
+    <message>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="68"/>
+      <source>Choose the application language. Some setting descriptions are fully translated after a restart.</source>
+      <translation>选择应用程序界面语言。部分设置说明需重启后才会完整显示译文。</translation>
+    </message>
+    <message>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="85"/>
       <source>Vehicle Preferences</source>
       <translation>载具首选项</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="58"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="86"/>
       <source>Select the firmware and vehicle type you typically use.</source>
       <translation>选择你常用的固件和载具类型。</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="62"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="90"/>
       <source>Preferred Firmware</source>
       <translation>首选固件</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="70"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="98"/>
       <source>Preferred Vehicle</source>
       <translation>首选载具</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="81"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="109"/>
       <source>Measurement Units</source>
       <translation>度量单位</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="82"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="110"/>
       <source>Choose the measurement units you want to use. You can also change it later in General Settings.</source>
       <translation>选择你要使用的度量单位。之后也可以在通用设置中更改。</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="90"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="118"/>
       <source>System of units</source>
       <translation>单位制</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="95"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="123"/>
       <source>Metric System</source>
       <translation>公制</translation>
     </message>
     <message>
-      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="95"/>
+      <location filename="../src/FirstRunPromptDialogs/InitialSetupPrompt.qml" line="123"/>
       <source>Imperial System</source>
       <translation>英制</translation>
     </message>
