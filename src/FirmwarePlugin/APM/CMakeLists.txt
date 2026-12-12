@@ -48,7 +48,7 @@ qt_add_resources(
 qgc_git_sparse_checkout(
     NAME ArduPilotParams
     GITHUB_REPOSITORY ArduPilot/ParameterRepository
-    GIT_TAG 7ed73878bfd6ddf11950dc28d94955a00223f997
+    GIT_TAG d1a1f9e0b68dfd95ae53ab3c7f17c7b31de4d03f
     PATTERNS "/*/apm.pdef.json"
     SOURCE_DIR_VAR _apm_params_dir
 )
@@ -111,10 +111,7 @@ list(LENGTH _apm_param_resources _apm_param_count)
 message(STATUS "APM: Found ${_apm_param_count} parameter definition files")
 if(_apm_param_skipped)
     list(LENGTH _apm_param_skipped _apm_param_skipped_count)
-    message(
-        STATUS
-            "APM: Excluded ${_apm_param_skipped_count} parameter dirs by QGC_APM_PARAMS_EXCLUDE: ${_apm_param_skipped}"
-    )
+    message(STATUS "APM: Excluded ${_apm_param_skipped_count} parameter dirs by QGC_APM_PARAMS_EXCLUDE: ${_apm_param_skipped}")
 endif()
 
 qgc_add_big_resources(

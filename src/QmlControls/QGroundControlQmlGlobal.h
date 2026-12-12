@@ -58,50 +58,42 @@ public:
     };
     Q_ENUM(AltitudeFrame)
 
-    Q_PROPERTY(QString              appName                 READ    appName                 CONSTANT)
-    Q_PROPERTY(LinkManager*         linkManager             READ    linkManager             CONSTANT)
-    Q_PROPERTY(QObject* serialPortManager READ serialPortManager CONSTANT)
-    Q_PROPERTY(MultiVehicleManager* multiVehicleManager     READ    multiVehicleManager     CONSTANT)
-    Q_PROPERTY(QGCMapEngineManager* mapEngineManager        READ    mapEngineManager        CONSTANT)
-    Q_PROPERTY(PositionManager* positionManager READ positionManager CONSTANT)
-    Q_PROPERTY(VideoManager*        videoManager            READ    videoManager            CONSTANT)
-    Q_PROPERTY(SettingsManager*     settingsManager         READ    settingsManager         CONSTANT)
-    Q_PROPERTY(ADSBVehicleManager*  adsbVehicleManager      READ    adsbVehicleManager      CONSTANT)
-    Q_PROPERTY(QGCCorePlugin*       corePlugin              READ    corePlugin              CONSTANT)
-    Q_PROPERTY(MissionCommandTree*  missionCommandTree      READ    missionCommandTree      CONSTANT)
-    Q_PROPERTY(MAVLinkSigningKeys*   mavlinkSigningKeys      READ    mavlinkSigningKeys      CONSTANT)
-    Q_PROPERTY(GPSManager* gpsManager READ gpsManager CONSTANT)
-    Q_PROPERTY(QGCPalette*          globalPalette           MEMBER  _globalPalette          CONSTANT)   ///< This palette will always return enabled colors
-    Q_PROPERTY(QmlUnitsConversion*  unitsConversion         READ    unitsConversion         CONSTANT)
-    Q_PROPERTY(bool                 singleFirmwareSupport   READ    singleFirmwareSupport   CONSTANT)
-    Q_PROPERTY(bool                 singleVehicleSupport    READ    singleVehicleSupport    CONSTANT)
-    Q_PROPERTY(bool                 px4ProFirmwareSupported READ    px4ProFirmwareSupported CONSTANT)
-    Q_PROPERTY(bool                 apmFirmwareSupported    READ    apmFirmwareSupported    CONSTANT)
-    Q_PROPERTY(QGeoCoordinate       flightMapPosition       READ    flightMapPosition       WRITE setFlightMapPosition  NOTIFY flightMapPositionChanged)
-    Q_PROPERTY(double               flightMapZoom           READ    flightMapZoom           WRITE setFlightMapZoom      NOTIFY flightMapZoomChanged)
-    Q_PROPERTY(double               flightMapInitialZoom    MEMBER  _flightMapInitialZoom   CONSTANT)   ///< Zoom level to use when either gcs or vehicle shows up for first time
+    // clang-format off
+    Q_PROPERTY(QString              appName                 READ   appName                 CONSTANT)
+    Q_PROPERTY(LinkManager*         linkManager             READ   linkManager             CONSTANT)
+    Q_PROPERTY(QObject*             serialPortManager       READ   serialPortManager       CONSTANT)
+    Q_PROPERTY(MultiVehicleManager* multiVehicleManager     READ   multiVehicleManager     CONSTANT)
+    Q_PROPERTY(QGCMapEngineManager* mapEngineManager        READ   mapEngineManager        CONSTANT)
+    Q_PROPERTY(PositionManager*     positionManager         READ   positionManager         CONSTANT)
+    Q_PROPERTY(VideoManager*        videoManager            READ   videoManager            CONSTANT)
+    Q_PROPERTY(SettingsManager*     settingsManager         READ   settingsManager         CONSTANT)
+    Q_PROPERTY(ADSBVehicleManager*  adsbVehicleManager      READ   adsbVehicleManager      CONSTANT)
+    Q_PROPERTY(QGCCorePlugin*       corePlugin              READ   corePlugin              CONSTANT)
+    Q_PROPERTY(MissionCommandTree*  missionCommandTree      READ   missionCommandTree      CONSTANT)
+    Q_PROPERTY(MAVLinkSigningKeys*  mavlinkSigningKeys      READ   mavlinkSigningKeys      CONSTANT)
+    Q_PROPERTY(GPSManager*          gpsManager              READ   gpsManager              CONSTANT)
+    Q_PROPERTY(QGCPalette*          globalPalette           MEMBER _globalPalette          CONSTANT)  ///< This palette will always return enabled colors
+    Q_PROPERTY(QmlUnitsConversion*  unitsConversion         READ   unitsConversion         CONSTANT)
+    Q_PROPERTY(bool                 singleFirmwareSupport   READ   singleFirmwareSupport   CONSTANT)
+    Q_PROPERTY(bool                 singleVehicleSupport    READ   singleVehicleSupport    CONSTANT)
+    Q_PROPERTY(bool                 px4ProFirmwareSupported READ   px4ProFirmwareSupported CONSTANT)
+    Q_PROPERTY(bool                 apmFirmwareSupported    READ   apmFirmwareSupported    CONSTANT)
+    Q_PROPERTY(double               flightMapInitialZoom    MEMBER _flightMapInitialZoom   CONSTANT)  ///< Zoom level to use when either gcs or vehicle shows up for first time
+    Q_PROPERTY(QString              parameterFileExtension  READ   parameterFileExtension  CONSTANT)
+    Q_PROPERTY(QString              telemetryFileExtension  READ   telemetryFileExtension  CONSTANT)
+    Q_PROPERTY(QString              qgcVersion              READ   qgcVersion              CONSTANT)
+    Q_PROPERTY(QString              qgcAppDate              READ   qgcAppDate              CONSTANT)
+    Q_PROPERTY(bool                 qgcDailyBuild           READ   qgcDailyBuild           CONSTANT)
+    Q_PROPERTY(qreal                zOrderTopMost           READ   zOrderTopMost           CONSTANT)  ///< z order for top most items, toolbar, main window sub view
+    Q_PROPERTY(qreal                zOrderWidgets           READ   zOrderWidgets           CONSTANT)  ///< z order value to widgets, for example: zoom controls, hud widgetss
 
-    Q_PROPERTY(QString  parameterFileExtension  READ parameterFileExtension CONSTANT)
-    Q_PROPERTY(QString  telemetryFileExtension  READ telemetryFileExtension CONSTANT)
-
-    Q_PROPERTY(QString qgcVersion       READ qgcVersion         CONSTANT)
-    Q_PROPERTY(QString qgcAppDate       READ qgcAppDate         CONSTANT)
-    Q_PROPERTY(bool    qgcDailyBuild    READ qgcDailyBuild      CONSTANT)
-    Q_PROPERTY(QString newStableVersion READ newStableVersion NOTIFY newStableVersionChanged)
-
-    Q_PROPERTY(qreal zOrderTopMost              READ zOrderTopMost              CONSTANT) ///< z order for top most items, toolbar, main window sub view
-    Q_PROPERTY(qreal zOrderWidgets              READ zOrderWidgets              CONSTANT) ///< z order value to widgets, for example: zoom controls, hud widgetss
-    Q_PROPERTY(qreal zOrderMapItems             READ zOrderMapItems             CONSTANT)
-    Q_PROPERTY(qreal zOrderVehicles             READ zOrderVehicles             CONSTANT)
-    Q_PROPERTY(qreal zOrderWaypointIndicators   READ zOrderWaypointIndicators   CONSTANT)
-    Q_PROPERTY(qreal zOrderTrajectoryLines      READ zOrderTrajectoryLines      CONSTANT)
-    Q_PROPERTY(qreal zOrderWaypointLines        READ zOrderWaypointLines        CONSTANT)
-
-
-    //-------------------------------------------------------------------------
-    // Elevation Provider
-    Q_PROPERTY(QString  elevationProviderName           READ elevationProviderName              CONSTANT)
-    Q_PROPERTY(QString  elevationProviderNotice         READ elevationProviderNotice            CONSTANT)
+    Q_PROPERTY(QGeoCoordinate flightMapPosition READ flightMapPosition WRITE setFlightMapPosition NOTIFY flightMapPositionChanged)
+    Q_PROPERTY(double         flightMapZoom     READ flightMapZoom     WRITE setFlightMapZoom     NOTIFY flightMapZoomChanged)
+    /// Heading in degrees of the maps that can be turned (the GeoMap engine), shared between the views like the
+    /// position and zoom
+    Q_PROPERTY(double         flightMapHeading  READ flightMapHeading  WRITE setFlightMapHeading  NOTIFY flightMapHeadingChanged)
+    Q_PROPERTY(QString        newStableVersion  READ newStableVersion                             NOTIFY newStableVersionChanged)
+    // clang-format on
 
     Q_INVOKABLE void    saveGlobalSetting       (const QString& key, const QString& value);
     Q_INVOKABLE QString loadGlobalSetting       (const QString& key, const QString& defaultValue);
@@ -177,24 +169,20 @@ public:
 
     static double flightMapZoom() { return _zoom; }
 
+    static double flightMapHeading() { return _heading; }
+
 #ifdef QGC_UNITTEST_BUILD
     static void setFlightMapViewForTest(const QGeoCoordinate& position, double zoom)
     {
         _coord = position;
         _zoom = zoom;
     }
+
+    static void setFlightMapHeadingForTest(double heading) { _heading = heading; }
 #endif
 
     qreal zOrderTopMost             () { return 1000; }
     qreal zOrderWidgets             () { return 100; }
-    qreal zOrderMapItems            () { return 50; }
-    qreal zOrderWaypointIndicators  () { return 50; }
-    qreal zOrderVehicles            () { return 49; }
-    qreal zOrderTrajectoryLines     () { return 48; }
-    qreal zOrderWaypointLines       () { return 47; }
-
-    QString elevationProviderName   ();
-    QString elevationProviderNotice ();
 
     bool    singleFirmwareSupport   ();
     bool    singleVehicleSupport    ();
@@ -203,6 +191,7 @@ public:
 
     void    setFlightMapPosition        (QGeoCoordinate& coordinate);
     void    setFlightMapZoom            (double zoom);
+    void setFlightMapHeading(double heading);
 
     QString parameterFileExtension  (void) const;
     QString telemetryFileExtension  (void) const;
@@ -221,6 +210,7 @@ signals:
     void mavlinkSystemIDChanged         (int id);
     void flightMapPositionChanged       (QGeoCoordinate flightMapPosition);
     void flightMapZoomChanged           (double flightMapZoom);
+    void flightMapHeadingChanged(double flightMapHeading);
     void newStableVersionChanged();
     void showMessageDialogRequested     (QObject* owner, QString title, QString text, int buttons, QJSValue acceptFunction, QJSValue closeFunction);
 
@@ -243,6 +233,7 @@ private:
 
     static QGeoCoordinate   _coord;
     static double           _zoom;
+    static double _heading;
     QTimer                  _flightMapPositionSettledTimer;
 
     static constexpr const char* kQmlGlobalKeyName = "QGCQml";
@@ -251,4 +242,5 @@ private:
     static constexpr const char* _flightMapPositionLatitudeSettingsKey =    "Latitude";
     static constexpr const char* _flightMapPositionLongitudeSettingsKey =   "Longitude";
     static constexpr const char* _flightMapZoomSettingsKey =                "FlightMapZoom";
+    static constexpr const char* _flightMapHeadingSettingsKey = "FlightMapHeading";
 };

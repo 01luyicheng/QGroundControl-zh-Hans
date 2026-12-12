@@ -27,22 +27,25 @@ public:
 
     const QGCMapPolygon& operator=(const QGCMapPolygon& other);
 
-    Q_PROPERTY(int                  count           READ count                                  NOTIFY countChanged)
-    Q_PROPERTY(QVariantList         path            READ path                                   NOTIFY pathChanged)
-    Q_PROPERTY(QVariantList         dragPath        READ path                                   NOTIFY dragPathChanged)
-    Q_PROPERTY(double               area            READ area                                   NOTIFY pathChanged)
-    Q_PROPERTY(QmlObjectListModel*  pathModel       READ qmlPathModel                           CONSTANT)
-    Q_PROPERTY(bool                 dirty           READ dirty          WRITE setDirty          NOTIFY dirtyChanged)
-    Q_PROPERTY(QGeoCoordinate       center          READ center         WRITE setCenter         NOTIFY centerChanged)
-    Q_PROPERTY(QGeoCoordinate       dragCenter      READ center                                 NOTIFY dragCenterChanged)
-    Q_PROPERTY(bool                 centerDrag      READ centerDrag     WRITE setCenterDrag     NOTIFY centerDragChanged)
-    Q_PROPERTY(bool                 vertexDrag      READ vertexDrag     WRITE setVertexDrag     NOTIFY vertexDragChanged)
-    Q_PROPERTY(bool                 interactive     READ interactive    WRITE setInteractive    NOTIFY interactiveChanged)
-    Q_PROPERTY(bool                 isValid         READ isValid                                NOTIFY isValidChanged)
-    Q_PROPERTY(bool                 empty           READ empty                                  NOTIFY isEmptyChanged)
-    Q_PROPERTY(bool                 traceMode       READ traceMode      WRITE setTraceMode      NOTIFY traceModeChanged)
-    Q_PROPERTY(bool                 showAltColor    READ showAltColor   WRITE setShowAltColor   NOTIFY showAltColorChanged)
-    Q_PROPERTY(int                  selectedVertex  READ selectedVertex WRITE selectVertex      NOTIFY selectedVertexChanged)
+    // clang-format off
+    Q_PROPERTY(QmlObjectListModel* pathModel READ qmlPathModel CONSTANT)
+
+    Q_PROPERTY(int            count          READ count                                NOTIFY countChanged)
+    Q_PROPERTY(QVariantList   path           READ path                                 NOTIFY pathChanged)
+    Q_PROPERTY(QVariantList   dragPath       READ path                                 NOTIFY dragPathChanged)
+    Q_PROPERTY(double         area           READ area                                 NOTIFY pathChanged)
+    Q_PROPERTY(bool           dirty          READ dirty          WRITE setDirty        NOTIFY dirtyChanged)
+    Q_PROPERTY(QGeoCoordinate center         READ center         WRITE setCenter       NOTIFY centerChanged)
+    Q_PROPERTY(QGeoCoordinate dragCenter     READ center                               NOTIFY dragCenterChanged)
+    Q_PROPERTY(bool           centerDrag     READ centerDrag     WRITE setCenterDrag   NOTIFY centerDragChanged)
+    Q_PROPERTY(bool           vertexDrag     READ vertexDrag     WRITE setVertexDrag   NOTIFY vertexDragChanged)
+    Q_PROPERTY(bool           interactive    READ interactive    WRITE setInteractive  NOTIFY interactiveChanged)
+    Q_PROPERTY(bool           isValid        READ isValid                              NOTIFY isValidChanged)
+    Q_PROPERTY(bool           empty          READ empty                                NOTIFY isEmptyChanged)
+    Q_PROPERTY(bool           traceMode      READ traceMode      WRITE setTraceMode    NOTIFY traceModeChanged)
+    Q_PROPERTY(bool           showAltColor   READ showAltColor   WRITE setShowAltColor NOTIFY showAltColorChanged)
+    Q_PROPERTY(int            selectedVertex READ selectedVertex WRITE selectVertex    NOTIFY selectedVertexChanged)
+    // clang-format on
 
     Q_INVOKABLE void clear(void);
     Q_INVOKABLE void appendVertex(const QGeoCoordinate& coordinate);
@@ -83,6 +86,21 @@ public:
 
     Q_INVOKABLE void beginReset (void);
     Q_INVOKABLE void endReset   (void);
+
+    struct DefaultShape
+    {
+        QGeoCoordinate center;
+        double halfWidthMeters = 0;
+        double halfHeightMeters = 0;
+    };
+
+    /// Center and half sizes of the shape a new polygon or circle starts with in the bounds of the ground in view:
+    /// three quarters of them, at most 3000 meters across
+    static DefaultShape defaultShape(const QGeoCoordinate& topLeft, const QGeoCoordinate& bottomRight);
+
+    /// defaultShape() for QML, as {center, halfWidth, halfHeight}
+    Q_INVOKABLE static QVariantMap defaultShapeForBounds(const QGeoCoordinate& topLeft,
+                                                         const QGeoCoordinate& bottomRight);
 
     /// Saves the polygon to the json object.
     ///     @param json Json object to save to

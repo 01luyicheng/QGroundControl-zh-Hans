@@ -39,19 +39,22 @@ class QGCCorePlugin : public QObject
     QML_UNCREATABLE("")
     Q_MOC_INCLUDE("QGCOptions.h")
     Q_MOC_INCLUDE("QmlObjectListModel.h")
-    Q_PROPERTY(bool showAdvancedUI                      READ showAdvancedUI                     WRITE _setShowAdvancedUI    NOTIFY showAdvancedUIChanged)
-    Q_PROPERTY(bool showTouchAreas                      READ showTouchAreas                     WRITE _setShowTouchAreas    NOTIFY showTouchAreasChanged)
-    Q_PROPERTY(bool showInitialSetupVehiclePreferences  READ showInitialSetupVehiclePreferences                              CONSTANT)
-    Q_PROPERTY(bool showInitialSetupMeasurementUnits    READ showInitialSetupMeasurementUnits                                CONSTANT)
-    Q_PROPERTY(int defaultSettings                      READ defaultSettings                                                CONSTANT)
-    Q_PROPERTY(int initialSetupPromptId                 MEMBER kInitialSetupPromptId                                       CONSTANT)
-    Q_PROPERTY(const QGCOptions *options                READ options                                                        CONSTANT)
-    Q_PROPERTY(const QmlObjectListModel *customMapItems READ customMapItems                                                 CONSTANT)
-    Q_PROPERTY(const QmlObjectListModel* customGeoMapItems READ customGeoMapItems CONSTANT)
-    Q_PROPERTY(QString showAdvancedUIMessage            READ showAdvancedUIMessage                                          CONSTANT)
-    Q_PROPERTY(QString stableDownloadUrl                READ stableDownloadUrl                                              CONSTANT)
-    Q_PROPERTY(QVariantList analyzePages                READ analyzePages                                                   CONSTANT)
-    Q_PROPERTY(QVariantList toolBarIndicators           READ toolBarIndicators                                              CONSTANT)
+
+    // clang-format off
+    Q_PROPERTY(int                       defaultSettings                    READ   defaultSettings                    CONSTANT)
+    Q_PROPERTY(int                       initialSetupPromptId               MEMBER kInitialSetupPromptId              CONSTANT)
+    Q_PROPERTY(QString                   showAdvancedUIMessage              READ   showAdvancedUIMessage              CONSTANT)
+    Q_PROPERTY(QString                   stableDownloadUrl                  READ   stableDownloadUrl                  CONSTANT)
+    Q_PROPERTY(QVariantList              analyzePages                       READ   analyzePages                       CONSTANT)
+    Q_PROPERTY(QVariantList              toolBarIndicators                  READ   toolBarIndicators                  CONSTANT)
+    Q_PROPERTY(bool                      showInitialSetupVehiclePreferences READ   showInitialSetupVehiclePreferences CONSTANT)
+    Q_PROPERTY(bool                      showInitialSetupMeasurementUnits   READ   showInitialSetupMeasurementUnits   CONSTANT)
+    Q_PROPERTY(const QGCOptions*         options                            READ   options                            CONSTANT)
+    Q_PROPERTY(const QmlObjectListModel* customGeoMapItems                  READ   customGeoMapItems                  CONSTANT)
+
+    Q_PROPERTY(bool showAdvancedUI READ showAdvancedUI WRITE _setShowAdvancedUI NOTIFY showAdvancedUIChanged)
+    Q_PROPERTY(bool showTouchAreas READ showTouchAreas WRITE _setShowTouchAreas NOTIFY showTouchAreasChanged)
+    // clang-format on
 
 public:
     explicit QGCCorePlugin(QObject *parent = nullptr);
@@ -123,19 +126,18 @@ public:
     /// Allows the plugin to override the creation of the root (native) window.
     virtual void createRootWindow(QQmlApplicationEngine *qmlEngine);
 
-    /// Allows the plugin to override the creation of VideoReceiver.
+    /// Creates the receiver of every network video stream; USB cameras don't use it. The default follows the Video
+    /// backend setting (VideoBackend::createReceiver()). An override is asked whatever that setting.
     virtual VideoReceiver *createVideoReceiver(QObject *parent);
 
     /// Allows the plugin to see all mavlink traffic to a vehicle
     /// @return true: Allow vehicle to continue processing, false: Vehicle should not process message
     virtual bool mavlinkMessage(Vehicle *vehicle, LinkInterface *link, const mavlink_message_t &message) { Q_UNUSED(vehicle); Q_UNUSED(link); Q_UNUSED(message); return true; }
 
-    /// Allows custom builds to add custom items to the FlightMap. Objects put into QmlObjectListModel should derive from QmlComponentInfo and set the url property.
-    virtual const QmlObjectListModel *customMapItems();
-
-    /// GeoMap counterpart of customMapItems, shown when the Fly View uses the GeoMap engine. Same QmlComponentInfo/url
-    /// contract; each component is created in the map with its customMapObject, scene and surfaceModel properties set,
-    /// so its root should be a GeoMapItem (or declare those properties and pass scene/surfaceModel on to GeoMap items).
+    /// Allows custom builds to add custom items to the Fly View map. Objects put into QmlObjectListModel should derive
+    /// from QmlComponentInfo and set the url property. Each component is created in the map with its customMapObject,
+    /// scene and surfaceModel properties set, so its root should be a GeoMapItem (or declare those properties and pass
+    /// scene/surfaceModel on to GeoMap items).
     virtual const QmlObjectListModel* customGeoMapItems();
 
     /// Allows custom builds to add custom items to the plan file before the document is created.
@@ -253,5 +255,5 @@ private:
     void _setShowAdvancedUI(bool show);
 
     QGCOptions *_defaultOptions = nullptr;
-    QmlObjectListModel *_emptyCustomMapItems = nullptr;
+    QmlObjectListModel* _emptyCustomGeoMapItems = nullptr;
 };

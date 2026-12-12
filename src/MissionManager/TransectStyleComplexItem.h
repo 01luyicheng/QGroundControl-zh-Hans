@@ -5,7 +5,7 @@
 #include "SettingsFact.h"
 #include "QGCMapPolygon.h"
 #include "CameraCalc.h"
-#include "TerrainQuery.h"
+#include "TerrainRequest.h"
 
 class PlanMasterController;
 
@@ -16,26 +16,27 @@ class TransectStyleComplexItem : public ComplexMissionItem
 public:
     TransectStyleComplexItem(PlanMasterController* masterController, bool flyView, QString settignsGroup);
 
-    Q_PROPERTY(QGCMapPolygon*   surveyAreaPolygon           READ surveyAreaPolygon                                  CONSTANT)
-    Q_PROPERTY(CameraCalc*      cameraCalc                  READ cameraCalc                                         CONSTANT)
-    Q_PROPERTY(Fact*            turnAroundDistance          READ turnAroundDistance                                 CONSTANT)
-    Q_PROPERTY(Fact*            cameraTriggerInTurnAround   READ cameraTriggerInTurnAround                          CONSTANT)
-    Q_PROPERTY(Fact*            hoverAndCapture             READ hoverAndCapture                                    CONSTANT)
-    Q_PROPERTY(Fact*            refly90Degrees              READ refly90Degrees                                     CONSTANT)
+    // clang-format off
+    Q_PROPERTY(QGCMapPolygon* surveyAreaPolygon           READ surveyAreaPolygon           CONSTANT)
+    Q_PROPERTY(CameraCalc*    cameraCalc                  READ cameraCalc                  CONSTANT)
+    Q_PROPERTY(Fact*          turnAroundDistance          READ turnAroundDistance          CONSTANT)
+    Q_PROPERTY(Fact*          cameraTriggerInTurnAround   READ cameraTriggerInTurnAround   CONSTANT)
+    Q_PROPERTY(Fact*          hoverAndCapture             READ hoverAndCapture             CONSTANT)
+    Q_PROPERTY(Fact*          refly90Degrees              READ refly90Degrees              CONSTANT)
+    Q_PROPERTY(bool           hoverAndCaptureAllowed      READ hoverAndCaptureAllowed      CONSTANT)
+    Q_PROPERTY(Fact*          terrainAdjustTolerance      READ terrainAdjustTolerance      CONSTANT)
+    Q_PROPERTY(Fact*          terrainAdjustMaxDescentRate READ terrainAdjustMaxDescentRate CONSTANT)
+    Q_PROPERTY(Fact*          terrainAdjustMaxClimbRate   READ terrainAdjustMaxClimbRate   CONSTANT)
 
-    Q_PROPERTY(int              cameraShots                 READ cameraShots                                        NOTIFY cameraShotsChanged)
-    Q_PROPERTY(double           timeBetweenShots            READ timeBetweenShots                                   NOTIFY timeBetweenShotsChanged)
-    Q_PROPERTY(double           coveredArea                 READ coveredArea                                        NOTIFY coveredAreaChanged)
-    Q_PROPERTY(bool             hoverAndCaptureAllowed      READ hoverAndCaptureAllowed                             CONSTANT)
-    Q_PROPERTY(QVariantList     visualTransectPoints        READ visualTransectPoints                               NOTIFY visualTransectPointsChanged)
+    Q_PROPERTY(int          cameraShots                READ cameraShots                NOTIFY cameraShotsChanged)
+    Q_PROPERTY(double       timeBetweenShots           READ timeBetweenShots           NOTIFY timeBetweenShotsChanged)
+    Q_PROPERTY(double       coveredArea                READ coveredArea                NOTIFY coveredAreaChanged)
+    Q_PROPERTY(QVariantList visualTransectPoints       READ visualTransectPoints       NOTIFY visualTransectPointsChanged)
     /// Indices into visualTransectPoints of each survey entry/exit. Empty when the transects have not been rebuilt
     /// since load, in which case the transect structure is unknown.
-    Q_PROPERTY(QList<int> visualTransectEntryIndices READ visualTransectEntryIndices NOTIFY visualTransectPointsChanged)
-    Q_PROPERTY(QList<int> visualTransectExitIndices READ visualTransectExitIndices NOTIFY visualTransectPointsChanged)
-
-    Q_PROPERTY(Fact*            terrainAdjustTolerance      READ terrainAdjustTolerance                             CONSTANT)
-    Q_PROPERTY(Fact*            terrainAdjustMaxDescentRate READ terrainAdjustMaxDescentRate                        CONSTANT)
-    Q_PROPERTY(Fact*            terrainAdjustMaxClimbRate   READ terrainAdjustMaxClimbRate                          CONSTANT)
+    Q_PROPERTY(QList<int>   visualTransectEntryIndices READ visualTransectEntryIndices NOTIFY visualTransectPointsChanged)
+    Q_PROPERTY(QList<int>   visualTransectExitIndices  READ visualTransectExitIndices  NOTIFY visualTransectPointsChanged)
+    // clang-format on
 
     QGCMapPolygon*  surveyAreaPolygon   (void) { return &_surveyAreaPolygon; }
     CameraCalc*     cameraCalc          (void) { return &_cameraCalc; }
@@ -70,7 +71,6 @@ public:
 
     // Overrides from ComplexMissionItem
     int     lastSequenceNumber  (void) const final;
-    QString mapVisualQML        (void) const override = 0;
     bool    load                (const QJsonObject& complexObject, int sequenceNumber, QString& errorString) override = 0;
     void    addKMLVisuals       (KMLPlanDomDocument& domDocument) final;
     double  complexDistance     (void) const final { return _complexDistance; }
@@ -130,8 +130,8 @@ protected slots:
     void _setDirty                          (void);
     void _setIfDirty                        (bool dirty);
     void _updateCoordinateAltitudes         (void);
-    void _polyPathTerrainData               (bool success, const QList<TerrainPathQuery::PathHeightInfo_t>& rgPathHeightInfo);
-    void _missionItemCoordTerrainData       (bool success, QList<double> heights);
+    void _polyPathTerrainData(const TerrainPathHeights& result);
+    void _missionItemCoordTerrainData(const TerrainHeights& result);
     void _rebuildTransects                  (void);
 
 protected:
@@ -180,7 +180,7 @@ protected:
     QList<int> _visualTransectEntryIndices;
     QList<int> _visualTransectExitIndices;
     QList<QList<CoordInfo_t>>                   _transects;
-    QList<TerrainPathQuery::PathHeightInfo_t>   _rgPathHeightInfo;                              ///< Path height for each segment includes turn segments
+    QList<TerrainPathHeights::Segment> _rgPathHeightInfo;  ///< Path height for each segment includes turn segments
     QList<QGeoCoordinate>                       _rgFlyThroughMissionItemCoords;
     QList<double>                               _rgFlyThroughMissionItemCoordsTerrainHeights;
     QList<CoordInfo_t>                          _rgFlightPathCoordInfo;                         ///< Fully calculated flight path (including terrain if needed)
@@ -236,17 +236,19 @@ private:
     void    _queryMissionItemCoordHeights                                   (void);
     void    _adjustForAvailableTerrainData                                  (void);
     void    _buildFlightPathCoordInfoFromTransects                          (void);
+    bool _flightPathAltitudesAreAmsl(void) const;
     void    _buildFlightPathCoordInfoFromPathHeightInfoForCalcAboveTerrain  (void);
     void    _buildFlightPathCoordInfoFromPathHeightInfoForTerrainFrame      (void);
     void    _buildFlightPathCoordInfoFromMissionItems                       (void);
     void    _adjustForMaxRates                                              (void);
     void    _adjustForTolerance                                             (void);
     double  _altitudeBetweenCoords                                          (const QGeoCoordinate& fromCoord, const QGeoCoordinate& toCoord, double percentTowardsTo);
-    int     _maxPathHeight                                                  (const TerrainPathQuery::PathHeightInfo_t& pathHeightInfo, int fromIndex, int toIndex, double& maxHeight);
+    int _maxPathHeight(const TerrainPathHeights::Segment& pathHeightInfo, int fromIndex, int toIndex,
+                       double& maxHeight);
     BuildMissionItemsState_t _buildMissionItemsState                        (void) const;
 
-    TerrainPolyPathQuery*       _currentTerrainPolyPathQuery        = nullptr;
-    TerrainAtCoordinateQuery*   _currentTerrainAtCoordinateQuery    = nullptr;
+    TerrainRequest _terrainPathRequest;
+    TerrainRequest _terrainCoordRequest;
     QTimer                      _terrainPolyPathQueryTimer;
 
     // Deprecated json keys

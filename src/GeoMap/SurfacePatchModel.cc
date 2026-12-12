@@ -161,7 +161,7 @@ void SurfacePatchModel::_requestTileImage(const TileMath::TileKey& key)
     if (!_tileSource) {
         return;
     }
-    const int requestId = _tileSource->requestTileImage(key);
+    const int requestId = _tileSource->requestTileImage(TileMath::canonicalKey(key));
     _imageRequestKey.insert(requestId, key);
     _imageRequestByKey.insert(key, requestId);
 }
@@ -300,6 +300,9 @@ void SurfacePatchModel::_rebuildSurfaceModel()
         _heightField = new HeightField(this);
         connect(_heightField, &HeightField::regionChanged, this, &SurfacePatchModel::terrainDataChanged);
         _heightSource->setHeightField(_heightField);
+        // Queued: the rebuild deletes the source that is emitting
+        connect(_heightSource, &HeightSource::sourceDataReplaced, this, &SurfacePatchModel::_rebuildSurfaceModel,
+                Qt::QueuedConnection);
         _surfaceModel = new SurfaceModel(camera, _heightSource, _heightField, this);
         // Via the surface model, so patches are re-meshed before consumers re-query
         connect(_surfaceModel, &SurfaceModel::surfaceHeightsChanged, this, &SurfacePatchModel::terrainHeightsChanged);
@@ -329,6 +332,16 @@ double SurfacePatchModel::terrainHeightAt(const QGeoCoordinate& coordinate) cons
     return _surfaceHeightAt(TileMath::geoToWorld(coordinate));
 }
 
+QList<SurfacePatchModel::RenderedPatch> SurfacePatchModel::renderedPatches(const QRectF& region) const
+{
+    return _surfaceModel ? _surfaceModel->renderedPatches(region) : QList<RenderedPatch>();
+}
+
+QList<PatchMesh::Triangle> SurfacePatchModel::renderedTriangles(const RenderedPatch& patch, const QRectF& region) const
+{
+    return _surfaceModel ? _surfaceModel->renderedTriangles(patch, region) : QList<PatchMesh::Triangle>();
+}
+
 double SurfacePatchModel::terrainDataHeightAt(const QGeoCoordinate& coordinate) const
 {
     if (!_heightField || !coordinate.isValid()) {
@@ -348,7 +361,8 @@ bool SurfacePatchModel::segmentBelowTerrain(const QGeoCoordinate& from, const QG
         std::clamp(static_cast<int>(std::ceil(distance / kSegmentSampleSpacingMeters)), 1, kMaxSegmentSamples);
     // Linear in mercator, as the mission path draws the segment
     const QPointF fromWorld = TileMath::geoToWorld(from);
-    const QPointF toWorld = TileMath::geoToWorld(to);
+    QPointF toWorld = TileMath::geoToWorld(to);
+    toWorld.setX(TileMath::unwrapWorldX(toWorld.x(), fromWorld.x()));
     for (int i = 0; i <= steps; i++) {
         const double fraction = static_cast<double>(i) / steps;
         const double along = distance * fraction;
@@ -464,6 +478,44 @@ QGeoCoordinate SurfacePatchModel::surfaceCoordinateAtScreenPoint(const GeoMapCam
         prevT = t;
     }
     return QGeoCoordinate();  // sky: no crossing within the rendered range
+}
+
+bool SurfacePatchModel::surfaceHidesPoint(const GeoMapCamera* camera, const QGeoCoordinate& coordinate,
+                                          double zScale) const
+{
+    if (!camera || !_heightField || !coordinate.isValid() || !std::isfinite(coordinate.altitude()) || (zScale <= 0.0)) {
+        return false;
+    }
+    // Every pick ray starts at the camera
+    const auto ray = camera->pickRayAt(QPointF());
+    if (!ray) {
+        return false;
+    }
+    const QPointF from(ray->originX, ray->originY);
+    QPointF to = TileMath::geoToWorld(coordinate);
+    to.setX(TileMath::unwrapWorldX(to.x(), from.x()));
+    const double fromZ = ray->originZ;
+    const double toZ = coordinate.altitude() * zScale;
+
+    // The step of the surface pick, which a visible ridge cannot fall between
+    constexpr double kStepsPerCameraDistance = 64.0;
+    constexpr int kMaxSteps = 4096;
+    const double stepMeters = std::max(camera->distance() / kStepsPerCameraDistance, 1.0);
+    const double length = std::hypot(to.x() - from.x(), to.y() - from.y(), toZ - fromZ);
+    // Checked and capped before it is converted: a count that is not a number, or too large for an int, has no
+    // defined conversion
+    const double stepCount = std::ceil(length / stepMeters);
+    if (!std::isfinite(stepCount)) {
+        return false;
+    }
+    const int steps = static_cast<int>(std::clamp(stepCount, 1.0, static_cast<double>(kMaxSteps)));
+    for (int i = 1; i <= steps; i++) {
+        const double fraction = static_cast<double>(i) / steps;
+        if ((fromZ + ((toZ - fromZ) * fraction)) < (_surfaceHeightAt(from + ((to - from) * fraction)) * zScale)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int SurfacePatchModel::gridSize() const
@@ -818,14 +870,8 @@ QImage SurfacePatchModel::_cropFromAncestor(const TileMath::TileKey& key) const
         if (image.isNull()) {
             continue;
         }
-        const int split = 1 << up;
-        const double cellWidth = static_cast<double>(image.width()) / split;
-        const double cellHeight = static_cast<double>(image.height()) / split;
-        const int cellX = key.x - (ancestor.x << up);
-        const int cellY = key.y - (ancestor.y << up);
         _statComposites++;
-        return image.copy(QRect(qRound(cellX * cellWidth), qRound(cellY * cellHeight), qMax(1, qRound(cellWidth)),
-                                qMax(1, qRound(cellHeight))));
+        return TileImageSource::imageWithin(image, ancestor, key);
     }
     return {};
 }

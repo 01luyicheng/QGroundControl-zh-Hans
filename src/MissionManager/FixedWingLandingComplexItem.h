@@ -15,8 +15,10 @@ class FixedWingLandingComplexItem : public LandingComplexItem
 public:
     FixedWingLandingComplexItem(PlanMasterController* masterController, bool flyView);
 
-    Q_PROPERTY(Fact*            valueSetIsDistance      READ    valueSetIsDistance                                          CONSTANT)
-    Q_PROPERTY(Fact*            glideSlope              READ    glideSlope                                                  CONSTANT)
+    // clang-format off
+    Q_PROPERTY(Fact* valueSetIsDistance READ valueSetIsDistance CONSTANT)
+    Q_PROPERTY(Fact* glideSlope         READ glideSlope         CONSTANT)
+    // clang-format on
 
     Fact*           glideSlope              (void) { return &_glideSlopeFact; }
     Fact*           valueSetIsDistance      (void) { return &_valueSetIsDistanceFact; }
@@ -27,7 +29,6 @@ public:
     // Overrides from ComplexMissionItem
     QString patternName         (void) const final;
     bool    load                (const QJsonObject& complexObject, int sequenceNumber, QString& errorString) final;
-    QString mapVisualQML        (void) const final { return QStringLiteral("FWLandingPatternMapVisual.qml"); }
     QString geoMapVisualQML     (void) const final { return QStringLiteral("GeoMapFWLandingPatternVisual.qml"); }
 
     // Overrides from VisualMissionItem

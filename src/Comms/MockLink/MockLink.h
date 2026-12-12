@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <functional>
+#include <optional>
 
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QList>
@@ -96,6 +97,9 @@ public:
     /// Test API: makes the simulated PX4 refuse the large vehicle compass calibration command, as it does when armed
     void setLargeVehicleCalibrationRejected(bool rejected) { _largeVehicleCalibrationRejected = rejected; }
 
+    /// Test API: makes the simulated vehicle refuse motor tests, as ArduPilot does when its checks fail
+    void setMotorTestRejected(bool rejected) { _motorTestRejected = rejected; }
+
     MockLinkFTP *mockLinkFTP() const;
     MockLinkGimbal *mockLinkGimbal() const { return _mockLinkGimbal; }
 
@@ -126,6 +130,9 @@ public:
 
     /// Reset the state of the MissionItemHandler to no items, no transactions in progress.
     void resetMissionItemHandler() const { _missionItemHandler->reset(); }
+
+    /// Test-only: the mission item stored at seq, as written by the GCS
+    mavlink_mission_item_int_t missionItem(uint16_t seq) const { return _missionItemHandler->missionItem(seq); }
 
     /// Test-only: seeds a simple multirotor mission (takeoff, waypoint, RTL) onto the simulated vehicle.
     void loadSimpleMultirotorMission() const { _missionItemHandler->loadSimpleMultirotorMission(); }
@@ -185,6 +192,33 @@ public:
         } else {
             _requestMessageNoResponseIds.remove(messageId);
         }
+    }
+
+    /// Ignore MAV_CMD_SET_MESSAGE_INTERVAL requests for a specific message ID, as if the command were lost.
+    void setSetMessageIntervalNoAck(uint16_t messageId, bool noAck = true)
+    {
+        QMutexLocker locker(&_setMessageIntervalMutex);
+        if (noAck) {
+            _setMessageIntervalNoAckIds.insert(messageId);
+        } else {
+            _setMessageIntervalNoAckIds.remove(messageId);
+        }
+    }
+
+    /// Answer MAV_CMD_SET_MESSAGE_INTERVAL requests for a specific message ID with this result, rather than
+    /// accepting only the messages MockLink streams.
+    void setSetMessageIntervalResult(uint16_t messageId, MAV_RESULT result)
+    {
+        QMutexLocker locker(&_setMessageIntervalMutex);
+        _setMessageIntervalResults.insert(messageId, result);
+    }
+
+    /// Answer MAV_CMD_REQUEST_MESSAGE for MESSAGE_INTERVAL with the interval last accepted for the message.
+    /// Otherwise MockLink reports MESSAGE_INTERVAL as unsupported.
+    void setReportMessageIntervals(bool report)
+    {
+        QMutexLocker locker(&_setMessageIntervalMutex);
+        _reportMessageIntervals = report;
     }
 
     enum ParamSetFailureMode_t {
@@ -248,6 +282,18 @@ public:
 
     void setTakeoffFailureMode(TakeoffFailureMode_t mode) { _takeoffFailureMode = mode; }
 
+    /// Result for MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN with REBOOT_SHUTDOWN_ACTION_REBOOT_TO_ROM_BOOTLOADER. The default,
+    /// MAV_RESULT_UNSUPPORTED, is what firmware without it sends. std::nullopt sends no ack, like a vehicle which
+    /// resets before it can reply.
+    void setRebootToRomBootloaderResult(std::optional<MAV_RESULT> result) { _rebootToRomBootloaderResult = result; }
+
+    /// Result for ArduPilot's legacy form of it: MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN with the
+    /// VehicleTypes::kApmLegacyRomBootloaderParam values. std::nullopt sends no ack.
+    void setRebootToRomBootloaderLegacyResult(std::optional<MAV_RESULT> result)
+    {
+        _rebootToRomBootloaderLegacyResult = result;
+    }
+
     /// Change an int32 parameter value directly on MockLink. Used to simulate the
     /// firmware storing calibration results (e.g. CAL_MAG0_ID).
     void setInt32ParamValue(int componentId, const QString &paramName, int32_t value) { _mapParamName2Value[componentId][paramName] = QVariant::fromValue(value); }
@@ -287,6 +333,10 @@ public:
     /// VIDEO_STREAM_INFORMATION consistent with this snapshot.
     void servedVideoStream(MockConfiguration::VideoStreamType &type, QString &uri) const;
 
+    /// Whether the simulated camera @p compId transmits its stream @p streamId, as MAV_CMD_VIDEO_START_STREAMING and
+    /// MAV_CMD_VIDEO_STOP_STREAMING left it. False without a simulated camera.
+    bool cameraStreamTransmitted(uint8_t compId, uint8_t streamId) const;
+
     /// Video stream type the configuration requested (immutable after construction).
     MockConfiguration::VideoStreamType requestedVideoStreamType() const { return _requestedVideoStreamType; }
 
@@ -304,6 +354,8 @@ public:
 signals:
     void writeBytesQueuedSignal(const QByteArray &bytes);
     void highLatencyTransmissionEnabledChanged(bool highLatencyTransmissionEnabled);
+    /// Emitted for every MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN received
+    void rebootShutdownCommandReceived(float param1, float param2, float param3, float param4);
 
 private slots:
     /// Called when QGC wants to write bytes to the MAV
@@ -370,6 +422,7 @@ private:
     void _handleRequestMessageAutopilotVersion(const mavlink_command_long_t &request, bool &accepted);
     void _handleRequestMessageDebug(const mavlink_command_long_t &request, bool &accepted, bool &noAck);
     void _handleRequestMessageAvailableModes(const mavlink_command_long_t &request, bool &accepted);
+    void _handleRequestMessageMessageInterval(const mavlink_command_long_t& request, bool& accepted);
 
     void _sendHeartBeat();
     void _sendCompanionHeartBeat();
@@ -458,6 +511,7 @@ private:
     std::atomic<bool> _levelCalibrationFails = false;
     std::atomic<bool> _gyroCalibrationFails = false;
     std::atomic<bool> _largeVehicleCalibrationRejected = false;
+    std::atomic<bool> _motorTestRejected = false;
     MockLinkFTP *const _mockLinkFTP = nullptr;
 
     // Written by test thread, read by worker thread in _sendAttitudeQuaternion; one lock so a frame never mixes old and new angles
@@ -509,6 +563,8 @@ private:
     std::atomic<uint8_t> _prearmCheck = 0;  ///< One atomic so SYS_STATUS never sees half of a setPrearmCheck() update
     std::atomic<bool> _duplicateResponses = false;
     std::atomic<TakeoffFailureMode_t> _takeoffFailureMode = FailTakeoffNone;
+    std::optional<MAV_RESULT> _rebootToRomBootloaderResult = MAV_RESULT_UNSUPPORTED;
+    std::optional<MAV_RESULT> _rebootToRomBootloaderLegacyResult = MAV_RESULT_ACCEPTED;
     bool _mavlinkV2Upgraded = false;    ///< True once outgoing traffic has switched from v1 to v2
     bool _signingEnabled = false;
     bool _highLatencyTransmissionEnabled = true;
@@ -551,6 +607,11 @@ private:
     RequestMessageFailureMode_t _requestMessageFailureMode = FailRequestMessageNone;
     mutable QMutex _requestMessageNoResponseMutex;
     QSet<uint32_t> _requestMessageNoResponseIds;
+    mutable QMutex _setMessageIntervalMutex;
+    QSet<uint16_t> _setMessageIntervalNoAckIds;
+    QHash<uint16_t, MAV_RESULT> _setMessageIntervalResults;
+    QHash<uint16_t, int32_t> _acceptedMessageIntervalsUs;
+    bool _reportMessageIntervals = false;
     ParamSetFailureMode_t _paramSetFailureMode = FailParamSetNone;
     bool _paramSetFailureFirstAttemptPending = false;
     ParamRequestReadFailureMode_t _paramRequestReadFailureMode = FailParamRequestReadNone;

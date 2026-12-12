@@ -51,8 +51,7 @@ protected slots:
         _verifyFileDialogTestHookConsumed();
         stopUI();
         _qmlUrlOverrides.clear();
-        _restoreUseTabbedPlanPanel();
-        _restoreUseGeoMapPlanEngine();
+        _resetGeoMapCameraViews();
         UnitTest::cleanup();
     }
 
@@ -67,13 +66,8 @@ protected:
     /// for a QML file which custom builds override. Overrides are cleared after each test.
     void overrideQmlFile(const QUrl& original, const QUrl& replacement);
 
-    /// Selects the tabbed Plan panel (true) or the tree view (false) for the next startUI(). The setting is
-    /// restored after each test because settings Facts are not reset between test functions.
-    void setUseTabbedPlanPanel(bool use);
-
-    /// Selects the GeoMap engine (true) or the QtLocation map (false) for the Plan View map on the next startUI().
-    /// Restored after each test like setUseTabbedPlanPanel().
-    void setUseGeoMapPlanEngine(bool use);
+    /// Sets the map heading the views share, as an earlier run would have left it. Call before startUI().
+    void setSavedSharedMapHeading(double heading);
 
     /// Close the QML window and wait for it to settle.
     void closeUIWindow();
@@ -125,6 +119,15 @@ protected:
     /// Clicks the Q logo, waits up to \a timeoutMs for the entry to appear, then
     /// clicks it. Returns false (after recording a test failure) if any step fails.
     bool clickToolSelectDropdownButton(const QString& viewObjectName, int timeoutMs = 2000);
+
+    /// Open Settings and click the page button titled \a pageName (e.g. "Maps",
+    /// "RTK Corrections"), then wait for that page to show. Returns false (after
+    /// recording a test failure) if any step fails.
+    bool openSettingsPage(const QString& pageName);
+
+    /// Drags \a button between two window positions in steps, as a hand does
+    void dragMouse(const QPoint& from, const QPoint& to, Qt::MouseButton button = Qt::LeftButton,
+                   Qt::KeyboardModifiers modifiers = Qt::NoModifier);
 
     /// Wait up to \a timeoutMs for a QGCPopupDialog whose title contains
     /// \a titleSubstring to become visible. Matches against the dialog title
@@ -179,11 +182,13 @@ protected:
     /// log checking passes. With \a strict true the warnings MUST occur (caller
     /// must call verifyExpectedLogMessage() twice after showing the 3D view —
     /// catches Qt behavior changes); with \a strict false 0..N occurrences are
-    /// tolerated (for tests where no frame is guaranteed to render the View3D).
+    /// tolerated. startUI() makes the non-strict call for every test, because the
+    /// Fly View map is a View3D. Its warnings also satisfy a strict call, which
+    /// therefore no longer proves that a later View3D emitted them.
     /// On RHI backends nothing is registered, so the warnings would fail the
     /// test — as they should. Returns whether the backend is RHI-based, or
     /// std::nullopt when it cannot be determined (caller must fail the test).
-    /// Call after startUI(), before showing any View3D.
+    /// Call after startUI().
     std::optional<bool> expectSoftwareBackendWarnings(bool strict = true);
 
     /// Scroll the QQuickFlickable identified by \a flickableObjectName so that
@@ -234,12 +239,8 @@ protected:
 private:
     QHash<QUrl, QUrl> _qmlUrlOverrides;
     std::unique_ptr<QQmlAbstractUrlInterceptor> _qmlUrlInterceptor;
-    std::optional<bool> _savedUseTabbedPlanPanel;
-    std::optional<bool> _savedUseGeoMapPlanEngine;
 
-    void _restoreUseTabbedPlanPanel();
-    void _restoreUseGeoMapPlanEngine();
-    void _setUseGeoMapPlanEngineFact(bool use);
+    void _resetGeoMapCameraViews();
 
     /// Shared implementation for the verify* helpers: find the visible item,
     /// guard against the property not existing (an invalid QVariant silently

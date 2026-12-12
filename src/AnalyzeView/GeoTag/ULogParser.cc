@@ -1,10 +1,11 @@
 #include "ULogParser.h"
-#include "PX4ULogUtility.h"
-#include "QGCLoggingCategory.h"
 
 #include <cmath>
 
-#include <QCoreApplication>
+#include <QtCore/QCoreApplication>
+
+#include "PX4ULogUtility.h"
+#include "QGCLoggingCategory.h"
 
 QGC_LOGGING_CATEGORY(ULogParserLog, "AnalyzeView.ULogParser")
 

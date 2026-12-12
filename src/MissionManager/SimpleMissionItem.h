@@ -21,29 +21,30 @@ public:
 
     ~SimpleMissionItem();
 
-    Q_PROPERTY(QString          category                READ category                                           NOTIFY commandChanged)
-    Q_PROPERTY(bool             friendlyEditAllowed     READ friendlyEditAllowed                                NOTIFY friendlyEditAllowedChanged)
-    Q_PROPERTY(bool             rawEdit                 READ rawEdit                WRITE setRawEdit            NOTIFY rawEditChanged)              ///< true: raw item editing with all params
-    Q_PROPERTY(bool             specifiesAltitude       READ specifiesAltitude                                  NOTIFY commandChanged)
-    Q_PROPERTY(Fact*            altitude                READ altitude                                           CONSTANT)                           ///< Altitude as specified by altitudeFrame. Not necessarily true mission item altitude
-    Q_PROPERTY(QGroundControlQmlGlobal::AltitudeFrame altitudeFrame READ altitudeFrame WRITE setAltitudeFrame       NOTIFY altitudeFrameChanged)
-    Q_PROPERTY(Fact*            amslAltAboveTerrain     READ amslAltAboveTerrain                                CONSTANT)                           ///< Actual AMSL altitude for item if altitudeFrame is AltitudeFrameCalcAboveTerrain or AltitudeFrameTerrain
-    Q_PROPERTY(int              command                 READ command                WRITE setCommand            NOTIFY commandChanged)
-    Q_PROPERTY(bool             isLoiterItem            READ isLoiterItem                                       NOTIFY isLoiterItemChanged)
-    Q_PROPERTY(bool             showLoiterRadius        READ showLoiterRadius                                   NOTIFY showLoiterRadiusChanged)
-    Q_PROPERTY(double           loiterRadius            READ loiterRadius           WRITE setRadius             NOTIFY loiterRadiusChanged)
-
-    /// Optional sections
-    Q_PROPERTY(QObject*         speedSection            READ speedSection                                       NOTIFY speedSectionChanged)
-    Q_PROPERTY(QObject*         cameraSection           READ cameraSection                                      NOTIFY cameraSectionChanged)
-
+    // clang-format off
+    Q_PROPERTY(Fact*               altitude               READ altitude               CONSTANT)  ///< Altitude as specified by altitudeFrame. Not necessarily true mission item altitude
+    Q_PROPERTY(Fact*               amslAltAboveTerrain    READ amslAltAboveTerrain    CONSTANT)  ///< Actual AMSL altitude for item if altitudeFrame is AltitudeFrameCalcAboveTerrain or AltitudeFrameTerrain
     // These properties are used to display the editing ui
-    Q_PROPERTY(QmlObjectListModel*  comboboxFacts           READ comboboxFacts           CONSTANT)
-    Q_PROPERTY(QmlObjectListModel*  comboboxFactsAdvanced   READ comboboxFactsAdvanced   CONSTANT)
-    Q_PROPERTY(QmlObjectListModel*  textFieldFacts          READ textFieldFacts          CONSTANT)
-    Q_PROPERTY(QmlObjectListModel*  textFieldFactsAdvanced  READ textFieldFactsAdvanced  CONSTANT)
-    Q_PROPERTY(QmlObjectListModel*  nanFacts                READ nanFacts                CONSTANT)
-    Q_PROPERTY(QmlObjectListModel*  nanFactsAdvanced        READ nanFactsAdvanced        CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* comboboxFacts          READ comboboxFacts          CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* comboboxFactsAdvanced  READ comboboxFactsAdvanced  CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* textFieldFacts         READ textFieldFacts         CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* textFieldFactsAdvanced READ textFieldFactsAdvanced CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* nanFacts               READ nanFacts               CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* nanFactsAdvanced       READ nanFactsAdvanced       CONSTANT)
+
+    Q_PROPERTY(QString                                category            READ category                                   NOTIFY commandChanged)
+    Q_PROPERTY(bool                                   friendlyEditAllowed READ friendlyEditAllowed                        NOTIFY friendlyEditAllowedChanged)
+    Q_PROPERTY(bool                                   rawEdit             READ rawEdit             WRITE setRawEdit       NOTIFY rawEditChanged)  ///< true: raw item editing with all params
+    Q_PROPERTY(bool                                   specifiesAltitude   READ specifiesAltitude                          NOTIFY commandChanged)
+    Q_PROPERTY(QGroundControlQmlGlobal::AltitudeFrame altitudeFrame       READ altitudeFrame       WRITE setAltitudeFrame NOTIFY altitudeFrameChanged)
+    Q_PROPERTY(int                                    command             READ command             WRITE setCommand       NOTIFY commandChanged)
+    Q_PROPERTY(bool                                   isLoiterItem        READ isLoiterItem                               NOTIFY isLoiterItemChanged)
+    Q_PROPERTY(bool                                   showLoiterRadius    READ showLoiterRadius                           NOTIFY showLoiterRadiusChanged)
+    Q_PROPERTY(double                                 loiterRadius        READ loiterRadius        WRITE setRadius        NOTIFY loiterRadiusChanged)
+    /// Optional sections
+    Q_PROPERTY(QObject*                               speedSection        READ speedSection                               NOTIFY speedSectionChanged)
+    Q_PROPERTY(QObject*                               cameraSection       READ cameraSection                              NOTIFY cameraSectionChanged)
+    // clang-format on
 
     /// This should be called before changing the command. It is needed if the command changes
     /// from an item which does not include a coordinate to an item which requires a coordinate.
@@ -92,7 +93,6 @@ public:
     void setCommand(int command);
 
     void setAltDifference   (double altDifference);
-    void setAltPercent      (double altPercent);
     void setAzimuth         (double azimuth);
     void setDistance        (double distance);
     void setRadius          (double loiterRadius);
@@ -124,7 +124,6 @@ public:
     double          specifiedGimbalYaw          (void) override;
     double          specifiedGimbalPitch        (void) override;
     double          specifiedVehicleYaw         (void) override;
-    QString         mapVisualQML                (void) const override { return QStringLiteral("SimpleItemMapVisual.qml"); }
     QString         geoMapVisualQML             (void) const override { return QStringLiteral("GeoMapWaypointItem.qml"); }
     bool            terrainAltitudeRequiredInFlyView(void) const final { return _altitudeFrame == QGroundControlQmlGlobal::AltitudeFrameTerrain; }
     void            appendMissionItems          (QList<MissionItem*>& items, QObject* missionItemParent) final;
@@ -189,6 +188,7 @@ private:
     CameraSection*  _cameraSection =             nullptr;
 
     bool _syncingHeadingDegreesAndParam4 = false;   ///< true: already in a sync signal, prevents signal loop
+    MAV_CMD _commandBeforeChange = static_cast<MAV_CMD>(0);  ///< Command in effect before the latest command change
 
     Fact                _supportedCommandFact;
 
@@ -227,6 +227,7 @@ private:
         MAV_FRAME       frame;
     };
 
+    // clang-format off
     static constexpr const struct EnumInfo_s _rgMavFrameInfo[] = {
         { "MAV_FRAME_GLOBAL",                   MAV_FRAME_GLOBAL },
         { "MAV_FRAME_LOCAL_NED",                MAV_FRAME_LOCAL_NED },
@@ -241,4 +242,5 @@ private:
         { "MAV_FRAME_GLOBAL_TERRAIN_ALT",       MAV_FRAME_GLOBAL_TERRAIN_ALT },
         { "MAV_FRAME_GLOBAL_TERRAIN_ALT_INT",   MAV_FRAME_GLOBAL_TERRAIN_ALT_INT },
     };
+    // clang-format on
 };

@@ -6,6 +6,7 @@
 #include <QtCore/QEventLoop>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QScopeGuard>
+#include <QtCore/QSettings>
 #include <QtCore/QVariant>
 #include <QtCore/QtMath>
 #include <QtQml/QQmlApplicationEngine>
@@ -20,6 +21,7 @@
 #include "AppSettings.h"
 #include "ColoredSvgImageProvider.h"
 #include "Fact.h"
+#include "FlyViewSettings.h"
 #include "MAVLinkProtocol.h"
 #include "MockLink.h"
 #include "MultiVehicleManager.h"
@@ -28,6 +30,7 @@
 #include "QGCCorePlugin.h"
 #include "QGCFileDialogController.h"
 #include "QGCImageProvider.h"
+#include "QGroundControlQmlGlobal.h"
 #include "SettingsManager.h"
 #include "Vehicle.h"
 
@@ -64,46 +67,28 @@ void QmlUITestBase::overrideQmlFile(const QUrl& original, const QUrl& replacemen
     _qmlUrlOverrides.insert(original, replacement);
 }
 
-void QmlUITestBase::setUseTabbedPlanPanel(bool use)
+void QmlUITestBase::setSavedSharedMapHeading(double heading)
 {
-    Fact* const flag = SettingsManager::instance()->planViewSettings()->useNewPlanPanel();
-    if (!_savedUseTabbedPlanPanel) {
-        _savedUseTabbedPlanPanel = flag->rawValue().toBool();
-    }
-    flag->setRawValue(use);
+    // The saved heading is loaded when the UI starts, and is also cached in memory
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("FlightMapPosition"));
+    settings.setValue(QStringLiteral("FlightMapHeading"), heading);
+    QGroundControlQmlGlobal::setFlightMapHeadingForTest(heading);
 }
 
-void QmlUITestBase::_restoreUseTabbedPlanPanel()
+void QmlUITestBase::_resetGeoMapCameraViews()
 {
-    if (_savedUseTabbedPlanPanel) {
-        SettingsManager::instance()->planViewSettings()->useNewPlanPanel()->setRawValue(*_savedUseTabbedPlanPanel);
-        _savedUseTabbedPlanPanel.reset();
+    // The GeoMap engine maps save these as their cameras move, and they outlive a test function
+    FlyViewSettings* const flyViewSettings = SettingsManager::instance()->flyViewSettings();
+    PlanViewSettings* const planViewSettings = SettingsManager::instance()->planViewSettings();
+    for (Fact* const fact : {flyViewSettings->geoMapCameraMode(), flyViewSettings->geoMapCameraTilt(),
+                             planViewSettings->geoMapCameraMode(), planViewSettings->geoMapCameraTilt()}) {
+        fact->setRawValue(fact->rawDefaultValue());
     }
-}
-
-void QmlUITestBase::setUseGeoMapPlanEngine(bool use)
-{
-    Fact* const flag = SettingsManager::instance()->planViewSettings()->useGeoMapEngine();
-    if (!_savedUseGeoMapPlanEngine) {
-        _savedUseGeoMapPlanEngine = flag->rawValue().toBool();
-    }
-    _setUseGeoMapPlanEngineFact(use);
-}
-
-void QmlUITestBase::_restoreUseGeoMapPlanEngine()
-{
-    if (_savedUseGeoMapPlanEngine) {
-        _setUseGeoMapPlanEngineFact(*_savedUseGeoMapPlanEngine);
-        _savedUseGeoMapPlanEngine.reset();
-    }
-}
-
-void QmlUITestBase::_setUseGeoMapPlanEngineFact(bool use)
-{
-    // The setting requires a restart, which the app announces on every change
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    SettingsManager::instance()->planViewSettings()->useGeoMapEngine()->setRawValue(use);
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("FlightMapPosition"));
+    settings.remove(QStringLiteral("FlightMapHeading"));
+    QGroundControlQmlGlobal::setFlightMapHeadingForTest(0.0);
 }
 
 static QQuickItem* findVisibleItemImmediate(QQuickItem* root, const QString& objectName)
@@ -230,6 +215,7 @@ void QmlUITestBase::startUI()
     QVERIFY(_window);
 
     QVERIFY(QTest::qWaitForWindowExposed(_window));
+    QVERIFY2(expectSoftwareBackendWarnings(/*strict*/ false).has_value(), "No renderer interface on the main window");
 
     _viewDelay = (qApp->platformName() != QLatin1String("offscreen")) ? 700 : 0;
     _pageDelay = (qApp->platformName() != QLatin1String("offscreen")) ? 400 : 0;
@@ -304,8 +290,8 @@ void QmlUITestBase::destroyUIEngine()
     }
     QGCCorePlugin::instance()->destroyQmlApplicationEngine(_engine);
     _qmlUrlInterceptor.reset();
-    _engine   = nullptr;
-    _window   = nullptr;
+    _engine = nullptr;
+    _window = nullptr;
     _rootItem = nullptr;
     QCoreApplication::processEvents();
 }
@@ -475,6 +461,53 @@ bool QmlUITestBase::clickToolSelectDropdownButton(const QString& viewObjectName,
         return false;
     }
     return true;
+}
+
+bool QmlUITestBase::openSettingsPage(const QString& pageName)
+{
+    if (!clickToolSelectDropdownButton(QStringLiteral("toolbar_viewSettings"))) {
+        return false;
+    }
+    const QString buttonName = QStringLiteral("settingsButton_") + pageName;
+    QQuickItem* const button = findVisibleItem(_rootItem, buttonName);
+    if (!button) {
+        QTest::qFail(qPrintable(QStringLiteral("Settings page button not found: %1").arg(buttonName)), __FILE__,
+                     __LINE__);
+        return false;
+    }
+    // scrollIntoView fails the test itself when the item never settles into view; the silent
+    // false (the flickable is missing) gets its own failure so the click cannot land elsewhere
+    if (!scrollIntoView(button, QStringLiteral("settings_buttonList"))) {
+        if (!QTest::currentTestFailed()) {
+            QTest::qFail(
+                qPrintable(QStringLiteral("Settings page list not found to scroll %1 into view").arg(buttonName)),
+                __FILE__, __LINE__);
+        }
+        return false;
+    }
+    if (!_clickItemAt(button, 0.5, 0.5, buttonName)) {
+        return false;
+    }
+    QTest::qWait(_pageDelay);
+    // Page root objectNames are sanitized to [A-Za-z0-9_]
+    QString wrapperName = QStringLiteral("settingsPage_") + pageName;
+    wrapperName.remove(QRegularExpression(QStringLiteral("[^A-Za-z0-9_]")));
+    if (!findVisibleItem(_rootItem, wrapperName)) {
+        QTest::qFail(qPrintable(QStringLiteral("Settings page not found: %1").arg(wrapperName)), __FILE__, __LINE__);
+        return false;
+    }
+    return true;
+}
+
+void QmlUITestBase::dragMouse(const QPoint& from, const QPoint& to, Qt::MouseButton button,
+                              Qt::KeyboardModifiers modifiers)
+{
+    QTest::mousePress(_window, button, modifiers, from);
+    constexpr int steps = 10;
+    for (int i = 1; i <= steps; i++) {
+        QTest::mouseMove(_window, from + (((to - from) * i) / steps));
+    }
+    QTest::mouseRelease(_window, button, modifiers, to);
 }
 
 // Recursively search the visible item tree for an item with the given

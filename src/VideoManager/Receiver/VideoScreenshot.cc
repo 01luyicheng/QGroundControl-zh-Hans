@@ -84,10 +84,19 @@ QImage VideoScreenshot::displayedImage(const QVideoFrame& frame, QtVideo::Rotati
     return image;
 }
 
-bool VideoScreenshot::save(const QVideoFrame& frame, const QString& file, const Exif& exif,
-                           QtVideo::Rotation outputRotation, bool outputMirrored)
+QImage VideoScreenshot::stretched(const QImage& image, double aspectRatio)
 {
-    const QImage image = displayedImage(frame, outputRotation, outputMirrored);
+    if (image.isNull() || (aspectRatio <= 0)) {
+        return image;
+    }
+    const QSize size = (aspectRatio * image.height() > image.width())
+                           ? QSize(qRound(aspectRatio * image.height()), image.height())
+                           : QSize(image.width(), qRound(image.width() / aspectRatio));
+    return (size == image.size()) ? image : image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+}
+
+bool VideoScreenshot::saveImage(const QImage& image, const QString& file, const Exif& exif)
+{
     if (image.isNull()) {
         qCWarning(VideoScreenshotLog) << "No video frame to take a screenshot from";
         return false;
@@ -121,4 +130,10 @@ bool VideoScreenshot::save(const QVideoFrame& frame, const QString& file, const 
 
     qCDebug(VideoScreenshotLog) << "Screenshot saved:" << file;
     return true;
+}
+
+bool VideoScreenshot::save(const QVideoFrame& frame, const QString& file, const Exif& exif,
+                           QtVideo::Rotation outputRotation, bool outputMirrored)
+{
+    return saveImage(displayedImage(frame, outputRotation, outputMirrored), file, exif);
 }

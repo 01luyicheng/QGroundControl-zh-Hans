@@ -27,8 +27,15 @@ public:
     {
     }
 
+    /// The cube around the valid coordinates, not valid when there are none. East to west it is the narrowest range
+    /// of longitudes that holds them all, so around coordinates to either side of the antimeridian pointNW has the
+    /// greater longitude of the two corners.
+    static QGCGeoBoundingCube around(const QList<QGeoCoordinate>& coordinates);
+
+    // clang-format off
     Q_PROPERTY(QGeoCoordinate pointNW MEMBER pointNW CONSTANT)
     Q_PROPERTY(QGeoCoordinate pointSE MEMBER pointSE CONSTANT)
+    // clang-format on
 
     Q_INVOKABLE void            reset   ();
     Q_INVOKABLE bool            isValid () const;

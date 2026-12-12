@@ -16,6 +16,7 @@
 #include "MockLink.h"
 #include "MultiVehicleManager.h"
 #include "QGCCameraManager.h"
+#include "QGCVideoStreamInfo.h"
 #include "SettingsManager.h"
 #include "Vehicle.h"
 #include "VehicleCameraControl.h"
@@ -176,6 +177,23 @@ void VehicleCameraControlTest::_connectVehicle(MockConfiguration* mockConfig)
         QVERIFY2(UnitTest::waitForSignal(spyConnect, TestTimeout::longMs(), QStringLiteral("initialConnectComplete")),
                  "Timeout waiting for initial connect");
     }
+}
+
+MavlinkCameraControlInterface* VehicleCameraControlTest::_firstCamera()
+{
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
+    // MockLinkCamera creates two cameras.
+    if (!cameraManager || !waitForCondition([cameraManager] { return cameraManager->cameras()->count() >= 2; },
+                                            TestTimeout::longMs(), u"two cameras discovered")) {
+        return nullptr;
+    }
+    for (int i = 0; i < cameraManager->cameras()->count(); i++) {
+        auto* const camera = qobject_cast<MavlinkCameraControlInterface*>(cameraManager->cameras()->get(i));
+        if (camera && (camera->compID() == MAV_COMP_ID_CAMERA)) {
+            return camera;
+        }
+    }
+    return nullptr;
 }
 
 void VehicleCameraControlTest::_testConstructorBuildsCacheFileFromBoundedNames()
@@ -444,23 +462,8 @@ void VehicleCameraControlTest::_testCameraCapFlags()
         return;
     }
 
-    // Wait for camera manager to discover cameras
-    QGCCameraManager* cameraManager = _vehicle->cameraManager();
-    QVERIFY(cameraManager);
-
-    // MockLinkCamera creates two cameras; wait for both to be discovered
-    QVERIFY_TRUE_WAIT(cameraManager->cameras()->count() >= 2, TestTimeout::longMs());
-
-    // Find Camera 1 (MAV_COMP_ID_CAMERA) which has our configured flags.
-    // Camera 2 (MAV_COMP_ID_CAMERA2) is always photo-only and not what we're testing.
-    MavlinkCameraControlInterface* camera = nullptr;
-    for (int i = 0; i < cameraManager->cameras()->count(); i++) {
-        auto* cam = qobject_cast<MavlinkCameraControlInterface*>(cameraManager->cameras()->get(i));
-        if (cam && cam->compID() == MAV_COMP_ID_CAMERA) {
-            camera = cam;
-            break;
-        }
-    }
+    // Camera 1 has our configured flags. Camera 2 is always photo-only and not what we're testing.
+    MavlinkCameraControlInterface* const camera = _firstCamera();
     QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
 
     // Verify capability properties match expected values
@@ -493,18 +496,7 @@ void VehicleCameraControlTest::_testZoomTriggersCameraSettingsRequest()
         return;
     }
 
-    QGCCameraManager* cameraManager = _vehicle->cameraManager();
-    QVERIFY(cameraManager);
-    QVERIFY_TRUE_WAIT(cameraManager->cameras()->count() >= 2, TestTimeout::longMs());
-
-    MavlinkCameraControlInterface* camera = nullptr;
-    for (int i = 0; i < cameraManager->cameras()->count(); i++) {
-        auto* cam = qobject_cast<MavlinkCameraControlInterface*>(cameraManager->cameras()->get(i));
-        if (cam && cam->compID() == MAV_COMP_ID_CAMERA) {
-            camera = cam;
-            break;
-        }
-    }
+    MavlinkCameraControlInterface* const camera = _firstCamera();
     QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
     QVERIFY(camera->hasZoom());
 
@@ -535,6 +527,232 @@ void VehicleCameraControlTest::_testZoomTriggersCameraSettingsRequest()
     QTRY_VERIFY2_WITH_TIMEOUT(settingsRequestCount() > baselineAfterSetZoom,
                               "QGC did not re-request CAMERA_SETTINGS after startZoom/stopZoom were accepted",
                               TestTimeout::longMs());
+}
+
+void VehicleCameraControlTest::_testExtraStreamsStartAndStop()
+{
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraExtraStreamsTest"));
+    mockConfig->setEnableCamera(true);
+    mockConfig->setCameraHasVideoStream(true);
+
+    _connectVehicle(mockConfig);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    MavlinkCameraControlInterface* const camera = _firstCamera();
+    QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
+    // The mock camera advertises its streams 1 and 2.
+    QVERIFY_TRUE_WAIT(camera->streamLabels().size() == 2, TestTimeout::longMs());
+    QCOMPARE(camera->currentStream(), 0);
+
+    const auto transmitted = [this](uint8_t streamId) {
+        return _mockLink->cameraStreamTransmitted(MAV_COMP_ID_CAMERA, streamId);
+    };
+    const auto started = [this] {
+        return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, MAV_COMP_ID_CAMERA);
+    };
+    const auto stopped = [this] {
+        return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_STOP_STREAMING, MAV_COMP_ID_CAMERA);
+    };
+    // QGC requests a stream's status with REQUEST_MESSAGE or the deprecated command, in turn.
+    const auto statusRequests = [this] {
+        return _mockLink->receivedRequestMessageCount(MAV_COMP_ID_CAMERA, MAVLINK_MSG_ID_VIDEO_STREAM_STATUS) +
+               _mockLink->receivedMavCommandCount(MAV_CMD_REQUEST_VIDEO_STREAM_STATUS, MAV_COMP_ID_CAMERA);
+    };
+
+    // A camera transmits its first stream, the current one, without being asked.
+    QCOMPARE(started(), 0);
+    QVERIFY(transmitted(1));
+    QVERIFY(!transmitted(2));
+
+    // A stream shown besides the current one is started.
+    camera->setExtraStreams({2});
+    QVERIFY_TRUE_WAIT(transmitted(2), TestTimeout::mediumMs());
+    QCOMPARE(started(), 1);
+    QCOMPARE(stopped(), 0);
+
+    // It becomes the current stream while the former one stays on display, as whoever displays the streams says when
+    // told of the change: the camera is asked to stop or start neither. The request for the new current stream's
+    // status follows any such command.
+    const QMetaObject::Connection display =
+        connect(cameraManager, &QGCCameraManager::streamChanged, camera, [camera] { camera->setExtraStreams({1}); });
+    const int statusRequestsBefore = statusRequests();
+    camera->setCurrentStream(1);
+    QVERIFY_TRUE_WAIT(statusRequests() > statusRequestsBefore, TestTimeout::mediumMs());
+    QVERIFY(disconnect(display));
+    QCOMPARE(started(), 1);
+    QCOMPARE(stopped(), 0);
+    QVERIFY(transmitted(1));
+    QVERIFY(transmitted(2));
+
+    // The former stream leaves the display: it is stopped.
+    camera->setExtraStreams({});
+    QVERIFY_TRUE_WAIT(!transmitted(1), TestTimeout::mediumMs());
+    QVERIFY(transmitted(2));
+    QCOMPARE(started(), 1);
+
+    // With no other stream on display, a change of the current stream stops the old one and starts the new one.
+    camera->setCurrentStream(0);
+    QVERIFY_TRUE_WAIT(transmitted(1) && !transmitted(2), TestTimeout::mediumMs());
+    QCOMPARE(started(), 2);
+    QCOMPARE(stopped(), 2);
+
+    // Leaving the vehicle stops the extra stream and then the current one, and coming back to it starts them again:
+    // each time two commands of one kind. The vehicle refuses a command while the camera has yet to answer the same
+    // one, so the second waits for the first's answer.
+    camera->setExtraStreams({2});
+    QVERIFY_TRUE_WAIT(transmitted(2), TestTimeout::mediumMs());
+    camera->setExtraStreams({});
+    camera->stopStream();
+    QVERIFY_TRUE_WAIT(!transmitted(1) && !transmitted(2), TestTimeout::mediumMs());
+    camera->resumeStream();
+    camera->setExtraStreams({2});
+    QVERIFY_TRUE_WAIT(transmitted(1) && transmitted(2), TestTimeout::mediumMs());
+    QCOMPARE(started(), 5);
+    QCOMPARE(stopped(), 4);
+
+    // A camera told to stop before its stream is known, as one found while the video is off, is asked to stop the
+    // stream once it is announced, since it transmits its first stream without being asked. The mock vehicle's
+    // second camera has no stream of its own, and denies the command.
+    MavlinkCameraControlInterface* lateCamera = nullptr;
+    for (int i = 0; i < cameraManager->cameras()->count(); i++) {
+        auto* const candidate = qobject_cast<MavlinkCameraControlInterface*>(cameraManager->cameras()->get(i));
+        if (candidate && (candidate->compID() == MAV_COMP_ID_CAMERA2)) {
+            lateCamera = candidate;
+        }
+    }
+    QVERIFY(lateCamera);
+    QVERIFY(lateCamera->streamLabels().isEmpty());
+    lateCamera->stopStream();
+    mavlink_video_stream_information_t announced{};
+    announced.stream_id = 1;
+    announced.count = 1;
+    announced.type = VIDEO_STREAM_TYPE_RTPUDP;
+    announced.flags = VIDEO_STREAM_STATUS_FLAGS_RUNNING;
+    qstrncpy(announced.name, "Late", sizeof(announced.name));
+    qstrncpy(announced.uri, "udp://127.0.0.1:5610", sizeof(announced.uri));
+    lateCamera->handleVideoStreamInformation(announced);
+    QVERIFY_TRUE_WAIT(_mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_STOP_STREAMING, MAV_COMP_ID_CAMERA2) == 1,
+                      TestTimeout::mediumMs());
+    QCOMPARE(_mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, MAV_COMP_ID_CAMERA2), 0);
+}
+
+void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed_data()
+{
+    QTest::addColumn<MockConfiguration::CameraThermalStream>("thermalStream");
+    QTest::addColumn<int>("thermalCompId");
+    QTest::addColumn<int>("thermalStreamId");
+
+    QTest::newRow("beside a camera's visible-light stream")
+        << MockConfiguration::CameraThermalStreamSecondStream << static_cast<int>(MAV_COMP_ID_CAMERA) << 2;
+    // As mavlink-camera-manager advertises it, which also sends no stream count.
+    QTest::newRow("a camera's only stream")
+        << MockConfiguration::CameraThermalStreamSecondCamera << static_cast<int>(MAV_COMP_ID_CAMERA2) << 1;
+}
+
+void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed()
+{
+    QFETCH(MockConfiguration::CameraThermalStream, thermalStream);
+    QFETCH(int, thermalCompId);
+    QFETCH(int, thermalStreamId);
+
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraThermalStreamTest"));
+    mockConfig->setEnableCamera(true);
+    mockConfig->setCameraHasVideoStream(true);
+    mockConfig->setCameraThermalStream(thermalStream);
+
+    _connectVehicle(mockConfig);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    MavlinkCameraControlInterface* const firstCamera = _firstCamera();
+    QVERIFY2(firstCamera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
+    MavlinkCameraControlInterface* thermalCamera = nullptr;
+    for (int i = 0; i < cameraManager->cameras()->count(); i++) {
+        auto* const candidate = qobject_cast<MavlinkCameraControlInterface*>(cameraManager->cameras()->get(i));
+        if (candidate && (candidate->compID() == thermalCompId)) {
+            thermalCamera = candidate;
+        }
+    }
+    QVERIFY(thermalCamera);
+    QVERIFY_TRUE_WAIT((firstCamera->streamLabels().size() == 1) && thermalCamera->thermalStreamInstance(),
+                      TestTimeout::longMs());
+    const QGCVideoStreamInfo* const thermal = thermalCamera->thermalStreamInstance();
+    QCOMPARE(thermal->streamID(), thermalStreamId);
+
+    const auto transmitted = [this, thermalCompId, thermalStreamId] {
+        return _mockLink->cameraStreamTransmitted(static_cast<uint8_t>(thermalCompId),
+                                                  static_cast<uint8_t>(thermalStreamId));
+    };
+    const auto started = [this, thermalCompId] {
+        return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, thermalCompId);
+    };
+    const auto stopped = [this, thermalCompId] {
+        return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_STOP_STREAMING, thermalCompId);
+    };
+
+    // A thermal stream is none of the streams to select from: a camera that has no other has no current stream.
+    QVERIFY(!thermalCamera->streamLabels().contains(thermal->name()));
+    QCOMPARE(thermalCamera->streamLabels().isEmpty(), thermalCamera != firstCamera);
+    QCOMPARE(thermalCamera->currentStreamInstance() == nullptr, thermalCamera != firstCamera);
+
+    // So the camera isn't asked for it until it is named as a stream on display, and is asked to stop it once it
+    // no longer is.
+    QCOMPARE(started(), 0);
+    QVERIFY(!transmitted());
+    thermalCamera->setExtraStreams({static_cast<quint8>(thermalStreamId)});
+    QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
+    QCOMPARE(started(), 1);
+    QCOMPARE(stopped(), 0);
+    thermalCamera->setExtraStreams({});
+    QVERIFY_TRUE_WAIT(!transmitted(), TestTimeout::mediumMs());
+    QCOMPARE(started(), 1);
+    QCOMPARE(stopped(), 1);
+}
+
+void VehicleCameraControlTest::_testStreamAnnouncedAnewIsUpdated()
+{
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraStreamAnnouncedAnewTest"));
+    mockConfig->setEnableCamera(true);
+    mockConfig->setCameraHasVideoStream(true);
+
+    _connectVehicle(mockConfig);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    MavlinkCameraControlInterface* const camera = _firstCamera();
+    QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
+    QVERIFY_TRUE_WAIT(camera->streamLabels().size() == 2, TestTimeout::longMs());
+    QGCVideoStreamInfo* const stream = camera->currentStreamInstance();
+    QVERIFY(stream);
+
+    // As a camera whose stream was set up anew announces it: the same stream, elsewhere and under another name.
+    mavlink_video_stream_information_t moved{};
+    moved.stream_id = stream->streamID();
+    moved.count = 2;
+    moved.type = VIDEO_STREAM_TYPE_RTSP;
+    moved.flags = VIDEO_STREAM_STATUS_FLAGS_RUNNING;
+    moved.encoding = stream->encoding();
+    moved.resolution_h = static_cast<uint16_t>(stream->resolution().width());
+    moved.resolution_v = static_cast<uint16_t>(stream->resolution().height());
+    qstrncpy(moved.name, "Moved", sizeof(moved.name));
+    qstrncpy(moved.uri, "rtsp://127.0.0.1:8554/moved", sizeof(moved.uri));
+
+    QSignalSpy infoSpy(stream, &QGCVideoStreamInfo::infoChanged);
+    QSignalSpy labelsSpy(camera, &MavlinkCameraControlInterface::streamLabelsChanged);
+    camera->handleVideoStreamInformation(moved);
+    QCOMPARE(infoSpy.count(), 1);
+    QCOMPARE(labelsSpy.count(), 1);
+    // The stream whoever plays it holds, which is still the current one under its new name.
+    QCOMPARE(camera->currentStreamInstance(), stream);
+    QCOMPARE(stream->uri(), QStringLiteral("rtsp://127.0.0.1:8554/moved"));
+    QCOMPARE(camera->streamLabels().first(), QStringLiteral("Moved"));
+    QCOMPARE(camera->streamLabels().size(), 2);
 }
 
 UT_REGISTER_TEST(VehicleCameraControlTest, TestLabel::Integration, TestLabel::Vehicle)

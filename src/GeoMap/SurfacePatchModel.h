@@ -14,12 +14,14 @@
 #include <QtCore/QHash>
 #include <QtCore/QList>
 #include <QtCore/QPointF>
+#include <QtCore/QRectF>
 #include <QtCore/QSet>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #include <QtGui/QImage>
 #include <QtQmlIntegration/QtQmlIntegration>
 
+#include "PatchMesh.h"
 #include "TileMath.h"
 
 class GeoScene;
@@ -44,18 +46,22 @@ class SurfacePatchModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(GeoScene* scene READ scene WRITE setScene NOTIFY sceneChanged)
-    Q_PROPERTY(bool terrain READ terrain WRITE setTerrain NOTIFY terrainChanged)
-    Q_PROPERTY(bool debugHills READ debugHills WRITE setDebugHills NOTIFY debugHillsChanged)
-    Q_PROPERTY(QString mapType READ mapType WRITE setMapType NOTIFY mapTypeChanged)
-    Q_PROPERTY(int gridSize READ gridSize CONSTANT)
+
+    // clang-format off
+    Q_PROPERTY(int    gridSize           READ gridSize           CONSTANT)
     Q_PROPERTY(double maxRangeMultiplier READ maxRangeMultiplier CONSTANT)
-    Q_PROPERTY(int patchCount READ patchCount NOTIFY statsChanged)
-    Q_PROPERTY(int pendingCount READ pendingCount NOTIFY statsChanged)
-    Q_PROPERTY(int maxZoomLevel READ maxZoomLevel NOTIFY statsChanged)
-    Q_PROPERTY(bool statsEnabled READ statsEnabled WRITE setStatsEnabled NOTIFY statsEnabledChanged)
-    Q_PROPERTY(QString statsText READ statsText NOTIFY statsTextChanged)
-    Q_PROPERTY(bool capturing READ capturing NOTIFY capturingChanged)
+
+    Q_PROPERTY(GeoScene* scene        READ scene        WRITE setScene        NOTIFY sceneChanged)
+    Q_PROPERTY(bool      terrain      READ terrain      WRITE setTerrain      NOTIFY terrainChanged)
+    Q_PROPERTY(bool      debugHills   READ debugHills   WRITE setDebugHills   NOTIFY debugHillsChanged)
+    Q_PROPERTY(QString   mapType      READ mapType      WRITE setMapType      NOTIFY mapTypeChanged)
+    Q_PROPERTY(int       patchCount   READ patchCount                         NOTIFY statsChanged)
+    Q_PROPERTY(int       pendingCount READ pendingCount                       NOTIFY statsChanged)
+    Q_PROPERTY(int       maxZoomLevel READ maxZoomLevel                       NOTIFY statsChanged)
+    Q_PROPERTY(bool      statsEnabled READ statsEnabled WRITE setStatsEnabled NOTIFY statsEnabledChanged)
+    Q_PROPERTY(QString   statsText    READ statsText                          NOTIFY statsTextChanged)
+    Q_PROPERTY(bool      capturing    READ capturing                          NOTIFY capturingChanged)
+    // clang-format on
 
 public:
     explicit SurfacePatchModel(QObject* parent = nullptr);
@@ -109,6 +115,14 @@ public:
     /// either changes.
     Q_INVOKABLE double terrainHeightAt(const QGeoCoordinate& coordinate) const;
 
+    using RenderedPatch = PatchMesh::RenderedPatch<TileMath::TileKey>;
+
+    /// The patches that draw the surface in a world region and each one's triangles there (see
+    /// SurfaceModel::renderedPatches), for items drawn on the surface itself. terrainHeightsChanged is emitted when
+    /// they may have changed.
+    QList<RenderedPatch> renderedPatches(const QRectF& region) const;
+    QList<PatchMesh::Triangle> renderedTriangles(const RenderedPatch& patch, const QRectF& region) const;
+
     /// The field's estimate alone (see HeightField), independent of the drawn
     /// detail level: for the camera pivot and altitude datums, where following
     /// the mesh would couple them to patch churn. Emits terrainDataChanged when
@@ -131,6 +145,14 @@ public:
     /// when nothing is hit (sky pick) or camera is null.
     Q_INVOKABLE QGeoCoordinate surfaceCoordinateAtScreenPoint(const GeoMapCamera* camera, const QPointF& screenPos,
                                                               double zScale) const;
+
+    /// True when the rendered surface is between the camera and coordinate at its altitude (true meters), where a
+    /// view of the scene does not show what is drawn there: the straight line between them is sampled as
+    /// surfaceCoordinateAtScreenPoint marches its ray, up to the coordinate itself, which a surface it is on does
+    /// not hide. zScale as there; nothing is hidden at 0. False without a camera, a finite altitude or a finite
+    /// zScale.
+    Q_INVOKABLE bool surfaceHidesPoint(const GeoMapCamera* camera, const QGeoCoordinate& coordinate,
+                                       double zScale) const;
 
     /// SurfaceModel::kMaxRangeMultiplier, exposed so the scene camera's far
     /// clip plane can cover the full retained patch range

@@ -18,13 +18,15 @@ class TerrainProfile : public QQuickItem
 public:
     TerrainProfile(QQuickItem *parent = nullptr);
 
-    Q_PROPERTY(double               visibleWidth        READ visibleWidth   WRITE setVisibleWidth       NOTIFY visibleWidthChanged)
-    Q_PROPERTY(MissionController*   missionController   READ missionController  WRITE setMissionController  NOTIFY missionControllerChanged)
-    Q_PROPERTY(double               pixelsPerMeter      MEMBER _pixelsPerMeter                              NOTIFY pixelsPerMeterChanged)
-    Q_PROPERTY(double               minAMSLAlt          MEMBER _minAMSLAlt                                  NOTIFY minAMSLAltChanged)
-    Q_PROPERTY(double               maxAMSLAlt          MEMBER _maxAMSLAlt                                  NOTIFY maxAMSLAltChanged)
-    Q_PROPERTY(double               horizontalScale     MEMBER _horizontalScale)
-    Q_PROPERTY(double               verticalScale       MEMBER _verticalScale)
+    // clang-format off
+    Q_PROPERTY(double             visibleWidth      READ   visibleWidth      WRITE setVisibleWidth      NOTIFY visibleWidthChanged)
+    Q_PROPERTY(MissionController* missionController READ   missionController WRITE setMissionController NOTIFY missionControllerChanged)
+    Q_PROPERTY(double             pixelsPerMeter    MEMBER _pixelsPerMeter                              NOTIFY pixelsPerMeterChanged)
+    Q_PROPERTY(double             minAMSLAlt        MEMBER _minAMSLAlt                                  NOTIFY minAMSLAltChanged)
+    Q_PROPERTY(double             maxAMSLAlt        MEMBER _maxAMSLAlt                                  NOTIFY maxAMSLAltChanged)
+    Q_PROPERTY(double             horizontalScale   MEMBER _horizontalScale)
+    Q_PROPERTY(double             verticalScale     MEMBER _verticalScale)
+    // clang-format on
 
     MissionController*  missionController(void) { return _missionController; }
     double              visibleWidth(void) const { return _visibleWidth; }
@@ -53,9 +55,13 @@ private slots:
     void _updateProfile             (void);
 
 private:
-    void    _updateSegmentCounts            (FlightPathSegment* segment, int& cFlightProfileSegments, int& cTerrainPoints, int& cMissingTerrainSegments, int& cTerrainCollisionSegments, double& minTerrainHeight, double& maxTerrainHeight);
+    void _updateSegmentCounts(FlightPathSegment* segment, int& cFlightProfileSegments, int& cTerrainPoints,
+                              int& cMissingTerrainSegments, int& cTerrainCollisionSegments, double& minProfileHeight,
+                              double& maxProfileHeight);
     void    _addTerrainPoints               (FlightPathSegment* segment, double currentDistance, QList<QPointF>& points);
     void    _addFlightPoints                (FlightPathSegment* segment, double currentDistance, QList<QPointF>& points);
+    void _addFlightAltitudePoints(FlightPathSegment* segment, double currentDistance, QList<QPointF>& points);
+    void _addTerrainFrameAltitudePoints(FlightPathSegment* segment, double currentDistance, QList<QPointF>& points);
     void    _addMissingPoints               (FlightPathSegment* segment, double currentDistance, QList<QPointF>& points);
     void    _addCollisionPoints             (FlightPathSegment* segment, double currentDistance, QList<QPointF>& points);
     bool    _shouldAddFlightProfileSegment  (FlightPathSegment* segment);

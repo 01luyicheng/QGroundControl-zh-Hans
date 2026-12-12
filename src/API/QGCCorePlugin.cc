@@ -3,7 +3,7 @@
 #ifdef Q_OS_ANDROID
 #include "Viewer3DSettings.h"
 #ifndef QGC_NO_SERIAL_LINK
-#include "AndroidSerial.h"
+#include "AndroidSerialAccess.h"
 #endif
 #endif
 #include "FactMetaData.h"
@@ -48,10 +48,10 @@ QGC_LOGGING_CATEGORY(QGCCorePluginLog, "API.QGCCorePlugin");
 Q_APPLICATION_STATIC(QGCCorePlugin, _qgcCorePluginInstance);
 #endif
 
-QGCCorePlugin::QGCCorePlugin(QObject *parent)
+QGCCorePlugin::QGCCorePlugin(QObject* parent)
     : QObject(parent)
     , _defaultOptions(new QGCOptions(this))
-    , _emptyCustomMapItems(new QmlObjectListModel(this))
+    , _emptyCustomGeoMapItems(new QmlObjectListModel(this))
 {
     qCDebug(QGCCorePluginLog) << this;
 }
@@ -126,14 +126,9 @@ QGCOptions *QGCCorePlugin::options()
     return _defaultOptions;
 }
 
-const QmlObjectListModel *QGCCorePlugin::customMapItems()
-{
-    return _emptyCustomMapItems;
-}
-
 const QmlObjectListModel* QGCCorePlugin::customGeoMapItems()
 {
-    return _emptyCustomMapItems;
+    return _emptyCustomGeoMapItems;
 }
 
 void QGCCorePlugin::adjustSettingMetaData(const QString &settingsGroup, FactMetaData &metaData, bool &userVisible)
@@ -168,7 +163,7 @@ void QGCCorePlugin::adjustSettingMetaData(const QString &settingsGroup, FactMeta
         else if (metaData.name() == AppSettings::androidUsePosixSerialName) {
 #if defined(Q_OS_ANDROID) && !defined(QGC_NO_SERIAL_LINK)
             // Only show when the device actually exposes accessible serial device nodes
-            userVisible = AndroidSerial::hasPosixSerialPorts();
+            userVisible = AndroidSerialAccess::hasPosixSerialPorts();
 #else
             userVisible = false;
 #endif

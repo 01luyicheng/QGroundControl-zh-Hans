@@ -4,6 +4,7 @@
 #include <limits>
 #include <memory>
 
+#include <QtCore/QDeadlineTimer>
 #include <QtCore/QList>
 #include <QtCore/QMutex>
 #include <QtCore/QMutexLocker>
@@ -33,10 +34,14 @@ class LinkManager : public QObject
     QML_UNCREATABLE("")
     Q_MOC_INCLUDE("QmlObjectListModel.h")
     Q_MOC_INCLUDE("LogReplayLink.h")
-    Q_PROPERTY(bool isBluetoothAvailable READ isBluetoothAvailable NOTIFY isBluetoothAvailableChanged)
-    Q_PROPERTY(QmlObjectListModel *linkConfigurations READ _qmlLinkConfigurations CONSTANT)
-    Q_PROPERTY(QStringList linkTypeStrings READ linkTypeStrings CONSTANT)
+
+    // clang-format off
+    Q_PROPERTY(QmlObjectListModel* linkConfigurations READ _qmlLinkConfigurations CONSTANT)
+    Q_PROPERTY(QStringList         linkTypeStrings    READ linkTypeStrings        CONSTANT)
+
+    Q_PROPERTY(bool isBluetoothAvailable            READ isBluetoothAvailable            NOTIFY isBluetoothAvailableChanged)
     Q_PROPERTY(bool mavlinkSupportForwardingEnabled READ mavlinkSupportForwardingEnabled NOTIFY mavlinkSupportForwardingEnabledChanged)
+    // clang-format on
 
     friend class LinkManagerTest;
 
@@ -158,14 +163,20 @@ private:
     static constexpr int _autoconnectUpdateTimerMSecs = 1000;
 #ifndef QGC_NO_SERIAL_LINK
 private:
-    Q_PROPERTY(QStringList serialBaudRates   READ serialBaudRates   CONSTANT)
+    // clang-format off
+    Q_PROPERTY(QStringList serialBaudRates READ serialBaudRates CONSTANT)
+
     Q_PROPERTY(QStringList serialPortStrings READ serialPortStrings NOTIFY commPortStringsChanged)
     Q_PROPERTY(QStringList serialPorts       READ serialPorts       NOTIFY commPortsChanged)
+    // clang-format on
 
 public:
     static QStringList serialBaudRates();
     QStringList serialPortStrings();
     QStringList serialPorts();
+    /// Whether the serial port of this name can be set to hardware flow control. A port that is not listed is
+    /// taken for one that can.
+    Q_INVOKABLE bool serialPortHasFlowControl(const QString& portName) const;
 
 signals:
     void commPortStringsChanged();
@@ -173,6 +184,19 @@ signals:
 
 private:
     void _updateSerialPorts();
+    /// If the configuration's serial port is in use, a message is displayed to the user and true is returned.
+    bool _serialPortInUseMsg(const LinkConfiguration& config);
+    /// Has a saved serial configuration take the persistent name of its port, and returns whether that gave it
+    /// another port name. On Android that name outlasts a replug only once the user has let QGC open the
+    /// device, which may be after the port was chosen for the configuration.
+    bool _usePersistentPortName(LinkConfiguration* config);
+    /// Asks the user for the permission that the configuration's serial port still needs, which is that of its
+    /// USB device on Android and none elsewhere, and returns whether it did. The link is then connected once the
+    /// user has granted it, not now.
+    bool _awaitUsbPermission(const SharedLinkConfigurationPtr& config);
+    void _connectLinkAwaitingUsbPermission();
+    std::weak_ptr<LinkConfiguration> _configAwaitingUsbPermission;
+    QDeadlineTimer _usbPermissionDeadline;
     std::unique_ptr<SerialAutoConnect> _serialAutoConnect;
     QStringList _commPortList;
     QStringList _commPortDisplayList;

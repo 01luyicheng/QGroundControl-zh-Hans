@@ -1,11 +1,12 @@
 #include "DataFlashParser.h"
-#include "APMDataFlashUtility.h"
-#include "GeoTagData.h"
-#include "QGCLoggingCategory.h"
 
 #include <cmath>
 
-#include <QCoreApplication>
+#include <QtCore/QCoreApplication>
+
+#include "APMDataFlashUtility.h"
+#include "GeoTagData.h"
+#include "QGCLoggingCategory.h"
 
 QGC_LOGGING_CATEGORY(DataFlashParserLog, "AnalyzeView.DataFlashParser")
 

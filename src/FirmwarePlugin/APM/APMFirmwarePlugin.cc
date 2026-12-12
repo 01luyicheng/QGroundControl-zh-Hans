@@ -19,7 +19,6 @@
 #include "MavlinkSettings.h"
 #include "MissionManager.h"
 #include "ParameterManager.h"
-#include "PlanViewSettings.h"
 #include "QGCApplication.h"
 #include "QGCLoggingCategory.h"
 #include "QGCMAVLink.h"
@@ -35,13 +34,16 @@ QGC_LOGGING_CATEGORY(APMFirmwarePluginLog, "FirmwarePlugin.APMFirmwarePlugin")
 APMFirmwarePlugin::APMFirmwarePlugin(QObject *parent)
     : FirmwarePlugin(parent)
 {
+    // clang-format off
     _setModeEnumToModeStringMapping({
         { APMCustomMode::GUIDED,        _guidedFlightMode   },
         { APMCustomMode::RTL,           _rtlFlightMode      },
         { APMCustomMode::SMART_RTL,     _smartRtlFlightMode },
         { APMCustomMode::AUTO,          _autoFlightMode     },
     });
+    // clang-format on
 
+    // clang-format off
     static FlightModeList modeList {
        // Mode Name          , Custom Mode            CanBeSet  adv
        { _guidedFlightMode   , APMCustomMode::GUIDED,    true , true },
@@ -49,6 +51,7 @@ APMFirmwarePlugin::APMFirmwarePlugin(QObject *parent)
        { _smartRtlFlightMode , APMCustomMode::SMART_RTL, true , true },
        { _autoFlightMode     , APMCustomMode::AUTO,      true , true },
     };
+    // clang-format on
 
     updateAvailableFlightModes(modeList);
 }
@@ -251,15 +254,6 @@ bool APMFirmwarePlugin::_handleIncomingStatusText(Vehicle* /*vehicle*/, mavlink_
     const QString messageText = StatusTextHandler::getMessageText(*message);
     if (messageText.contains("Place vehicle") || messageText.contains("Calibration successful")) {
         _adjustCalibrationMessageSeverity(message);
-        return true;
-    }
-
-    static const QRegularExpression APM_FRAME_REXP("^Frame: (\\S*)");
-    const QRegularExpressionMatch match = APM_FRAME_REXP.match(messageText);
-    if (match.hasMatch()) {
-        static const QSet<QString> coaxialFrames = {"Y6", "OCTA_QUAD", "COAX", "QUAD/PLUS"};
-        const QString frameType = match.captured(1);
-        _coaxialMotors = coaxialFrames.contains(frameType);
     }
 
     return true;
@@ -410,6 +404,7 @@ void APMFirmwarePlugin::initializeStreamRates(Vehicle *vehicle)
             int streamRate;
         };
 
+        // clang-format off
         const StreamInfo_s rgStreamInfo[] = {
             { MAV_DATA_STREAM_RAW_SENSORS,      streamRates->streamRateRawSensors()->rawValue().toInt() },
             { MAV_DATA_STREAM_EXTENDED_STATUS,  streamRates->streamRateExtendedStatus()->rawValue().toInt() },
@@ -419,6 +414,7 @@ void APMFirmwarePlugin::initializeStreamRates(Vehicle *vehicle)
             { MAV_DATA_STREAM_EXTRA2,           streamRates->streamRateExtra2()->rawValue().toInt() },
             { MAV_DATA_STREAM_EXTRA3,           streamRates->streamRateExtra3()->rawValue().toInt() },
         };
+        // clang-format on
 
         for (size_t i = 0; i < std::size(rgStreamInfo); i++) {
             const StreamInfo_s &streamInfo = rgStreamInfo[i];
@@ -429,17 +425,24 @@ void APMFirmwarePlugin::initializeStreamRates(Vehicle *vehicle)
         }
     }
 
-    // The MAV_CMD_SET_MESSAGE_INTERVAL command is only supported on newer firmwares. So we set showError=false.
-    // Which also means than on older firmwares you may be left with some missing features.
+    // The MAV_CMD_SET_MESSAGE_INTERVAL command is only supported on newer firmwares. setMessageRate() doesn't show
+    // errors, which also means that on older firmwares you may be left with some missing features. setMessageRate()
+    // sends these one at a time, so that it can tell which one a refusal is for, and doesn't send one again when the
+    // stream rates are re-initialized if the vehicle refused it.
+
+    // ArduPilot reports its estimator health in EKF_STATUS_REPORT, which the estimatorStatus FactGroup falls back
+    // to, and only sends the common ESTIMATOR_STATUS (which adds position accuracies) when requested.
+    // Firmware without it refuses the request.
+    vehicle->setMessageRate(MAV_COMP_ID_AUTOPILOT1, MAVLINK_MSG_ID_ESTIMATOR_STATUS, 1 /* Hz */);
 
     // ArduPilot only sends home position on first boot and then when it arms. It does not stream the position.
     // This means that depending on when QGC connects to the vehicle it may not have home position.
     // This can cause various features to not be available. So we request home position streaming ourselves.
-    vehicle->sendMavCommand(MAV_COMP_ID_AUTOPILOT1, MAV_CMD_SET_MESSAGE_INTERVAL, false /* showError */, MAVLINK_MSG_ID_HOME_POSITION, 1000000 /* 1 second interval in usec */);
+    vehicle->setMessageRate(MAV_COMP_ID_AUTOPILOT1, MAVLINK_MSG_ID_HOME_POSITION, 1 /* Hz */);
 
     // ArduPilot doesn't send MAVLINK_MSG_ID_EXTENDED_SYS_STATE messages unless requested, so we request it to
     // make the LandAbort action available.
-    vehicle->sendMavCommand(MAV_COMP_ID_AUTOPILOT1, MAV_CMD_SET_MESSAGE_INTERVAL, false /* showError */, MAVLINK_MSG_ID_EXTENDED_SYS_STATE, 1000000 /* 1 second interval in usec */);
+    vehicle->setMessageRate(MAV_COMP_ID_AUTOPILOT1, MAVLINK_MSG_ID_EXTENDED_SYS_STATE, 1 /* Hz */);
 
     instanceData->lastBatteryStatusTime = instanceData->lastHomePositionTime = QTime::currentTime();
 }
@@ -533,7 +536,6 @@ QList<MAV_CMD> APMFirmwarePlugin::supportedMissionCommands(QGCMAVLink::VehicleCl
         MAV_CMD_NAV_RETURN_TO_LAUNCH,
         MAV_CMD_NAV_CONTINUE_AND_CHANGE_ALT,
         MAV_CMD_NAV_LOITER_TO_ALT,
-        MAV_CMD_NAV_SPLINE_WAYPOINT,
         MAV_CMD_NAV_GUIDED_ENABLE,
         MAV_CMD_NAV_DELAY,
         MAV_CMD_CONDITION_DELAY, MAV_CMD_CONDITION_DISTANCE, MAV_CMD_CONDITION_YAW,
@@ -577,9 +579,12 @@ QList<MAV_CMD> APMFirmwarePlugin::supportedMissionCommands(QGCMAVLink::VehicleCl
         supportedCommands += flightCommands;
     }
 
-    if (SettingsManager::instance()->planViewSettings()->useConditionGate()->rawValue().toBool()) {
-        supportedCommands.append(MAV_CMD_CONDITION_GATE);
+    // Only ArduCopter flies NAV_SPLINE_WAYPOINT; ArduPlane (including QuadPlane VTOL), Rover and Sub skip it in Auto
+    if (vehicleClass == QGCMAVLink::VehicleClassGeneric || vehicleClass == QGCMAVLink::VehicleClassMultiRotor) {
+        supportedCommands.append(MAV_CMD_NAV_SPLINE_WAYPOINT);
     }
+
+    // MAV_CMD_CONDITION_GATE is not offered: ArduPilot rejects it at mission upload
 
     return supportedCommands;
 }
@@ -635,6 +640,26 @@ bool APMFirmwarePlugin::hasGripper(const Vehicle *vehicle) const
         return _hasGripper;
     }
     return false;
+}
+
+// Only ArduCopter (multirotor and heli) flies NAV_SPLINE_WAYPOINT as a curve. Checked against the vehicle type rather
+// than the plugin, since an offline vehicle keeps its plugin when only its vehicle type changes.
+bool APMFirmwarePlugin::supportsSplineWaypoints(const Vehicle* vehicle) const
+{
+    return vehicle && vehicle->multiRotor();
+}
+
+bool APMFirmwarePlugin::supportsFenceHomeCircle(const Vehicle* vehicle) const
+{
+    return vehicle && (vehicle->versionCompare(4, 8, 0) >= 0);
+}
+
+// Only Plane (including QuadPlane) flies to the breach return point, at FENCE_RET_ALT rather than the point's altitude.
+// Checked against the vehicle type rather than the plugin, since an offline vehicle keeps its plugin when only its
+// vehicle type changes.
+bool APMFirmwarePlugin::supportsFenceBreachReturnPoint(const Vehicle* vehicle) const
+{
+    return vehicle && (vehicle->fixedWing() || vehicle->vtol());
 }
 
 const QVariantList &APMFirmwarePlugin::toolIndicators(const Vehicle *vehicle)
@@ -1319,12 +1344,12 @@ void APMFirmwarePlugin::_setBaroAltOffset(Vehicle* vehicle, qreal offset)
     }
 }
 
-#define ALT_METERS                          (145366.45 * 0.3048)
-#define ALT_EXP                             (1. / 5.225)
-#define SEA_PRESSURE                        101325.
-#define CELSIUS_TO_KELVIN(celsius)          (celsius + 273.15)
-#define ALT_OFFSET_P(pressure)              (1. - pow((pressure / SEA_PRESSURE), ALT_EXP))
-#define ALT_OFFSET_PT(pressure,temperature) ((ALT_OFFSET_P(pressure) * CELSIUS_TO_KELVIN(temperature)) / 0.0065)
+#define ALT_METERS (145366.45 * 0.3048)
+#define ALT_EXP (1. / 5.225)
+#define SEA_PRESSURE 101325.
+#define CELSIUS_TO_KELVIN(celsius) (celsius + 273.15)
+#define ALT_OFFSET_P(pressure) (1. - pow((pressure / SEA_PRESSURE), ALT_EXP))
+#define ALT_OFFSET_PT(pressure, temperature) ((ALT_OFFSET_P(pressure) * CELSIUS_TO_KELVIN(temperature)) / 0.0065)
 
 qreal APMFirmwarePlugin::calcAltOffsetPT(uint32_t atmospheric1, qreal temperature1, uint32_t atmospheric2, qreal temperature2)
 {

@@ -1,5 +1,5 @@
 #include "VisualMissionItem.h"
-#include "TerrainQuery.h"
+#include "TerrainElevation.h"
 #include "PlanMasterController.h"
 #include "Vehicle.h"
 #include "QGCMath.h"
@@ -50,8 +50,6 @@ const VisualMissionItem& VisualMissionItem::operator=(const VisualMissionItem& o
     _homePositionSpecialCase = other._homePositionSpecialCase;
     _terrainAltitude = other._terrainAltitude;
     setAltDifference(other._altDifference);
-    setAltPercent(other._altPercent);
-    setTerrainPercent(other._terrainPercent);
     setAzimuth(other._azimuth);
     setDistance(other._distance);
     setDistanceFromStart(other._distance);
@@ -100,22 +98,6 @@ void VisualMissionItem::setAltDifference(double altDifference)
     if (!QGC::fuzzyCompare(_altDifference, altDifference)) {
         _altDifference = altDifference;
         emit altDifferenceChanged(_altDifference);
-    }
-}
-
-void VisualMissionItem::setAltPercent(double altPercent)
-{
-    if (!QGC::fuzzyCompare(_altPercent, altPercent)) {
-        _altPercent = altPercent;
-        emit altPercentChanged(_altPercent);
-    }
-}
-
-void VisualMissionItem::setTerrainPercent(double terrainPercent)
-{
-    if (!QGC::fuzzyCompare(_terrainPercent, terrainPercent)) {
-        _terrainPercent = terrainPercent;
-        emit terrainPercentChanged(terrainPercent);
     }
 }
 
@@ -182,26 +164,18 @@ void VisualMissionItem::_reallyUpdateTerrainAltitude(void)
     if (specifiesCoordinate() && coord.isValid() && (qIsNaN(_terrainAltitude) || !QGC::fuzzyCompare(_lastLatTerrainQuery, coord.latitude()) || !QGC::fuzzyCompare(_lastLonTerrainQuery, coord.longitude()))) {
         _lastLatTerrainQuery = coord.latitude();
         _lastLonTerrainQuery = coord.longitude();
-        if (_currentTerrainAtCoordinateQuery) {
-            disconnect(_currentTerrainAtCoordinateQuery, &TerrainAtCoordinateQuery::terrainDataReceived, this, &VisualMissionItem::_terrainDataReceived);
-            _currentTerrainAtCoordinateQuery = nullptr;
-        }
-        _currentTerrainAtCoordinateQuery = new TerrainAtCoordinateQuery(true /* autoDelet */);
-        connect(_currentTerrainAtCoordinateQuery, &TerrainAtCoordinateQuery::terrainDataReceived, this, &VisualMissionItem::_terrainDataReceived);
-        QList<QGeoCoordinate> rgCoord;
-        rgCoord.append(coordinate());
-        _currentTerrainAtCoordinateQuery->requestData(rgCoord);
+        _terrainRequest = TerrainElevation::instance()->requestHeights(
+            {coord}, this, [this](const TerrainHeights& result) { _terrainHeightsReceived(result); });
     }
 }
 
-void VisualMissionItem::_terrainDataReceived(bool success, QList<double> heights)
+void VisualMissionItem::_terrainHeightsReceived(const TerrainHeights& result)
 {
-    _terrainAltitude = success ? heights[0] : qQNaN();
+    _terrainAltitude = result.ok() ? result.heights.first() : qQNaN();
     emit terrainAltitudeChanged(_terrainAltitude);
-    _currentTerrainAtCoordinateQuery = nullptr;
 
-    if (_terrainQueryFailed != !success) {
-        _terrainQueryFailed = !success;
+    if (_terrainQueryFailed != !result.ok()) {
+        _terrainQueryFailed = !result.ok();
         emit terrainQueryFailedChanged(_terrainQueryFailed);
     }
 }

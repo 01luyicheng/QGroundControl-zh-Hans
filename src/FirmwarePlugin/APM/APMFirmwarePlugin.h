@@ -10,10 +10,12 @@
 struct APMCustomMode
 {
     enum Mode : uint32_t {
+        // clang-format off
         AUTO        = 3,
         GUIDED      = 4,
         RTL         = 6,
         SMART_RTL   = 21
+        // clang-format on
     };
 };
 
@@ -53,12 +55,16 @@ public:
     virtual void initializeStreamRates(Vehicle *vehicle);
     void initializeVehicle(Vehicle *vehicle) override;
     bool sendHomePositionToVehicle() const override { return true; }
+
+    bool supportsFenceHomeCircle(const Vehicle* vehicle) const override;
+    bool supportsFenceBreachReturnPoint(const Vehicle* vehicle) const override;
     QString missionCommandOverrides(QGCMAVLink::VehicleClass_t vehicleClass) const override;
     QString _internalParameterMetaDataFile(const Vehicle* vehicle) const override;
     MAV_AUTOPILOT _autopilotType() const override { return MAV_AUTOPILOT_ARDUPILOTMEGA; }
     ParameterMetaData *_createParameterMetaData() override;
     QString getHobbsMeter(Vehicle *vehicle) const override;
     bool hasGripper(const Vehicle *vehicle) const override;
+    bool supportsSplineWaypoints(const Vehicle* vehicle) const override;
     const QVariantList &toolIndicators(const Vehicle *vehicle) override;
     double maximumEquivalentAirspeed(Vehicle *vehicle) const override;
     double minimumEquivalentAirspeed(Vehicle *vehicle) const override;
@@ -83,8 +89,6 @@ protected:
     virtual ~APMFirmwarePlugin();
 
     void setSupportedModes(QList<APMCustomMode> supportedModes) { _supportedModes = supportedModes; }
-
-    bool _coaxialMotors = false;
 
     const QString _guidedFlightMode = tr("Guided");
     const QString _rtlFlightMode = tr("RTL");

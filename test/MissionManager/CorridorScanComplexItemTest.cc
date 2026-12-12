@@ -108,12 +108,14 @@ void CorridorScanComplexItemTest::_testItemCount()
         bool hasTurnaround;
     };
 
+    // clang-format off
     static const TestCase_t rgTestCases[] = {
         {false, false},
         {true,  false},
         {false, true},
         {true,  true},
     };
+    // clang-format on
     QList<MissionItem*> items;
     for (const TestCase_t& testCase : rgTestCases) {
         qCDebug(UnitTestLog) << "triggerInTurnAround:hasTurnaround" << testCase.triggerInTurnAround << testCase.hasTurnaround;
@@ -343,8 +345,6 @@ void CorridorScanComplexItemTest::_testEntryPointCameraTriggers()
 void CorridorScanComplexItemTest::_testZeroWidthCorridor()
 {
     // Zero width is a single pass along the path; the area must stay valid so the item can be saved
-    ignoreLogMessage("Plan.CorridorScanComplexItem", QtWarningMsg,
-                     QRegularExpression("Corridor width 0 is invalid, skipping transect count cap"));
     _corridorItem->corridorWidth()->setRawValue(0.0);
 
     QGCMapPolygon* corridorPolygon = _corridorItem->surveyAreaPolygon();

@@ -1,7 +1,6 @@
 #include "LandingComplexItem.h"
 #include "AppMessages.h"
 #include "QGCApplication.h"
-#include "GeoJsonHelper.h"
 #include "JsonParsing.h"
 #include "MissionController.h"
 #include "MissionCommandTree.h"
@@ -107,6 +106,16 @@ void LandingComplexItem::setLandingHeadingToTakeoffHeading()
     }
 }
 
+void LandingComplexItem::turnFinalApproachTowards(const QGeoCoordinate& coordinate)
+{
+    if (!coordinate.isValid() || !_landingCoordSet) {
+        return;
+    }
+    const double distance = _landingCoordinate.distanceTo(_finalApproachCoordinate);
+    const double azimuth = _landingCoordinate.azimuthTo(coordinate);
+    setFinalApproachCoordinate(_landingCoordinate.atDistanceAndAzimuth(distance, azimuth));
+}
+
 double LandingComplexItem::complexDistance(void) const
 {
     return finalApproachCoordinate().distanceTo(slopeStartCoordinate()) + slopeStartCoordinate().distanceTo(landingCoordinate());
@@ -203,28 +212,19 @@ void LandingComplexItem::_recalcFromRadiusChange(void)
         double distance = landingDistance()->rawValue().toDouble();
         double heading = landingHeading()->rawValue().toDouble();
 
-        double landToLoiterDistance = _landingCoordinate.distanceTo(_finalApproachCoordinate);
-        if (landToLoiterDistance < radius) {
-            // Degnenerate case: Move tangent to loiter point
-            _slopeStartCoordinate = _finalApproachCoordinate;
+        // The loiter point is the radius away from the slope start, at a right angle to the approach, so it is always
+        // further from the landing point than the radius
+        double loiterDistance = qSqrt(qPow(radius, 2) + qPow(distance, 2));
+        double angleLoiterToTangent =
+            qRadiansToDegrees(qAsin(radius / loiterDistance)) * (_loiterClockwise()->rawValue().toBool() ? -1 : 1);
 
-            double slopeStartHeading = _landingCoordinate.azimuthTo(_slopeStartCoordinate);
+        _finalApproachCoordinate =
+            _landingCoordinate.atDistanceAndAzimuth(loiterDistance, heading + 180 + angleLoiterToTangent);
+        _finalApproachCoordinate.setAltitude(finalApproachAltitude()->rawValue().toDouble());
 
-            _ignoreRecalcSignals = true;
-            landingHeading()->setRawValue(slopeStartHeading);
-            emit slopeStartCoordinateChanged(_slopeStartCoordinate);
-            _ignoreRecalcSignals = false;
-        } else {
-            double loiterDistance = qSqrt(qPow(radius, 2) + qPow(distance, 2));
-            double angleLoiterToTangent = qRadiansToDegrees(qAsin(radius/loiterDistance)) * (_loiterClockwise()->rawValue().toBool() ? -1 : 1);
-
-            _finalApproachCoordinate = _landingCoordinate.atDistanceAndAzimuth(loiterDistance, heading + 180 + angleLoiterToTangent);
-            _finalApproachCoordinate.setAltitude(finalApproachAltitude()->rawValue().toDouble());
-
-            _ignoreRecalcSignals = true;
-            emit finalApproachCoordinateChanged(_finalApproachCoordinate);
-            _ignoreRecalcSignals = false;
-        }
+        _ignoreRecalcSignals = true;
+        emit finalApproachCoordinateChanged(_finalApproachCoordinate);
+        _ignoreRecalcSignals = false;
     }
 }
 
@@ -711,7 +711,7 @@ QJsonObject LandingComplexItem::_save(void)
 
     coordinate = _finalApproachCoordinate;
     coordinate.setAltitude(finalApproachAltitude()->rawValue().toDouble());
-    GeoJsonHelper::saveGeoCoordinate(coordinate, true /* writeAltitude */, jsonCoordinate);
+    JsonParsing::saveGeoCoordinate(coordinate, true /* writeAltitude */, jsonCoordinate);
     saveObject[_jsonFinalApproachCoordinateKey] = jsonCoordinate;
 
     saveObject[_jsonUseDoChangeSpeedKey]        = useDoChangeSpeed()->rawValue().toBool();
@@ -719,7 +719,7 @@ QJsonObject LandingComplexItem::_save(void)
 
     coordinate = _landingCoordinate;
     coordinate.setAltitude(landingAltitude()->rawValue().toDouble());
-    GeoJsonHelper::saveGeoCoordinate(coordinate, true /* writeAltitude */, jsonCoordinate);
+    JsonParsing::saveGeoCoordinate(coordinate, true /* writeAltitude */, jsonCoordinate);
     saveObject[_jsonLandingCoordinateKey] = jsonCoordinate;
 
     saveObject[_jsonLoiterRadiusKey]            = loiterRadius()->rawValue().toDouble();
@@ -734,8 +734,9 @@ QJsonObject LandingComplexItem::_save(void)
 
 bool LandingComplexItem::_load(const QJsonObject& complexObject, int sequenceNumber, const QString& jsonComplexItemTypeValue, bool useDeprecatedRelAltKeys, QString& errorString)
 {
+    // clang-format off
     QList<JsonParsing::KeyValidateInfo> keyInfoList = {
-        { JsonParsing::jsonVersionKey,                   QJsonValue::Double, true },
+        { JsonParsing::jsonVersionKey,                  QJsonValue::Double, true },
         { VisualMissionItem::jsonTypeKey,               QJsonValue::String, true },
         { ComplexMissionItem::jsonComplexItemTypeKey,   QJsonValue::String, true },
         { _jsonDeprecatedLoiterCoordinateKey,           QJsonValue::Array,  false }, // Loiter changed to Final Approach
@@ -749,6 +750,7 @@ bool LandingComplexItem::_load(const QJsonObject& complexObject, int sequenceNum
         { _jsonStopTakingVideoKey,                      QJsonValue::Bool,   false },
         { _jsonUseLoiterToAltKey,                       QJsonValue::Bool,   false },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(complexObject, keyInfoList, errorString)) {
         return false;
     }
@@ -774,10 +776,12 @@ bool LandingComplexItem::_load(const QJsonObject& complexObject, int sequenceNum
     _ignoreRecalcSignals = true;
 
     if (useDeprecatedRelAltKeys) {
+        // clang-format off
         QList<JsonParsing::KeyValidateInfo> v1KeyInfoList = {
             { _jsonDeprecatedLoiterAltitudeRelativeKey,   QJsonValue::Bool,  true },
             { _jsonDeprecatedLandingAltitudeRelativeKey,  QJsonValue::Bool,  true },
         };
+        // clang-format on
         if (!JsonParsing::validateKeys(complexObject, v1KeyInfoList, errorString)) {
             return false;
         }
@@ -805,7 +809,8 @@ bool LandingComplexItem::_load(const QJsonObject& complexObject, int sequenceNum
 
     QGeoCoordinate coordinate;
     QString finalApproachKey = complexObject.contains(_jsonFinalApproachCoordinateKey) ? _jsonFinalApproachCoordinateKey : _jsonDeprecatedLoiterCoordinateKey;
-    if (!GeoJsonHelper::loadGeoCoordinate(complexObject[finalApproachKey], true /* altitudeRequired */, coordinate, errorString)) {
+    if (!JsonParsing::loadGeoCoordinate(complexObject[finalApproachKey], true /* altitudeRequired */, coordinate,
+                                        errorString)) {
         return false;
     }
     _finalApproachCoordinate = coordinate;
@@ -816,7 +821,8 @@ bool LandingComplexItem::_load(const QJsonObject& complexObject, int sequenceNum
                                       ? complexObject[_jsonFinalApproachSpeedKey].toDouble()
                                       : finalApproachSpeed()->rawDefaultValue());
 
-    if (!GeoJsonHelper::loadGeoCoordinate(complexObject[_jsonLandingCoordinateKey], true /* altitudeRequired */, coordinate, errorString)) {
+    if (!JsonParsing::loadGeoCoordinate(complexObject[_jsonLandingCoordinateKey], true /* altitudeRequired */,
+                                        coordinate, errorString)) {
         return false;
     }
     _landingCoordinate = coordinate;

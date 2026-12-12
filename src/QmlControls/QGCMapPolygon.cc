@@ -3,7 +3,6 @@
 #include <QMetaMethod>
 
 #include "AppMessages.h"
-#include "GeoJsonHelper.h"
 #include "JsonParsing.h"
 #include "KMLDomDocument.h"
 #include "QGCApplication.h"
@@ -210,7 +209,7 @@ void QGCMapPolygon::saveToJson(QJsonObject& json)
 {
     QJsonValue jsonValue;
 
-    GeoJsonHelper::saveGeoCoordinateArray(_polygonPath, false /* writeAltitude*/, jsonValue);
+    JsonParsing::saveGeoCoordinateArray(_polygonPath, false /* writeAltitude*/, jsonValue);
     json.insert(jsonPolygonKey, jsonValue);
     setDirty(false);
 }
@@ -228,7 +227,8 @@ bool QGCMapPolygon::loadFromJson(const QJsonObject& json, bool required, QString
         return true;
     }
 
-    if (!GeoJsonHelper::loadGeoCoordinateArray(json[jsonPolygonKey], false /* altitudeRequired */, _polygonPath, errorString)) {
+    if (!JsonParsing::loadGeoCoordinateArray(json[jsonPolygonKey], false /* altitudeRequired */, _polygonPath,
+                                             errorString)) {
         return false;
     }
 
@@ -598,6 +598,28 @@ bool QGCMapPolygon::isClockwise() const
         sum += (coord2.longitude() - coord1.longitude()) * (coord2.latitude() + coord1.latitude());
     }
     return sum >= 0.0;
+}
+
+QGCMapPolygon::DefaultShape QGCMapPolygon::defaultShape(const QGeoCoordinate& topLeft,
+                                                        const QGeoCoordinate& bottomRight)
+{
+    const QGeoCoordinate topRight(topLeft.latitude(), bottomRight.longitude());
+    const QGeoCoordinate bottomLeft(bottomRight.latitude(), topLeft.longitude());
+    const double halfWidthMeters = topLeft.distanceTo(topRight) / 2.0;
+    const double halfHeightMeters = topLeft.distanceTo(bottomLeft) / 2.0;
+    const QGeoCoordinate center(topLeft.atDistanceAndAzimuth(halfHeightMeters, 180).latitude(),
+                                topLeft.atDistanceAndAzimuth(halfWidthMeters, 90).longitude());
+
+    return {center, qMin(halfWidthMeters * 0.75, 1500.0), qMin(halfHeightMeters * 0.75, 1500.0)};
+}
+
+QVariantMap QGCMapPolygon::defaultShapeForBounds(const QGeoCoordinate& topLeft, const QGeoCoordinate& bottomRight)
+{
+    const DefaultShape shape = defaultShape(topLeft, bottomRight);
+
+    return {{QStringLiteral("center"), QVariant::fromValue(shape.center)},
+            {QStringLiteral("halfWidth"), shape.halfWidthMeters},
+            {QStringLiteral("halfHeight"), shape.halfHeightMeters}};
 }
 
 void QGCMapPolygon::verifyClockwiseWinding(void)

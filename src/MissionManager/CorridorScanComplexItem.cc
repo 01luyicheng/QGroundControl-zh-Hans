@@ -94,14 +94,16 @@ bool CorridorScanComplexItem::_loadWorker(const QJsonObject& complexObject, int 
 {
     _ignoreRecalc = !forPresets;
 
+    // clang-format off
     QList<JsonParsing::KeyValidateInfo> keyInfoList = {
-        { JsonParsing::jsonVersionKey,                   QJsonValue::Double, true },
+        { JsonParsing::jsonVersionKey,                  QJsonValue::Double, true },
         { VisualMissionItem::jsonTypeKey,               QJsonValue::String, true },
         { ComplexMissionItem::jsonComplexItemTypeKey,   QJsonValue::String, true },
         { corridorWidthName,                            QJsonValue::Double, true },
         { _jsonEntryPointKey,                           QJsonValue::Double, true },
         { QGCMapPolyline::jsonPolylineKey,              QJsonValue::Array,  true },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(complexObject, keyInfoList, errorString)) {
         _ignoreRecalc = false;
         return false;
@@ -530,7 +532,11 @@ double CorridorScanComplexItem::_calcTransectSpacing(void) const
     // Cap spacing so the corridor never generates more than maxTransectCount transects.
     // The relevant extent is the corridor width (transects run perpendicular to the path).
     const double corridorWidth = _corridorWidthFact.rawValue().toDouble();
-    if (corridorWidth <= 0.0) {
+    if (corridorWidth == 0.0) {
+        // A single pass along the path: there are no transects across a width to count
+        return transectSpacing;
+    }
+    if (corridorWidth < 0.0) {
         qCWarning(CorridorScanComplexItemLog) << "Corridor width" << corridorWidth << "is invalid, skipping transect count cap";
         return transectSpacing;
     }

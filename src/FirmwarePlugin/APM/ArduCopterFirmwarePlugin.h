@@ -5,6 +5,7 @@
 struct APMCopterMode
 {
     enum Mode : uint32_t{
+        // clang-format off
         STABILIZE   = 0,   // hold level position
         ACRO        = 1,   // rate control
         ALT_HOLD    = 2,   // AUTO control
@@ -34,6 +35,7 @@ struct APMCopterMode
         AUTOROTATE  = 26,
         AUTO_RTL    = 27,
         TURTLE      = 28,
+        // clang-format on
     };
 };
 
@@ -48,8 +50,6 @@ public:
     void guidedModeLand(Vehicle *vehicle) const override { _setFlightModeAndValidate(vehicle, landFlightMode()); }
     const FirmwarePlugin::remapParamNameMajorVersionMap_t &paramNameRemapMajorVersionMap() const override { return _remapParamName; }
     int remapParamNameHigestMinorVersionNumber(int majorVersionNumber) const override;
-    bool multiRotorCoaxialMotors(Vehicle* /*vehicle*/) const override { return _coaxialMotors; }
-    bool multiRotorXConfig(Vehicle *vehicle) const override;
     QString offlineEditingParamFile(Vehicle *vehicle) const override { Q_UNUSED(vehicle); return QStringLiteral(":/FirmwarePlugin/APM/Copter.OfflineEditing.params"); }
     QString pauseFlightMode() const override;
     QString landFlightMode() const override;
@@ -62,6 +62,7 @@ public:
     bool supportsSmartRTL() const override { return true; }
 
     void updateAvailableFlightModes(FlightModeList &modeList) override;
+    bool adjustIncomingMavlinkMessage(Vehicle *vehicle, mavlink_message_t *message) override;
 
 protected:
     uint32_t _convertToCustomFlightModeEnum(uint32_t val) const override;

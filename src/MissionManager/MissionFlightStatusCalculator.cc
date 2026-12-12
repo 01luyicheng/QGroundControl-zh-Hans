@@ -1,17 +1,19 @@
 #include "MissionFlightStatusCalculator.h"
-#include "Vehicle.h"
-#include "FirmwarePlugin.h"
-#include "QmlObjectListModel.h"
-#include "VisualMissionItem.h"
-#include "SimpleMissionItem.h"
-#include "ComplexMissionItem.h"
-#include "MissionSettingsItem.h"
-#include "TakeoffMissionItem.h"
-#include "AppSettings.h"
-#include "PlanViewSettings.h"
-#include "SettingsManager.h"
 
 #include <QtMath>
+
+#include "AppSettings.h"
+#include "ComplexMissionItem.h"
+#include "FirmwarePlugin.h"
+#include "FlightPathSegment.h"
+#include "MissionSettingsItem.h"
+#include "PlanViewSettings.h"
+#include "QmlObjectListModel.h"
+#include "SettingsManager.h"
+#include "SimpleMissionItem.h"
+#include "TakeoffMissionItem.h"
+#include "Vehicle.h"
+#include "VisualMissionItem.h"
 
 void MissionFlightStatusCalculator::reset(
     Vehicle* controllerVehicle, Vehicle* managerVehicle, bool missionStartsInVTOLMulticopterMode)
@@ -148,8 +150,7 @@ void MissionFlightStatusCalculator::recalc(QmlObjectListModel* visualItems,
                 _addTimeDistance(controllerVehicle, _status.vtolMode == QGCMAVLink::VehicleClassMultiRotor, 0, 0, item->additionalTimeDelay(), 0, -1);
 
             if (item->specifiesCoordinate()) {
-
-                // Keep track of the min/max AMSL altitude for entire mission so we can calculate altitude percentages in terrain status display
+                // Keep track of the min/max AMSL altitude for the entire mission
                 if (simpleItem) {
                     double amslAltitude = item->amslEntryAlt();
                     _minAMSLAltitude = std::fmin(_minAMSLAltitude, amslAltitude);
@@ -171,7 +172,7 @@ void MissionFlightStatusCalculator::recalc(QmlObjectListModel* visualItems,
                         if (qIsNaN(newVehicleYaw)) {
                             // No specific vehicle yaw set. Current vehicle yaw is determined from flight path segment direction.
                             if (simpleItem != lastFlyThroughVI) {
-                                _status.vehicleYaw = lastFlyThroughVI->exitCoordinate().azimuthTo(simpleItem->entryCoordinate());
+                                _status.vehicleYaw = calcArrivalAzimuth(simpleItem, lastFlyThroughVI);
                             }
                         } else {
                             _status.vehicleYaw = newVehicleYaw;
@@ -292,14 +293,19 @@ void MissionFlightStatusCalculator::recalc(QmlObjectListModel* visualItems,
 
     // Add the information for the final segment back to home
     if (foundRTL && lastFlyThroughVI != settingsItem && homePositionValid) {
-        double azimuth, distance, altDifference;
-        calcPrevWaypointValues(lastFlyThroughVI, settingsItem, &azimuth, &distance, &altDifference);
+        // The return leg is always straight: home is never a spline target
+        const double distance = lastFlyThroughVI->exitCoordinate().distanceTo(settingsItem->entryCoordinate());
+        const double altDifference = lastFlyThroughVI->amslExitAlt() - settingsItem->amslExitAlt();
 
         if (!pastLandCommand) {
             // Calculate time/distance
             double hoverTime = distance / _status.hoverSpeed;
             double cruiseTime = distance / _status.cruiseSpeed;
-            double landTime = qAbs(altDifference) / appSettings->offlineEditingDescentSpeed()->rawValue().toDouble();
+            // An item that follows the terrain has no altitude to descend from
+            double landTime =
+                qIsNaN(altDifference)
+                    ? 0.0
+                    : qAbs(altDifference) / appSettings->offlineEditingDescentSpeed()->rawValue().toDouble();
             _addTimeDistance(controllerVehicle, _status.vtolMode == QGCMAVLink::VehicleClassMultiRotor, hoverTime, cruiseTime, landTime, distance, -1);
         }
     }
@@ -316,30 +322,26 @@ void MissionFlightStatusCalculator::recalc(QmlObjectListModel* visualItems,
         _maxAMSLAltitude = std::fmax(_maxAMSLAltitude, settingsItem->plannedHomePositionAltitude()->rawValue().toDouble());
     }
 
-    // Walk the list calculating altitude percentages
-    double altRange = _maxAMSLAltitude - _minAMSLAltitude;
+    // Walk the list flagging the items that are below the terrain
     for (int i=0; i<visualItems->count(); i++) {
         VisualMissionItem* item = qobject_cast<VisualMissionItem*>(visualItems->get(i));
 
         if (item->specifiesCoordinate()) {
-            double amslAlt = item->amslEntryAlt();
-            if (altRange == 0.0) {
-                item->setAltPercent(0.0);
-                item->setTerrainPercent(qQNaN());
-                item->setTerrainCollision(false);
-            } else {
-                item->setAltPercent((amslAlt - _minAMSLAltitude) / altRange);
-                double terrainAltitude = item->terrainAltitude();
-                if (qIsNaN(terrainAltitude)) {
-                    item->setTerrainPercent(qQNaN());
-                    item->setTerrainCollision(false);
-                } else {
-                    item->setTerrainPercent((terrainAltitude - _minAMSLAltitude) / altRange);
-                    item->setTerrainCollision(amslAlt < terrainAltitude);
-                }
-            }
+            const double terrainAltitude = item->terrainAltitude();
+            item->setTerrainCollision(!qIsNaN(terrainAltitude) && item->amslEntryAlt() < terrainAltitude);
         }
     }
+}
+
+// The segment leaving prevItem when the leg to currentItem is flown as a spline, otherwise null
+static const FlightPathSegment* splineLegSegment(VisualMissionItem* currentItem, VisualMissionItem* prevItem)
+{
+    const FlightPathSegment* segment = prevItem->simpleFlightPathSegment();
+    if (!segment || segment->splineSampleDistances().count() < 2 ||
+        segment->coordinate2() != currentItem->entryCoordinate()) {
+        return nullptr;
+    }
+    return segment;
 }
 
 void MissionFlightStatusCalculator::calcPrevWaypointValues(VisualMissionItem* currentItem, VisualMissionItem* prevItem, double* azimuth, double* distance, double* altDifference)
@@ -348,8 +350,23 @@ void MissionFlightStatusCalculator::calcPrevWaypointValues(VisualMissionItem* cu
     QGeoCoordinate  prevCoord =     prevItem->exitCoordinate();
 
     *altDifference = currentItem->amslEntryAlt() - prevItem->amslExitAlt();
-    *distance = prevCoord.distanceTo(currentCoord);
-    *azimuth = prevCoord.azimuthTo(currentCoord);
+    *azimuth = calcArrivalAzimuth(currentItem, prevItem);
+
+    // A spline leg is flown along its curve, which is longer than the chord between the waypoints
+    const FlightPathSegment* splineSegment = splineLegSegment(currentItem, prevItem);
+    *distance = splineSegment ? splineSegment->totalDistance() : prevCoord.distanceTo(currentCoord);
+}
+
+double MissionFlightStatusCalculator::calcArrivalAzimuth(VisualMissionItem* currentItem, VisualMissionItem* prevItem)
+{
+    // A spline leg arrives along the curve's end tangent rather than along the chord
+    const FlightPathSegment* splineSegment = splineLegSegment(currentItem, prevItem);
+    if (splineSegment) {
+        const QVariantList& splinePath = splineSegment->splinePath();
+        return splinePath[splinePath.count() - 2].value<QGeoCoordinate>().azimuthTo(
+            splinePath.last().value<QGeoCoordinate>());
+    }
+    return prevItem->exitCoordinate().azimuthTo(currentItem->entryCoordinate());
 }
 
 double MissionFlightStatusCalculator::calcDistanceToHome(VisualMissionItem* currentItem, VisualMissionItem* homeItem)

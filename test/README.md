@@ -59,7 +59,7 @@ the last, so you get the parent's setup/teardown for free.
 | `JsonTest`                    | `UnitTest`    | Tests parsing/validating JSON documents              |
 | `StateMachineTest`            | `UnitTest`    | Tests driving a `QStateMachine`-based controller     |
 | `CommsTest`                   | `UnitTest`    | Tests requiring LinkManager/MockLink                 |
-| `TerrainTest`                 | `UnitTest`    | Tests requiring TerrainQuery                         |
+| `TerrainTest`                 | `UnitTest`    | Tests requiring terrain heights                      |
 | `VehicleTest`                 | `UnitTest`    | Tests requiring a connected Vehicle                  |
 | `VehicleTestManualConnect`    | `VehicleTest` | Vehicle tests that connect explicitly mid-test       |
 | `VehicleTestNoInitialConnect` | `VehicleTest` | Vehicle tests that skip the default auto-connect     |
@@ -520,6 +520,14 @@ ThreadSanitizer can't be combined with ASan; CI runs it only from a manual Analy
 cmake --preset Linux-debug -B build-tsan -DQGC_ENABLE_TSAN=ON
 cmake --build build-tsan && ctest --test-dir build-tsan -L "Unit|Integration" -LE "Flaky|Network|NoSanitizer"
 ```
+
+Many of its reports are false with the Qt, GLib and GStreamer binaries QGC builds against, none of which is built
+with ThreadSanitizer. It intercepts pthread mutexes in every library, instrumented or not, but on Linux `QMutex` and
+GLib's `GMutex` lock with atomics and futexes of their own, which it sees only in instrumented code, and it doesn't see
+an event or a buffer handed from one thread to another inside those libraries. It then reports a race between an
+object's allocation on one thread and its use on the next where such a lock or an atomic guards it: every test reports
+some as it shuts down, and a GStreamer test class hundreds. That makes no single report false. Before suppressing one,
+check that what orders its two accesses is something the tool can't see.
 
 `cmake/QGCTest.cmake` sets the enabled sanitizers' `*SAN_OPTIONS` (each with `halt_on_error=1`, plus the
 suppression files generated in the build directory) on every CTest test, replacing any value in your shell. Run the

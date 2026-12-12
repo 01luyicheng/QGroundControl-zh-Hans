@@ -20,6 +20,7 @@ struct VideoStreamStats;
 
 namespace GstQgc {
 struct PathStats;
+struct SinkBin;
 }
 
 /// \brief One receiver pipeline: source ! tee, with the display and recording branches behind the tee.
@@ -28,13 +29,13 @@ struct PathStats;
 /// and the branches. Streaming threads hand their work to the session as queued calls, so once shutdown() has stopped
 /// the pipeline and detached the bus, deleting the session drops whatever they left behind.
 ///
-/// Bus handling, through a GstBusPump: a sync handler does only what can't wait (GPU context requests, stream
-/// selection, and closing the valve in front of a failing branch); everything else is popped on the worker, where the
-/// bus's poll fd wakes it up.
+/// Bus handling, through a GstBusPump: a sync handler does only what can't wait, closing the valve in front of a
+/// failing branch; everything else is popped on the worker, where the bus's poll fd wakes it up.
 ///
-/// The session recovers its branches from their errors itself: a failing decoder is replaced, a failing recorder ends
-/// the recording. A stalled decoder is the listener's to notice, and to replace through restartDecoder(). Failures of
-/// the stream as a whole go to the Listener, which decides whether to reconnect.
+/// The session recovers its branches from their errors itself: a failing decoder is replaced, or given up for a while
+/// when it keeps failing or misses a plugin, and a failing recorder ends the recording. A stalled decoder is the
+/// listener's to notice, and to replace through restartDecoder(). Failures of the stream as a whole go to the
+/// Listener, which decides whether to reconnect: a stream that only can't be decoded hasn't failed.
 class PipelineSession : public QObject
 {
     Q_OBJECT
@@ -46,17 +47,19 @@ public:
         QString redactedUri;
         bool lowLatency = false;
         int rtpJitterLatencyMs = 0;
+        int softwareDecoderThreads = 1;
+        GstReceiverTimings timings{};
     };
 
     struct Failure
     {
         QString reason;          ///< For the log.
         QString message;         ///< For the user.
-        bool permanent = false;  ///< Retrying can't help: unsupported URI, missing plugin.
+        bool permanent = false;  ///< Retrying can't help: unsupported URI, missing plugin, refused credentials.
     };
 
-    /// Called on the worker. Only the failure reports (onSessionFailed(), onDecoderFailing()), which come from the
-    /// event loop, may change the session; the others can come from inside a call into it.
+    /// Called on the worker. Only onSessionFailed(), which comes from the event loop, may end the session; the others
+    /// can come from inside a call into it.
     class Listener : public DecodingBranch::Listener, public RecordingBranch::Listener
     {
     public:
@@ -64,6 +67,9 @@ public:
         virtual void onSessionStreaming() = 0;
         /// The stream failed; the session ignores further failures until it is shut down.
         virtual void onSessionFailed(const Failure& failure) = 0;
+        /// The graphics device the pipeline was given is gone (HwBuffers::kGraphicsDeviceLostMessage). The stream
+        /// didn't fail, but its pipeline and video sink hold what is left of the device and must go.
+        virtual void onSessionGraphicsDeviceLost() = 0;
 
     protected:
         ~Listener() = default;
@@ -73,14 +79,13 @@ public:
                     const PipelineDotDumper& dotDumper, QObject* parent = nullptr);
     ~PipelineSession() override;
 
-    /// Builds the pipeline and sets it PLAYING. False with failure() set when it can't; shut the session down then.
-    bool start();
+    /// Builds the pipeline and sets it PLAYING. Returns why when it can't; shut the session down then.
+    [[nodiscard]] std::optional<Failure> start();
 
-    const Failure& failure() const { return _failure; }
-
-    void setVideoSink(GstElement* sink);
+    void setVideoSink(const GstQgc::SinkBin* sink);
     void setRecording(const std::optional<RecordingBranch::Request>& request);
-    void restartDecoder(const char* reason);
+    /// DecodingBranch::restartDecoder().
+    void restartDecoder(const char* reason, const QString& cause);
 
     bool displaying() const;
     GstQgc::PathStats sinkPathStats() const;
@@ -109,6 +114,8 @@ private:
     void _handleMessage(GstMessage* message);
     void _onBusError(GstMessage* message);
     QString _takeStartError();
+    /// Keeps what a missing-plugin message names, for the MISSING_PLUGIN error its branch posts next.
+    void _noteMissingPlugin(GstMessage* message);
 
     void _linkSourcePad(GstPad* pad);
     void _onFirstFrame();
@@ -150,7 +157,9 @@ private:
     bool _tearingDown() const { return _phase >= Phase::TearingDown; }
 
     Phase _phase = Phase::Running;
-    Failure _failure;
     bool _streaming = false;
+    /// The plugin last reported missing, as GStreamer describes it ("H.265 decoder"), and where.
+    QString _missingPlugin;
+    GStreamer::PipelineBranch _missingPluginBranch = GStreamer::PipelineBranch::None;
     PipelineStatsProbe _statsProbe;
 };

@@ -57,7 +57,6 @@
 #include "SysStatusSensorInfo.h"
 #include "TerrainFactGroup.h"
 #include "TerrainProtocolHandler.h"
-#include "TerrainQuery.h"
 #include "TerrainQueryCoordinator.h"
 #include "TrajectoryPoints.h"
 #include "VehicleClockFactGroup.h"
@@ -136,12 +135,6 @@ Vehicle::Vehicle(LinkInterface* link, quint32 vehicleId, int defaultComponentId,
     connect(MultiVehicleManager::instance(), &MultiVehicleManager::parameterReadyVehicleAvailableChanged, this, &Vehicle::_vehicleParamLoaded);
 
     _commonInit(link);
-
-    // Set video stream to udp if running ArduSub and Video is disabled
-    if (sub() && SettingsManager::instance()->videoSettings()->videoSource()->rawValue() == VideoSettings::videoDisabled) {
-        SettingsManager::instance()->videoSettings()->videoSource()->setRawValue(VideoSettings::videoSourceUDPH264);
-        SettingsManager::instance()->videoSettings()->lowLatencyMode()->setRawValue(true);
-    }
 
     _autopilotPlugin = _firmwarePlugin->autopilotPlugin(this);
     _autopilotPlugin->setParent(this);
@@ -1464,16 +1457,6 @@ int Vehicle::motorCount()
     return QGCMAVLink::motorCount(_vehicleType, frameType);
 }
 
-bool Vehicle::coaxialMotors()
-{
-    return _firmwarePlugin->multiRotorCoaxialMotors(this);
-}
-
-bool Vehicle::xConfigMotors()
-{
-    return _firmwarePlugin->multiRotorXConfig(this);
-}
-
 void Vehicle::_activeVehicleChanged(Vehicle *newActiveVehicle)
 {
     _isActiveVehicle = newActiveVehicle == this;
@@ -1960,7 +1943,10 @@ bool Vehicle::guidedModeGotoLocation(const QGeoCoordinate& gotoCoord, double for
     }
     double maxDistance = SettingsManager::instance()->flyViewSettings()->maxGoToLocationDistance()->rawValue().toDouble();
     if (coordinate().distanceTo(gotoCoord) > maxDistance) {
-        QGC::showAppMessage(tr("New location is too far. Must be less than %1 %2.").arg(qRound(FactMetaData::metersToAppSettingsHorizontalDistanceUnits(maxDistance).toDouble())).arg(FactMetaData::appSettingsHorizontalDistanceUnitsString()));
+        QGC::showAppMessage(
+            tr("New location is too far. Must be less than %1 %2.")
+                .arg(qRound(FactMetaData::metersToAppSettingsHorizontalDistanceUnits(maxDistance).toDouble()))
+                .arg(FactMetaData::appSettingsHorizontalDistanceUnitsString()));
         return false;
     }
 
@@ -2308,6 +2294,12 @@ void Vehicle::requestMessage(RequestMessageResultHandler resultHandler, void* re
     _reqMsgCoord->requestMessage(resultHandler, resultHandlerData, compId, messageId, param1, param2, param3, param4, param5);
 }
 
+void Vehicle::cancelRequestMessage(void* resultHandlerData)
+{
+    if (_reqMsgCoord) {
+        _reqMsgCoord->cancelRequests(resultHandlerData);
+    }
+}
 
 void Vehicle::setPrearmError(const QString& prearmError)
 {
@@ -2363,7 +2355,9 @@ void Vehicle::_rebootCommandResultHandler(void* resultHandlerData, int /*compId*
         }
         QGC::showAppMessage(tr("Vehicle reboot failed."));
     } else {
-        vehicle->closeVehicle();
+        // The ack can arrive while the link is still delivering it, and closing the vehicle can release the link, so
+        // close once that is done
+        (void) QMetaObject::invokeMethod(vehicle, &Vehicle::closeVehicle, Qt::QueuedConnection);
     }
 }
 
@@ -2374,6 +2368,72 @@ void Vehicle::rebootVehicle()
     handlerInfo.resultHandlerData   = this;
 
     sendMavCommandWithHandler(&handlerInfo, _defaultComponentId, MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, 1);
+}
+
+void Vehicle::_rebootToRomBootloaderResultHandler(void* resultHandlerData, int compId, const mavlink_command_ack_t& ack,
+                                                  MavCmdResultFailureCode_t failureCode)
+{
+    Vehicle* vehicle = static_cast<Vehicle*>(resultHandlerData);
+
+    if ((failureCode == MavCmdResultCommandResultOnly) && (ack.result == MAV_RESULT_UNSUPPORTED) &&
+        vehicle->apmFirmware() && !vehicle->armed()) {
+        // ArduPilot versions without REBOOT_SHUTDOWN_ACTION_REBOOT_TO_ROM_BOOTLOADER only know its legacy form
+        qCDebug(VehicleLog) << "Reboot to ROM bootloader unsupported, falling back to the ArduPilot DFU sequence";
+        Vehicle::MavCmdAckHandlerInfo_t handlerInfo = {};
+        handlerInfo.resultHandler = _rebootToRomBootloaderFinalResultHandler;
+        handlerInfo.resultHandlerData = vehicle;
+        vehicle->sendMavCommandWithHandler(&handlerInfo, vehicle->defaultComponentId(),
+                                           MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, kApmLegacyRomBootloaderParam1,
+                                           kApmLegacyRomBootloaderParam2, kApmLegacyRomBootloaderParam3,
+                                           kApmLegacyRomBootloaderParam4);
+        return;
+    }
+
+    _rebootToRomBootloaderFinalResultHandler(resultHandlerData, compId, ack, failureCode);
+}
+
+void Vehicle::_rebootToRomBootloaderFinalResultHandler(void* resultHandlerData, int /*compId*/,
+                                                       const mavlink_command_ack_t& ack,
+                                                       MavCmdResultFailureCode_t failureCode)
+{
+    Vehicle* vehicle = static_cast<Vehicle*>(resultHandlerData);
+
+    switch (failureCode) {
+        case MavCmdResultCommandResultOnly:
+            if (ack.result == MAV_RESULT_ACCEPTED) {
+                // Queued for the same reason as in _rebootCommandResultHandler
+                (void) QMetaObject::invokeMethod(vehicle, &Vehicle::closeVehicle, Qt::QueuedConnection);
+            } else if (ack.result == MAV_RESULT_UNSUPPORTED) {
+                QGC::showAppMessage(tr("Vehicle does not support rebooting into the ROM bootloader."));
+            } else {
+                QGC::showAppMessage(tr("Vehicle refused to reboot into the ROM bootloader (%1). It may be armed or "
+                                       "running secure firmware.")
+                                        .arg(QGCMAVLink::mavResultToString(ack.result)));
+            }
+            break;
+        case MavCmdResultFailureNoResponseToCommand:
+            // The vehicle resets as soon as it accepts the command, so the ack is often lost
+            qCDebug(VehicleLog) << "Reboot to ROM bootloader: no response from vehicle";
+            break;
+        case MavCmdResultFailureDuplicateCommand:
+            qCDebug(VehicleLog) << "Reboot to ROM bootloader: duplicate command";
+            break;
+    }
+}
+
+void Vehicle::rebootVehicleToRomBootloader()
+{
+    if (armed()) {
+        QGC::showAppMessage(tr("Disarm the vehicle before rebooting it into the ROM bootloader."));
+        return;
+    }
+
+    Vehicle::MavCmdAckHandlerInfo_t handlerInfo = {};
+    handlerInfo.resultHandler = _rebootToRomBootloaderResultHandler;
+    handlerInfo.resultHandlerData = this;
+
+    sendMavCommandWithHandler(&handlerInfo, _defaultComponentId, MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+                              REBOOT_SHUTDOWN_ACTION_REBOOT_TO_ROM_BOOTLOADER);
 }
 
 void Vehicle::setRebootRequired()
@@ -3399,9 +3459,9 @@ int32_t Vehicle::getMessageRate(uint8_t compId, uint16_t msgId)
     return _messageIntervalManager->getMessageRate(compId, msgId);
 }
 
-void Vehicle::setMessageRate(uint8_t compId, uint16_t msgId, int32_t rate)
+void Vehicle::setMessageRate(uint8_t compId, uint16_t msgId, int32_t rate, bool retryRefused)
 {
-    _messageIntervalManager->setMessageRate(compId, msgId, rate);
+    _messageIntervalManager->setMessageRate(compId, msgId, rate, retryRefused);
 }
 
 QVariant Vehicle::expandedToolbarIndicatorSource(const QString& indicatorName)
@@ -3504,9 +3564,7 @@ void Vehicle::_createStatusTextHandler()
 
 void Vehicle::_onStatusTextFromEvent(uint8_t compid, int severity, const QString &text, const QString &description)
 {
-    // Event text is purely for display, so it is translated for the message list.
-    // Both firmwares deliver display text through events (newer ArduPilot firmware
-    // sends events too), so the corpus is selected by firmware type.
+    // Event text is purely for display.
     const QString displayText = StatusTextTranslator::translate(text, px4Firmware());
     m_statusTextHandler->handleHTMLEscapedTextMessage(static_cast<MAV_COMPONENT>(compid),
                                                       static_cast<MAV_SEVERITY>(severity), displayText, description);
@@ -3541,7 +3599,8 @@ void Vehicle::_textMessageReceived(MAV_COMPONENT componentid, MAV_SEVERITY sever
             skipSpoken = true;
         } else {
             (void) _noisySpokenPrearmMap.insert(text, QTime::currentTime());
-            setPrearmError(StatusTextTranslator::translate(text, px4Firmware()));
+            // Keep the raw firmware text in vehicle state: logic and consumers match on it.
+            setPrearmError(text);
         }
     }
 
@@ -3554,8 +3613,8 @@ void Vehicle::_textMessageReceived(MAV_COMPONENT componentid, MAV_SEVERITY sever
         readAloud = true;
     }
 
-    // The raw text stays on the textMessageReceived signal - the calibration controllers match on the
-    // english text. Everything below is display only (banner, speech, vehicle messages).
+    // The raw text stays on textMessageReceived because calibration controllers match
+    // the English firmware strings. Everything below is display only.
     const QString displayText = StatusTextTranslator::translate(text, px4Firmware());
 
     if (readAloud && !skipSpoken) {

@@ -17,24 +17,30 @@ class LandingComplexItem : public ComplexMissionItem
 public:
     LandingComplexItem(PlanMasterController* masterController, bool flyView);
 
-    Q_PROPERTY(Fact*            finalApproachAltitude   READ    finalApproachAltitude                                           CONSTANT)
-    Q_PROPERTY(Fact*            useDoChangeSpeed        READ    useDoChangeSpeed                                                CONSTANT)
-    Q_PROPERTY(Fact*            finalApproachSpeed      READ    finalApproachSpeed                                              CONSTANT)
-    Q_PROPERTY(Fact*            loiterRadius            READ    loiterRadius                                                    CONSTANT)
-    Q_PROPERTY(Fact*            landingAltitude         READ    landingAltitude                                                 CONSTANT)
-    Q_PROPERTY(Fact*            landingHeading          READ    landingHeading                                                  CONSTANT)
-    Q_PROPERTY(Fact*            landingDistance         READ    landingDistance                                                 CONSTANT)
-    Q_PROPERTY(Fact*            loiterClockwise         READ    loiterClockwise                                                 CONSTANT)
-    Q_PROPERTY(Fact*            useLoiterToAlt          READ    useLoiterToAlt                                                  CONSTANT)
-    Q_PROPERTY(Fact*            stopTakingPhotos        READ    stopTakingPhotos                                                CONSTANT)
-    Q_PROPERTY(Fact*            stopTakingVideo         READ    stopTakingVideo                                                 CONSTANT)
-    Q_PROPERTY(QGeoCoordinate   finalApproachCoordinate READ    finalApproachCoordinate     WRITE setFinalApproachCoordinate    NOTIFY finalApproachCoordinateChanged)
-    Q_PROPERTY(QGeoCoordinate   slopeStartCoordinate    READ    slopeStartCoordinate                                            NOTIFY slopeStartCoordinateChanged)
-    Q_PROPERTY(QGeoCoordinate   landingCoordinate       READ    landingCoordinate           WRITE setLandingCoordinate          NOTIFY landingCoordinateChanged)
-    Q_PROPERTY(bool             altitudesAreRelative    READ    altitudesAreRelative        WRITE setAltitudesAreRelative       NOTIFY altitudesAreRelativeChanged)
-    Q_PROPERTY(bool             landingCoordSet         READ    landingCoordSet                                                 NOTIFY landingCoordSetChanged)
+    // clang-format off
+    Q_PROPERTY(Fact* finalApproachAltitude READ finalApproachAltitude CONSTANT)
+    Q_PROPERTY(Fact* useDoChangeSpeed      READ useDoChangeSpeed      CONSTANT)
+    Q_PROPERTY(Fact* finalApproachSpeed    READ finalApproachSpeed    CONSTANT)
+    Q_PROPERTY(Fact* loiterRadius          READ loiterRadius          CONSTANT)
+    Q_PROPERTY(Fact* landingAltitude       READ landingAltitude       CONSTANT)
+    Q_PROPERTY(Fact* landingHeading        READ landingHeading        CONSTANT)
+    Q_PROPERTY(Fact* landingDistance       READ landingDistance       CONSTANT)
+    Q_PROPERTY(Fact* loiterClockwise       READ loiterClockwise       CONSTANT)
+    Q_PROPERTY(Fact* useLoiterToAlt        READ useLoiterToAlt        CONSTANT)
+    Q_PROPERTY(Fact* stopTakingPhotos      READ stopTakingPhotos      CONSTANT)
+    Q_PROPERTY(Fact* stopTakingVideo       READ stopTakingVideo       CONSTANT)
+
+    Q_PROPERTY(QGeoCoordinate finalApproachCoordinate READ finalApproachCoordinate WRITE setFinalApproachCoordinate NOTIFY finalApproachCoordinateChanged)
+    Q_PROPERTY(QGeoCoordinate slopeStartCoordinate    READ slopeStartCoordinate                                     NOTIFY slopeStartCoordinateChanged)
+    Q_PROPERTY(QGeoCoordinate landingCoordinate       READ landingCoordinate       WRITE setLandingCoordinate       NOTIFY landingCoordinateChanged)
+    Q_PROPERTY(bool           altitudesAreRelative    READ altitudesAreRelative    WRITE setAltitudesAreRelative    NOTIFY altitudesAreRelativeChanged)
+    Q_PROPERTY(bool           landingCoordSet         READ landingCoordSet                                          NOTIFY landingCoordSetChanged)
+    // clang-format on
 
     Q_INVOKABLE void setLandingHeadingToTakeoffHeading();
+
+    /// Turns the final approach point about the landing point to the bearing of \a coordinate, keeping its distance
+    Q_INVOKABLE void turnFinalApproachTowards(const QGeoCoordinate& coordinate);
 
     const Fact* finalApproachAltitude   (void) const { return _finalApproachAltitude(); }
     const Fact* useDoChangeSpeed        (void) const { return _useDoChangeSpeed(); }

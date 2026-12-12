@@ -8,34 +8,38 @@
 class MockConfiguration : public LinkConfiguration
 {
     Q_OBJECT
-    Q_PROPERTY(int  firmware                             READ firmware                            WRITE setFirmware                            NOTIFY firmwareChanged)
-    Q_PROPERTY(int  vehicle                              READ vehicle                             WRITE setVehicle                             NOTIFY vehicleChanged)
-    Q_PROPERTY(bool sendStatus                           READ sendStatusText                      WRITE setSendStatusText                      NOTIFY sendStatusChanged)
-    Q_PROPERTY(bool apmStartFreshParams                  READ apmStartFreshParams                 WRITE setApmStartFreshParams                 NOTIFY apmStartFreshParamsChanged)
-    Q_PROPERTY(bool enableCamera                         READ enableCamera                        WRITE setEnableCamera                        NOTIFY enableCameraChanged)
-    Q_PROPERTY(bool enableGimbal                        READ enableGimbal                        WRITE setEnableGimbal                        NOTIFY enableGimbalChanged)
-    Q_PROPERTY(bool enableProximity                      READ enableProximity                     WRITE setEnableProximity                     NOTIFY enableProximityChanged)
-    Q_PROPERTY(bool enableADSB READ enableADSB WRITE setEnableADSB NOTIFY enableADSBChanged)
-    Q_PROPERTY(bool gimbalHasRollAxis                   READ gimbalHasRollAxis                   WRITE setGimbalHasRollAxis                   NOTIFY gimbalHasRollAxisChanged)
-    Q_PROPERTY(bool gimbalHasPitchAxis                  READ gimbalHasPitchAxis                  WRITE setGimbalHasPitchAxis                  NOTIFY gimbalHasPitchAxisChanged)
-    Q_PROPERTY(bool gimbalHasYawAxis                    READ gimbalHasYawAxis                    WRITE setGimbalHasYawAxis                    NOTIFY gimbalHasYawAxisChanged)
-    Q_PROPERTY(bool gimbalHasYawFollow                  READ gimbalHasYawFollow                  WRITE setGimbalHasYawFollow                  NOTIFY gimbalHasYawFollowChanged)
-    Q_PROPERTY(bool gimbalHasYawLock                    READ gimbalHasYawLock                    WRITE setGimbalHasYawLock                    NOTIFY gimbalHasYawLockChanged)
-    Q_PROPERTY(bool gimbalHasRetract                    READ gimbalHasRetract                    WRITE setGimbalHasRetract                    NOTIFY gimbalHasRetractChanged)
-    Q_PROPERTY(bool gimbalHasNeutral                    READ gimbalHasNeutral                    WRITE setGimbalHasNeutral                    NOTIFY gimbalHasNeutralChanged)
-    Q_PROPERTY(int  gimbalDeviceId                      READ gimbalDeviceId                      WRITE setGimbalDeviceId                      NOTIFY gimbalDeviceIdChanged)
-    Q_PROPERTY(bool incrementVehicleId                   READ incrementVehicleId                  WRITE setIncrementVehicleId                  NOTIFY incrementVehicleIdChanged)
-    Q_PROPERTY(bool cameraCaptureVideo                   READ cameraCaptureVideo                  WRITE setCameraCaptureVideo                  NOTIFY cameraCaptureVideoChanged)
-    Q_PROPERTY(bool cameraCaptureImage                   READ cameraCaptureImage                  WRITE setCameraCaptureImage                  NOTIFY cameraCaptureImageChanged)
-    Q_PROPERTY(bool cameraHasModes                       READ cameraHasModes                      WRITE setCameraHasModes                      NOTIFY cameraHasModesChanged)
-    Q_PROPERTY(bool cameraHasVideoStream                 READ cameraHasVideoStream                WRITE setCameraHasVideoStream                NOTIFY cameraHasVideoStreamChanged)
-    Q_PROPERTY(bool cameraCanCaptureImageInVideoMode     READ cameraCanCaptureImageInVideoMode    WRITE setCameraCanCaptureImageInVideoMode    NOTIFY cameraCanCaptureImageInVideoModeChanged)
-    Q_PROPERTY(bool cameraCanCaptureVideoInImageMode     READ cameraCanCaptureVideoInImageMode    WRITE setCameraCanCaptureVideoInImageMode    NOTIFY cameraCanCaptureVideoInImageModeChanged)
-    Q_PROPERTY(bool cameraHasBasicZoom                   READ cameraHasBasicZoom                  WRITE setCameraHasBasicZoom                  NOTIFY cameraHasBasicZoomChanged)
-    Q_PROPERTY(bool cameraHasTrackingPoint               READ cameraHasTrackingPoint              WRITE setCameraHasTrackingPoint              NOTIFY cameraHasTrackingPointChanged)
-    Q_PROPERTY(bool cameraHasTrackingRectangle           READ cameraHasTrackingRectangle          WRITE setCameraHasTrackingRectangle          NOTIFY cameraHasTrackingRectangleChanged)
-    Q_PROPERTY(int  videoStreamType                      READ videoStreamType                     WRITE setVideoStreamType                     NOTIFY videoStreamTypeChanged)
-    Q_PROPERTY(int homeLocation READ homeLocation WRITE setHomeLocation NOTIFY homeLocationChanged)
+
+    // clang-format off
+    Q_PROPERTY(int  firmware                         READ firmware                         WRITE setFirmware                         NOTIFY firmwareChanged)
+    Q_PROPERTY(int  vehicle                          READ vehicle                          WRITE setVehicle                          NOTIFY vehicleChanged)
+    Q_PROPERTY(bool sendStatus                       READ sendStatusText                   WRITE setSendStatusText                   NOTIFY sendStatusChanged)
+    Q_PROPERTY(bool apmStartFreshParams              READ apmStartFreshParams              WRITE setApmStartFreshParams              NOTIFY apmStartFreshParamsChanged)
+    Q_PROPERTY(bool enableCamera                     READ enableCamera                     WRITE setEnableCamera                     NOTIFY enableCameraChanged)
+    Q_PROPERTY(bool enableGimbal                     READ enableGimbal                     WRITE setEnableGimbal                     NOTIFY enableGimbalChanged)
+    Q_PROPERTY(bool enableProximity                  READ enableProximity                  WRITE setEnableProximity                  NOTIFY enableProximityChanged)
+    Q_PROPERTY(bool enableADSB                       READ enableADSB                       WRITE setEnableADSB                       NOTIFY enableADSBChanged)
+    Q_PROPERTY(bool gimbalHasRollAxis                READ gimbalHasRollAxis                WRITE setGimbalHasRollAxis                NOTIFY gimbalHasRollAxisChanged)
+    Q_PROPERTY(bool gimbalHasPitchAxis               READ gimbalHasPitchAxis               WRITE setGimbalHasPitchAxis               NOTIFY gimbalHasPitchAxisChanged)
+    Q_PROPERTY(bool gimbalHasYawAxis                 READ gimbalHasYawAxis                 WRITE setGimbalHasYawAxis                 NOTIFY gimbalHasYawAxisChanged)
+    Q_PROPERTY(bool gimbalHasYawFollow               READ gimbalHasYawFollow               WRITE setGimbalHasYawFollow               NOTIFY gimbalHasYawFollowChanged)
+    Q_PROPERTY(bool gimbalHasYawLock                 READ gimbalHasYawLock                 WRITE setGimbalHasYawLock                 NOTIFY gimbalHasYawLockChanged)
+    Q_PROPERTY(bool gimbalHasRetract                 READ gimbalHasRetract                 WRITE setGimbalHasRetract                 NOTIFY gimbalHasRetractChanged)
+    Q_PROPERTY(bool gimbalHasNeutral                 READ gimbalHasNeutral                 WRITE setGimbalHasNeutral                 NOTIFY gimbalHasNeutralChanged)
+    Q_PROPERTY(int  gimbalDeviceId                   READ gimbalDeviceId                   WRITE setGimbalDeviceId                   NOTIFY gimbalDeviceIdChanged)
+    Q_PROPERTY(bool incrementVehicleId               READ incrementVehicleId               WRITE setIncrementVehicleId               NOTIFY incrementVehicleIdChanged)
+    Q_PROPERTY(bool cameraCaptureVideo               READ cameraCaptureVideo               WRITE setCameraCaptureVideo               NOTIFY cameraCaptureVideoChanged)
+    Q_PROPERTY(bool cameraCaptureImage               READ cameraCaptureImage               WRITE setCameraCaptureImage               NOTIFY cameraCaptureImageChanged)
+    Q_PROPERTY(bool cameraHasModes                   READ cameraHasModes                   WRITE setCameraHasModes                   NOTIFY cameraHasModesChanged)
+    Q_PROPERTY(bool cameraHasVideoStream             READ cameraHasVideoStream             WRITE setCameraHasVideoStream             NOTIFY cameraHasVideoStreamChanged)
+    Q_PROPERTY(bool cameraCanCaptureImageInVideoMode READ cameraCanCaptureImageInVideoMode WRITE setCameraCanCaptureImageInVideoMode NOTIFY cameraCanCaptureImageInVideoModeChanged)
+    Q_PROPERTY(bool cameraCanCaptureVideoInImageMode READ cameraCanCaptureVideoInImageMode WRITE setCameraCanCaptureVideoInImageMode NOTIFY cameraCanCaptureVideoInImageModeChanged)
+    Q_PROPERTY(bool cameraHasBasicZoom               READ cameraHasBasicZoom               WRITE setCameraHasBasicZoom               NOTIFY cameraHasBasicZoomChanged)
+    Q_PROPERTY(bool cameraHasTrackingPoint           READ cameraHasTrackingPoint           WRITE setCameraHasTrackingPoint           NOTIFY cameraHasTrackingPointChanged)
+    Q_PROPERTY(bool cameraHasTrackingRectangle       READ cameraHasTrackingRectangle       WRITE setCameraHasTrackingRectangle       NOTIFY cameraHasTrackingRectangleChanged)
+    Q_PROPERTY(int  videoStreamType                  READ videoStreamType                  WRITE setVideoStreamType                  NOTIFY videoStreamTypeChanged)
+    Q_PROPERTY(int  cameraThermalStream              READ cameraThermalStream              WRITE setCameraThermalStream              NOTIFY cameraThermalStreamChanged)
+    Q_PROPERTY(int  homeLocation                     READ homeLocation                     WRITE setHomeLocation                     NOTIFY homeLocationChanged)
+    // clang-format on
 
 public:
     explicit MockConfiguration(const QString &name, QObject *parent = nullptr);
@@ -44,6 +48,7 @@ public:
 
     /// Options for the MockLink::start*MockLink helpers
     enum Option {
+        // clang-format off
         OptionNone                = 0,
         OptionSendStatusText      = 1 << 0,
         OptionEnableCamera        = 1 << 1,
@@ -54,7 +59,8 @@ public:
         OptionAPMStartFreshParams = 1 << 6,
         OptionFtpCapability       = 1 << 7,
         OptionNoRadioStatus       = 1 << 8,
-        OptionCompanionParams = 1 << 9,
+        OptionCompanionParams     = 1 << 9,
+        // clang-format on
     };
     Q_DECLARE_FLAGS(Options, Option)
     Q_FLAG(Options)
@@ -70,6 +76,16 @@ public:
         VideoStreamMpegTsTcp,   ///< MPEG-TS over TCP -> tcp://
     };
     Q_ENUM(VideoStreamType)
+
+    /// Which of the simulated cameras' video streams is a thermal one (VIDEO_STREAM_STATUS_FLAGS_THERMAL).
+    enum CameraThermalStream
+    {
+        CameraThermalStreamNone = 0,      ///< None: camera 1 has two visible-light streams, camera 2 no stream
+        CameraThermalStreamSecondStream,  ///< Camera 1's second stream, beside its visible-light one
+        CameraThermalStreamSecondCamera,  ///< Camera 2's only stream, camera 1 having one stream as well: a camera
+                                          ///< component for each stream, as mavlink-camera-manager has
+    };
+    Q_ENUM(CameraThermalStream)
 
     /// Simulated vehicle home position.
     /// Order must match the combo box model in MockLinkSettings.qml / MockLink.qml.
@@ -166,6 +182,25 @@ public:
     static VideoStreamType videoStreamTypeFromInt(int value)
     {
         return ((value >= VideoStreamNone) && (value <= VideoStreamMpegTsTcp)) ? static_cast<VideoStreamType>(value) : VideoStreamNone;
+    }
+
+    int cameraThermalStream() const { return static_cast<int>(_cameraThermalStream); }
+
+    void setCameraThermalStream(int value)
+    {
+        _cameraThermalStream = cameraThermalStreamFromInt(value);
+        emit cameraThermalStreamChanged();
+    }
+
+    CameraThermalStream cameraThermalStreamEnum() const { return _cameraThermalStream; }
+
+    /// Maps an int (persisted setting) to a valid CameraThermalStream.
+    /// Out-of-range values (e.g. corrupted settings) map to CameraThermalStreamNone.
+    static CameraThermalStream cameraThermalStreamFromInt(int value)
+    {
+        return ((value >= CameraThermalStreamNone) && (value <= CameraThermalStreamSecondCamera))
+                   ? static_cast<CameraThermalStream>(value)
+                   : CameraThermalStreamNone;
     }
 
     int homeLocation() const { return static_cast<int>(_homeLocation); }
@@ -265,6 +300,7 @@ signals:
     void cameraHasTrackingPointChanged();
     void cameraHasTrackingRectangleChanged();
     void videoStreamTypeChanged();
+    void cameraThermalStreamChanged();
     void homeLocationChanged();
 
 private:
@@ -299,6 +335,7 @@ private:
     bool _cameraHasTrackingPoint = true;
     bool _cameraHasTrackingRectangle = true;
     VideoStreamType _videoStreamType = VideoStreamNone;
+    CameraThermalStream _cameraThermalStream = CameraThermalStreamNone;
     HomeLocation _homeLocation = HomeLocationPX4SITL;
 
     // Gimbal capability flags (defaults - all enabled)
@@ -339,6 +376,7 @@ private:
     static constexpr const char *_cameraHasTrackingPointKey = "CameraHasTrackingPoint";
     static constexpr const char *_cameraHasTrackingRectangleKey = "CameraHasTrackingRectangle";
     static constexpr const char *_videoStreamTypeKey = "VideoStreamType";
+    static constexpr const char* _cameraThermalStreamKey = "CameraThermalStream";
     static constexpr const char* _homeLocationKey = "HomeLocation";
 };
 

@@ -1,5 +1,5 @@
 #include "ArduCopterFirmwarePlugin.h"
-#include "ParameterManager.h"
+#include "MAVLinkLib.h"
 #include "Vehicle.h"
 
 bool ArduCopterFirmwarePlugin::_remapParamNameIntialized = false;
@@ -8,6 +8,7 @@ FirmwarePlugin::remapParamNameMajorVersionMap_t ArduCopterFirmwarePlugin::_remap
 ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
     : APMFirmwarePlugin(parent)
 {
+    // clang-format off
     _setModeEnumToModeStringMapping({
         { APMCopterMode::STABILIZE,    _stabilizeFlightMode     },
         { APMCopterMode::ACRO,         _acroFlightMode          },
@@ -36,7 +37,9 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
         { APMCopterMode::AUTO_RTL,     _autoRTLFlightMode       },
         { APMCopterMode::TURTLE,       _turtleFlightMode        },
     });
+    // clang-format on
 
+    // clang-format off
     static FlightModeList availableFlightModes = {
         // Mode Name             , Custom Mode                CanBeSet  adv
         { _stabilizeFlightMode   , APMCopterMode::STABILIZE,     true , true },
@@ -66,6 +69,7 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
         { _autoRTLFlightMode     , APMCopterMode::AUTO_RTL,      true , true },
         { _turtleFlightMode      , APMCopterMode::TURTLE,        true , true },
     };
+    // clang-format on
     updateAvailableFlightModes(availableFlightModes);
 
     if (!_remapParamNameIntialized) {
@@ -77,6 +81,7 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
         // ArduPilot 4.7: massive parameter rename and SI unit conversion
         FirmwarePlugin::remapParamNameMap_t &remapV4_7 = _remapParamName[4][7];
 
+        // clang-format off
         // Position controller: PSC_VELXY_* -> PSC_NE_VEL_*
         remapV4_7["PSC_NE_VEL_P"]    = QStringLiteral("PSC_VELXY_P");
         remapV4_7["PSC_NE_VEL_I"]    = QStringLiteral("PSC_VELXY_I");
@@ -135,7 +140,7 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
         remapV4_7["LOIT_SPEED_MS"]   = QStringLiteral("LOIT_SPEED");
         remapV4_7["LOIT_ACC_MAX_M"]  = QStringLiteral("LOIT_ACC_MAX");
         remapV4_7["LOIT_BRK_ACC_M"]  = QStringLiteral("LOIT_BRK_ACCEL");
-        remapV4_7["LOIT_BRK_JRK_M"] = QStringLiteral("LOIT_BRK_JERK");
+        remapV4_7["LOIT_BRK_JRK_M"]  = QStringLiteral("LOIT_BRK_JERK");
 
         // Pilot parameters
         remapV4_7["PILOT_ACC_Z"]     = QStringLiteral("PILOT_ACCEL_Z");
@@ -159,6 +164,7 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
 
         // EKF
         remapV4_7["EK3_FLOW_MAX"]    = QStringLiteral("EK3_MAX_FLOW");
+        // clang-format on
 
         _remapParamNameIntialized = true;
     }
@@ -174,9 +180,17 @@ int ArduCopterFirmwarePlugin::remapParamNameHigestMinorVersionNumber(int majorVe
     return ((majorVersionNumber == 4) ? 7 : Vehicle::versionNotSetValue);
 }
 
-bool ArduCopterFirmwarePlugin::multiRotorXConfig(Vehicle *vehicle) const
+bool ArduCopterFirmwarePlugin::adjustIncomingMavlinkMessage(Vehicle *vehicle, mavlink_message_t *message)
 {
-    return (vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, "FRAME")->rawValue().toInt() != 0);
+    // alt_error is setpoint minus current altitude, but Copter 4.7.0 through 4.7.3 sent current minus setpoint.
+    // Other components of the vehicle are not running the firmware whose version is checked.
+    if ((message->msgid == MAVLINK_MSG_ID_NAV_CONTROLLER_OUTPUT) && vehicle &&
+        (message->compid == vehicle->defaultComponentId()) &&
+        (versionCompare(vehicle, 4, 7, 0) >= 0) && (versionCompare(vehicle, 4, 7, 4) < 0)) {
+        _negateNavControllerOutputAltError(message);
+    }
+
+    return APMFirmwarePlugin::adjustIncomingMavlinkMessage(vehicle, message);
 }
 
 QString ArduCopterFirmwarePlugin::pauseFlightMode() const

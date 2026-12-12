@@ -335,6 +335,15 @@ void PlanMasterController::sendToVehicle(void)
         qCCritical(PlanMasterControllerLog) << "PlanMasterController::sendToVehicle called while offline";
     } else if (syncInProgress()) {
         qCCritical(PlanMasterControllerLog) << "PlanMasterController::sendToVehicle called while syncInProgress";
+    } else if (_geoFenceController.supported() && _geoFenceController.hasHomeCircle() &&
+               !_geoFenceController.homeCircleSupported()) {
+        // Refuse before sending anything, rather than failing part way through the upload sequence
+        QGC::showAppMessage(
+            tr("This vehicle does not support home-centered GeoFence circles. "
+               "Untick \"Center on home\" on those circles or delete them, then upload again."));
+        if (_deleteWhenSendCompleted) {
+            deleteLater();
+        }
     } else {
         qCDebug(PlanMasterControllerLog) << "PlanMasterController::sendToVehicle start mission sendToVehicle";
         _sendSequence = SyncSequence::Mission;
@@ -395,11 +404,13 @@ bool PlanMasterController::_loadPlanJson(const QByteArray& bytes, QString& error
         return false;
     }
 
+    // clang-format off
     const QList<JsonParsing::KeyValidateInfo> rgKeyInfo = {
         { kJsonMissionObjectKey,        QJsonValue::Object, true },
         { kJsonGeoFenceObjectKey,       QJsonValue::Object, true },
         { kJsonRallyPointsObjectKey,    QJsonValue::Object, true },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(json, rgKeyInfo, errorString)) {
         return false;
     }
@@ -585,8 +596,11 @@ QStringList PlanMasterController::loadNameFilters(void) const
 {
     QStringList filters;
 
-    filters << tr("Supported types (*.%1 *.%2 *.%3)").arg(AppSettings::planFileExtension).arg(AppSettings::waypointsFileExtension).arg("txt") <<
-               tr("All Files (*)");
+    filters << tr("Supported types") + QStringLiteral(" (*.%1 *.%2 *.%3)")
+                                           .arg(AppSettings::planFileExtension)
+                                           .arg(AppSettings::waypointsFileExtension)
+                                           .arg("txt")
+            << tr("All Files") + QStringLiteral(" (*)");
     return filters;
 }
 
@@ -595,7 +609,8 @@ QStringList PlanMasterController::saveNameFilters(void) const
 {
     QStringList filters;
 
-    filters << tr("Plan Files (*.%1)").arg(fileExtension()) << tr("All Files (*)");
+    filters << tr("Plan Files") + QStringLiteral(" (*.%1)").arg(fileExtension())
+            << tr("All Files") + QStringLiteral(" (*)");
     return filters;
 }
 
@@ -761,6 +776,10 @@ int PlanMasterController::readyForSaveState(void) const
     const int missionState = _missionController.readyForSaveState();
     if (missionState != VisualMissionItem::ReadyForSave) {
         return missionState;
+    }
+
+    if (_geoFenceController.polygonTraceInProgress()) {
+        return VisualMissionItem::NotReadyForSaveData;
     }
 
     if (_rallyPointController.terrainQueryPending()) {

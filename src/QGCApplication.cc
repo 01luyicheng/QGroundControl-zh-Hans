@@ -38,17 +38,37 @@
 #include "QGCVersionCheck.h"
 #include "SettingsManager.h"
 #include "StatusTextTranslator.h"
+#include "TerrainDataMonitor.h"
 #include "Vehicle.h"
 #include "VideoBackend.h"
 #include "VideoManager.h"
 #include "qgc_version.h"
 
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
+#include "SignalHandler.h"
+#endif
+
 #ifndef QGC_NO_SERIAL_LINK
 #include "SerialLink.h"
+#ifdef Q_OS_ANDROID
+#include "AndroidSerialApp.h"
+#endif
 #endif
 
 QGC_LOGGING_CATEGORY(QGCApplicationLog, "API.QGCApplication")
 QGC_LOGGING_CATEGORY(QGCAppMessageLog, "API.QGCApplication.AppMessage")
+
+namespace {
+
+// A test run has its own application name, which desktop platforms put in the path of the settings and cache
+// locations. Android and iOS do not: there these are the installed application's own directories, as the save path
+// is on iOS, the application's Documents.
+bool isTestRunDirectory(const QDir& dir)
+{
+    return dir.absolutePath().split(QLatin1Char('/')).contains(QCoreApplication::applicationName());
+}
+
+}  // namespace
 
 QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLineParser::CommandLineParseResult& cli)
     : QGuiApplication(argc, argv),
@@ -116,7 +136,8 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
     // The setting will delete all settings on this boot
     fClearSettingsOptions |= settings.value(AppSettings::clearSettingsNextBootKey, false).toBool();
 
-    if (_runningUnitTests || _simpleBootTest) {
+    const bool testRun = _runningUnitTests || _simpleBootTest;
+    if (testRun) {
         // Unit tests run with clean settings
         fClearSettingsOptions = true;
     }
@@ -127,8 +148,10 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
 
         // Clear parameter cache
         QDir paramDir(ParameterManager::parameterCacheDir());
-        paramDir.removeRecursively();
-        paramDir.mkpath(paramDir.absolutePath());
+        if (!testRun || isTestRunDirectory(paramDir)) {
+            paramDir.removeRecursively();
+            paramDir.mkpath(paramDir.absolutePath());
+        }
     } else {
         // Determine if upgrade message for settings version bump is required. Check and clear must happen before
         // toolbox is started since that will write some settings.
@@ -241,6 +264,13 @@ void QGCApplication::init()
 
     LogManager::instance()->init();
 
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
+    if (const SignalHandler* const signalHandler = SignalHandler::current()) {
+        (void) connect(signalHandler, &SignalHandler::terminateRequested, this,
+                       &QGCApplication::_closeWithoutConfirmation);
+    }
+#endif
+
     // Although this should really be in _initForNormalAppBoot putting it here allowws us to create unit tests which pop
     // up more easily
     if (QFontDatabase::addApplicationFont(":/fonts/opensans") < 0) {
@@ -257,6 +287,10 @@ void QGCApplication::init()
         const bool videoInitialized = _initVideo() && VideoBackend::instance().selfTest();
         const bool qmlRootLoaded = _initQmlRootWindow();
         _bootTestPassed = videoInitialized && qmlRootLoaded;
+#if defined(Q_OS_ANDROID) && !defined(QGC_NO_SERIAL_LINK)
+        // Java and C++ are bound to each other only as the app runs, so the boot test also proves that binding.
+        _bootTestPassed = AndroidSerial::selfTest() && _bootTestPassed;
+#endif
     } else if (!_runningUnitTests) {
         _initForNormalAppBoot();
     }
@@ -307,6 +341,7 @@ void QGCApplication::_initForNormalAppBoot()
     LinkManager::instance()->init();
     GPSManager::instance()->init();
     VideoManager::instance()->init(mainRootWindow());
+    TerrainDataMonitor::instance()->check();
 
     // Set the window icon now that custom plugin has a chance to override it
 #ifdef Q_OS_LINUX
@@ -346,8 +381,7 @@ void QGCApplication::_initForNormalAppBoot()
 #endif
 #endif
 
-    // Now that main window is up check for lost log files
-    MAVLinkProtocol::instance()->checkForLostLogFiles();
+    MAVLinkProtocol::removeOrphanedLogFiles();
 
     // Load known link configurations
     LinkManager::instance()->loadLinkConfigurationList();
@@ -500,6 +534,14 @@ QQuickWindow* QGCApplication::mainRootWindow()
     }
 
     return _mainRootWindow;
+}
+
+void QGCApplication::_closeWithoutConfirmation()
+{
+    // finishCloseProcess() ends by closing the main window, with which the application quits.
+    if (!_mainRootWindow || !QMetaObject::invokeMethod(_mainRootWindow, "finishCloseProcess")) {
+        quit();
+    }
 }
 
 void QGCApplication::qmlAttemptWindowClose()
@@ -696,7 +738,7 @@ void QGCApplication::shutdown()
 
         for (const auto location : {QStandardPaths::AppConfigLocation, QStandardPaths::CacheLocation}) {
             QDir dir(QStandardPaths::writableLocation(location));
-            if (dir.exists()) {
+            if (dir.exists() && isTestRunDirectory(dir)) {
                 if (dir.removeRecursively()) {
                     qCDebug(QGCApplicationLog) << "Removed test run directory:" << dir.absolutePath();
                 } else {
@@ -706,7 +748,7 @@ void QGCApplication::shutdown()
         }
 
         QDir appDir(SettingsManager::instance()->appSettings()->savePath()->rawValue().toString());
-        if (appDir.exists()) {
+        if (appDir.exists() && isTestRunDirectory(appDir)) {
             if (appDir.removeRecursively()) {
                 qCDebug(QGCApplicationLog) << "Removed test run app data directory:" << appDir.absolutePath();
             } else {

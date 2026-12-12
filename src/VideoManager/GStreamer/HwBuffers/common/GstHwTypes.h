@@ -12,22 +12,23 @@ enum class HwVideoBufferPath
     D3D12,
     IOSurface,
     AHardwareBuffer,
-    Vulkan,
-    _Count,
+    Count,
 };
 
-/// Inputs the factory needs to build a GPU buffer. The layout is the same in every build: EGL displays are stored as
-/// void* (EGLDisplay is a void* typedef, EGL_NO_DISPLAY is null), so no EGL header or QGC_HAS_* define is needed here.
+/// Inputs makeHwVideoBuffer() needs to build a GPU buffer, which qgcqvideosink fills for each frame. The layout is the
+/// same in every build: native handles are stored as void* (EGLDisplay is a void* typedef, EGL_NO_DISPLAY is null), so
+/// no EGL or Vulkan header or QGC_HAS_* define is needed here.
 struct HwVideoBufferContext
 {
     bool gpuEnabled = false;
-    void* dmaBufEglDisplay = nullptr;  ///< EGLDisplay for the DMABuf path
-    void* ahbEglDisplay = nullptr;     ///< EGLDisplay for the AHardwareBuffer path
+    /// What the DMABuf path imports with now (HwBuffers::dmaBufImportDisplay()): Qt's EGLDisplay, or under Vulkan
+    /// its VkPhysicalDevice. Null while it can't import.
+    void* dmaBufImporter = nullptr;
 };
 
 namespace GstHw {
 
-inline constexpr std::size_t kPathCount = static_cast<std::size_t>(HwVideoBufferPath::_Count);
+inline constexpr std::size_t kPathCount = static_cast<std::size_t>(HwVideoBufferPath::Count);
 
 /// Label used in logs and stats. Kept out of the enum's namespace so QTest's unqualified toString() can't find it
 /// through ADL for a QCOMPARE on HwVideoBufferPath (QTest delete[]s what toString() returns).
@@ -48,9 +49,7 @@ constexpr const char* toString(HwVideoBufferPath path) noexcept
             return "IOSurface";
         case HwVideoBufferPath::AHardwareBuffer:
             return "AHWBuf";
-        case HwVideoBufferPath::Vulkan:
-            return "Vulkan";
-        case HwVideoBufferPath::_Count:
+        case HwVideoBufferPath::Count:
             break;
     }
     return "Unknown";

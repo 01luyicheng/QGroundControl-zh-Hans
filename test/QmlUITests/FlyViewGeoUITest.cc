@@ -1,9 +1,11 @@
 #include "FlyViewGeoUITest.h"
 
 #include <cmath>
+#include <functional>
 #include <optional>
 
 #include <QtCore/QDebug>
+#include <QtCore/QLineF>
 #include <QtCore/QList>
 #include <QtCore/QPointer>
 #include <QtCore/QRectF>
@@ -15,6 +17,7 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QPointingDevice>
+#include <QtGui/QPolygonF>
 #include <QtGui/QQuaternion>
 #include <QtGui/QVector3D>
 #include <QtPositioning/QGeoCoordinate>
@@ -26,15 +29,20 @@
 #include "Fact.h"
 #include "FlyViewSettings.h"
 #include "GeoMapCamera.h"
+#include "Gimbal.h"
+#include "GimbalController.h"
+#include "GimbalControllerSettings.h"
 #include "MapPositionTracker.h"
 #include "MissionController.h"
 #include "MissionManager.h"
 #include "MockLink.h"
+#include "MultiVehicleManager.h"
 #include "PlanMasterController.h"
 #include "QGCMapCircle.h"
 #include "QGroundControlQmlGlobal.h"
 #include "QmlObjectListModel.h"
 #include "SettingsManager.h"
+#include "SimpleMissionItem.h"
 #include "SurfacePatchModel.h"
 #include "TileMath.h"
 #include "Vehicle.h"
@@ -81,15 +89,9 @@ std::optional<double> radiusToleranceMeters(const GeoMapCamera* cam, const QGeoC
 
 void FlyViewGeoUITest::_testEngineEnabledAtStartup()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
     Fact* const debugUIFact = SettingsManager::instance()->flyViewSettings()->geoMapDebugUI();
     const QVariant savedDebugUI = debugUIFact->rawValue();
     const auto debugUIGuard = qScopeGuard([debugUIFact, savedDebugUI] { debugUIFact->setRawValue(savedDebugUI); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
     debugUIFact->setRawValue(false);
 
     // Seed a non-default saved map view (QGroundControlQmlGlobal settings). The
@@ -131,18 +133,9 @@ void FlyViewGeoUITest::_testEngineEnabledAtStartup()
     if (QTest::currentTestFailed())
         return;
 
-    // Non-strict: on the software backend the warnings only fire when a frame
-    // renders the View3D (timing-dependent here); on RHI backends nothing is
-    // ignored, so a fallback regression would fail the test.
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
-
-    // The engine setting was snapshotted at startup: the GeoMap adapter is the
-    // Fly View map and the QtLocation map is not instantiated
+    // GeoMap is the Fly View map
     QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs),
              "GeoMap adapter not visible");
-    QVERIFY2(!findVisibleItem(_rootItem, QStringLiteral("flyViewMap"), 0),
-             "QtLocation map instantiated although the GeoMap engine is enabled");
 
     // The 3D viewport instantiates and the patch repeater populates from the
     // SurfaceModel regardless of render backend
@@ -199,37 +192,181 @@ void FlyViewGeoUITest::_testEngineEnabledAtStartup()
     stopUI();
 }
 
-void FlyViewGeoUITest::_testFlyViewEngineSwap()
+void FlyViewGeoUITest::_testCameraViewRestoredAtStartup_data()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    geoEngineFact->setRawValue(false);
+    QTest::addColumn<GeoMapCamera::Mode>("savedMode");
+    QTest::addColumn<double>("expectedTilt");
+    QTest::addColumn<double>("expectedTerrainScale");
+
+    // A tilt other than the mode's default, which the mode transition animation would replace
+    QTest::addRow("3D keeps the saved tilt") << GeoMapCamera::Mode::Mode3D << 30.0 << 1.0;
+    QTest::addRow("2D stays top-down") << GeoMapCamera::Mode::Mode2D << 0.0 << 0.0;
+}
+
+void FlyViewGeoUITest::_testCameraViewRestoredAtStartup()
+{
+    QFETCH(GeoMapCamera::Mode, savedMode);
+    QFETCH(double, expectedTilt);
+    QFETCH(double, expectedTerrainScale);
+
+    FlyViewSettings* const flyViewSettings = SettingsManager::instance()->flyViewSettings();
+
+    constexpr double kSavedHeading = 120.0;
+    flyViewSettings->geoMapCameraMode()->setRawValue(static_cast<int>(savedMode));
+    setSavedSharedMapHeading(kSavedHeading);
+    flyViewSettings->geoMapCameraTilt()->setRawValue(30.0);
 
     startUI();
-    if (QTest::currentTestFailed())
+    if (QTest::currentTestFailed()) {
         return;
+    }
 
-    // Default engine: QtLocation map, GeoMap adapter not instantiated
-    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("flyViewMap")), "QtLocation fly view map not visible");
-    QVERIFY2(!findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), 0),
-             "GeoMap adapter visible although the engine setting is disabled");
+    QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
+    QVERIFY2(viewport, "GeoMap 3D viewport not visible");
+    QQuickItem* const sceneRoot = viewport->parentItem();
+    auto* const cam = sceneRoot->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+    QVERIFY2(cam, "GeoMapCamera not found");
 
-    // Non-strict: see _testViewSwitchWhenEnabled
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
-
-    // The setting is qgcRebootRequired: toggling it at runtime must announce
-    // the restart and must NOT swap the engine until the app restarts
-    expectAppMessage(QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-    verifyExpectedLogMessage();
-    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("flyViewMap")),
-             "QtLocation map disappeared after toggling the reboot-required engine setting");
-    QVERIFY2(!findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), 0),
-             "GeoMap adapter instantiated by a runtime toggle of the reboot-required engine setting");
+    // A mode transition left running would land on the mode's default tilt here
+    QVERIFY(QMetaObject::invokeMethod(sceneRoot, "completeCameraAnimations"));
+    QCOMPARE(cam->mode(), savedMode);
+    QCOMPARE(cam->heading(), kSavedHeading);
+    QCOMPARE(cam->tilt(), expectedTilt);
+    QCOMPARE(sceneRoot->property("terrainScale").toDouble(), expectedTerrainScale);
 
     stopUI();
+}
+
+// Mode and tilt changes reach the settings once they settle, on entering PiP and when the UI closes, but not
+// while in PiP, which forces its own 2D top-down view. The heading is shared with the other views as it changes,
+// but not while in PiP either: the full view gets the shared heading back, as it does the shared zoom.
+void FlyViewGeoUITest::_testCameraViewSavedOutsidePip()
+{
+    FlyViewSettings* const flyViewSettings = SettingsManager::instance()->flyViewSettings();
+    // A configured video stream is what makes the Fly View offer PiP
+    Fact* const videoSource = SettingsManager::instance()->videoSettings()->videoSource();
+    const QVariant savedVideoSource = videoSource->rawValue();
+    const auto videoGuard =
+        qScopeGuard([videoSource, savedVideoSource] { videoSource->setRawValue(savedVideoSource); });
+    videoSource->setRawValue(QString::fromLatin1(VideoSettings::videoSourceUDPH264));
+
+    startUI();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    QQuickItem* const adapter =
+        findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs);
+    QVERIFY2(adapter, "GeoMap adapter not visible");
+    QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
+    QVERIFY2(viewport, "GeoMap 3D viewport not visible");
+    auto* const cam = viewport->parentItem()->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+    QVERIFY2(cam, "GeoMapCamera not found");
+
+    Fact* const modeFact = flyViewSettings->geoMapCameraMode();
+    Fact* const tiltFact = flyViewSettings->geoMapCameraTilt();
+    constexpr int kMode3D = static_cast<int>(GeoMapCamera::Mode::Mode3D);
+    constexpr double kFullViewHeading = 90.0;
+
+    const QString pipName = QStringLiteral("flyViewPipView");
+    QQuickItem* const pipView = findVisibleItem(_rootItem, pipName, kItemAppearTimeoutMs);
+    QVERIFY2(pipView, "PiP view not visible");
+
+    // Entering PiP saves the full view being left as it settles, not the mode transition under way
+    cam->setMode(GeoMapCamera::Mode::Mode3D);
+    cam->setHeading(kFullViewHeading);
+    QVERIFY(_clickItemAt(pipView, 0.5, 0.5, pipName));
+    QTRY_VERIFY_WITH_TIMEOUT(adapter->property("pipMode").toBool(), kSettleTimeoutMs);
+    QCOMPARE(modeFact->rawValue().toInt(), kMode3D);
+    QCOMPARE(QGroundControlQmlGlobal::flightMapHeading(), kFullViewHeading);
+    QCOMPARE(tiltFact->rawValue().toDouble(), GeoMapCamera::kDefault3DTilt);
+
+    QSignalSpy modeSpy(modeFact, &Fact::rawValueChanged);
+    QSignalSpy tiltSpy(tiltFact, &Fact::rawValueChanged);
+    QCOMPARE(cam->mode(), GeoMapCamera::Mode::Mode2D);
+    QTRY_COMPARE_WITH_TIMEOUT(cam->tilt(), 0.0, kSettleTimeoutMs);
+    constexpr double kPipHeading = 45.0;
+    cam->setHeading(kPipHeading);
+
+    // A save wrongly scheduled in PiP would fire one save delay after the last camera change
+    const int saveDelayMs = adapter->property("cameraViewSaveDelayMs").toInt();
+    QCOMPARE_GT(saveDelayMs, 0);
+    QVERIFY_NO_SIGNAL_WAIT(modeSpy, saveDelayMs * 2);
+    QCOMPARE(tiltSpy.count(), 0);
+    QCOMPARE(QGroundControlQmlGlobal::flightMapHeading(), kFullViewHeading);
+
+    // Back in the full view, the shared heading applies again instead of the one PiP was turned to, with the
+    // restored mode
+    QVERIFY(_clickItemAt(pipView, 0.5, 0.5, pipName));
+    QTRY_VERIFY_WITH_TIMEOUT(!adapter->property("pipMode").toBool(), kSettleTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(cam->heading(), kFullViewHeading, kSettleTimeoutMs);
+    QCOMPARE(QGroundControlQmlGlobal::flightMapHeading(), kFullViewHeading);
+    QCOMPARE(modeFact->rawValue().toInt(), kMode3D);
+    QCOMPARE(tiltFact->rawValue().toDouble(), GeoMapCamera::kDefault3DTilt);
+
+    // A change still waiting to be saved is not lost when the UI closes
+    QTRY_COMPARE_WITH_TIMEOUT(cam->tilt(), GeoMapCamera::kDefault3DTilt, kSettleTimeoutMs);
+    constexpr double kClosingTilt = 40.0;
+    cam->setTilt(kClosingTilt);
+    stopUI();
+    QCOMPARE(tiltFact->rawValue().toDouble(), kClosingTilt);
+}
+
+// Quitting with the map in PiP keeps the saved full view, although the video going away during the close swaps the
+// map back to the full view on the way out
+void FlyViewGeoUITest::_testCloseInPipKeepsSavedCameraView()
+{
+    FlyViewSettings* const flyViewSettings = SettingsManager::instance()->flyViewSettings();
+    // A configured video stream is what makes the Fly View offer PiP
+    Fact* const videoSource = SettingsManager::instance()->videoSettings()->videoSource();
+    const QVariant savedVideoSource = videoSource->rawValue();
+    const auto videoGuard =
+        qScopeGuard([videoSource, savedVideoSource] { videoSource->setRawValue(savedVideoSource); });
+    videoSource->setRawValue(QString::fromLatin1(VideoSettings::videoSourceUDPH264));
+
+    startUI();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    QQuickItem* const adapter =
+        findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs);
+    QVERIFY2(adapter, "GeoMap adapter not visible");
+    QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
+    QVERIFY2(viewport, "GeoMap 3D viewport not visible");
+    QQuickItem* const sceneRoot = viewport->parentItem();
+    auto* const cam = sceneRoot->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+    QVERIFY2(cam, "GeoMapCamera not found");
+    const QString pipName = QStringLiteral("flyViewPipView");
+    QQuickItem* const pipView = findVisibleItem(_rootItem, pipName, kItemAppearTimeoutMs);
+    QVERIFY2(pipView, "PiP view not visible");
+
+    Fact* const modeFact = flyViewSettings->geoMapCameraMode();
+    Fact* const tiltFact = flyViewSettings->geoMapCameraTilt();
+    constexpr double kFullViewHeading = 90.0;
+    // Not the 3D default, which leaving PiP animates to
+    constexpr double kFullViewTilt = 30.0;
+
+    cam->setMode(GeoMapCamera::Mode::Mode3D);
+    QVERIFY(QMetaObject::invokeMethod(sceneRoot, "completeCameraAnimations"));
+    cam->setTilt(kFullViewTilt);
+    cam->setHeading(kFullViewHeading);
+    QTRY_COMPARE_WITH_TIMEOUT(tiltFact->rawValue().toDouble(), kFullViewTilt, kSettleTimeoutMs);
+
+    QVERIFY(_clickItemAt(pipView, 0.5, 0.5, pipName));
+    QTRY_VERIFY_WITH_TIMEOUT(adapter->property("pipMode").toBool(), kSettleTimeoutMs);
+    cam->setHeading(45);
+
+    QVERIFY(QMetaObject::invokeMethod(_window, "finishCloseProcess"));
+    // Stands in for a vehicle's video going away as the close disconnects it. The UI tests cannot play that:
+    // VideoManager follows the active vehicle only once QGCApplication has initialized it.
+    videoSource->setRawValue(QString::fromLatin1(VideoSettings::videoDisabled));
+    QTRY_VERIFY_WITH_TIMEOUT(!adapter->property("pipMode").toBool(), kSettleTimeoutMs);
+    stopUI();
+
+    QCOMPARE(modeFact->rawValue().toInt(), static_cast<int>(GeoMapCamera::Mode::Mode3D));
+    QCOMPARE(QGroundControlQmlGlobal::flightMapHeading(), kFullViewHeading);
+    QCOMPARE(tiltFact->rawValue().toDouble(), kFullViewTilt);
 }
 
 // Exercises every camera gesture against the real view: left-drag pan,
@@ -238,19 +375,9 @@ void FlyViewGeoUITest::_testFlyViewEngineSwap()
 // two-finger twist).
 void FlyViewGeoUITest::_testCameraGestures()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
     QVERIFY2(viewport, "GeoMap 3D viewport not visible");
@@ -450,19 +577,9 @@ void FlyViewGeoUITest::_testCameraGestures()
 // control animates heading back to north-up
 void FlyViewGeoUITest::_testModeToggleAndCompass()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
     QVERIFY2(viewport, "GeoMap 3D viewport not visible");
@@ -519,19 +636,9 @@ void FlyViewGeoUITest::_testModeToggleAndCompass()
 // elevations).
 void FlyViewGeoUITest::_testDebugHillsToggle()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
     QVERIFY2(viewport, "GeoMap 3D viewport not visible");
@@ -595,19 +702,9 @@ void FlyViewGeoUITest::_testCircleEditHandles()
     QFETCH(qreal, distance);
     QFETCH(double, altitude);
 
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
     QVERIFY2(viewport, "GeoMap 3D viewport not visible");
@@ -725,18 +822,9 @@ void FlyViewGeoUITest::_testLoiterRadiusEdit()
         QSKIP("ArduPilot support not registered in this build");
     }
 
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     runWithMockLink(
         [] { return MockLink::startAPMArduPlaneMockLink(); },
         [this](QPointer<MockLink>, Vehicle* vehicle) {
-            const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-            QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
             QVERIFY(vehicle->fixedWing());
 
             QQuickItem* const viewport =
@@ -822,22 +910,12 @@ void FlyViewGeoUITest::_testLoiterRadiusEdit()
 }
 
 // The Fly View map position and zoom are shared with Plan view in both
-// directions (FlyViewMap parity via QGroundControl.flightMapPosition/Zoom)
+// directions via QGroundControl.flightMapPosition/Zoom
 void FlyViewGeoUITest::_testMapViewSharedWithPlanView()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
     QVERIFY2(viewport, "GeoMap 3D viewport not visible");
@@ -872,23 +950,57 @@ void FlyViewGeoUITest::_testMapViewSharedWithPlanView()
     stopUI();
 }
 
-// A window resize keeps the displayed zoom level (FlyViewMap parity), so the zoom
+// The heading is shared with the Plan View map in both directions, as the position and zoom are; the 2D/3D mode and
+// the tilt are each view's own
+void FlyViewGeoUITest::_testHeadingSharedWithPlanViewModeAndTiltAreNot()
+{
+    startUI();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
+    QVERIFY2(viewport, "GeoMap 3D viewport not visible");
+    QQuickItem* const flyMap = viewport->parentItem();
+    auto* const flyCamera = flyMap->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+    QVERIFY2(flyCamera, "GeoMapCamera not found");
+
+    constexpr double kFlyHeading = 120.0;
+    constexpr double kFlyTilt = 30.0;
+    flyCamera->setMode(GeoMapCamera::Mode::Mode3D);
+    QVERIFY(QMetaObject::invokeMethod(flyMap, "completeCameraAnimations"));
+    flyCamera->setTilt(kFlyTilt);
+    flyCamera->setHeading(kFlyHeading);
+
+    QVERIFY2(clickToolSelectDropdownButton(QStringLiteral("toolbar_viewPlan")), "Failed to navigate to Plan view");
+    QQuickItem* const planMap = findVisibleItem(_rootItem, QStringLiteral("planView_map"), kItemAppearTimeoutMs);
+    QVERIFY2(planMap, "planView_map not visible");
+    auto* const planCamera = planMap->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+    QVERIFY2(planCamera, "The Plan map has no GeoMapCamera");
+    QTRY_COMPARE_WITH_TIMEOUT(planCamera->heading(), kFlyHeading, kSettleTimeoutMs);
+    QCOMPARE(planCamera->mode(), GeoMapCamera::Mode::Mode2D);
+    QCOMPARE(planCamera->tilt(), 0.0);
+
+    constexpr double kPlanHeading = 250.0;
+    planCamera->setHeading(kPlanHeading);
+
+    QVERIFY2(clickToolSelectDropdownButton(QStringLiteral("toolbar_viewFly")), "Failed to navigate to Fly view");
+    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs),
+             "GeoMap 3D viewport not visible after returning to Fly view");
+    QTRY_COMPARE_WITH_TIMEOUT(flyCamera->heading(), kPlanHeading, kSettleTimeoutMs);
+    QCOMPARE(flyCamera->mode(), GeoMapCamera::Mode::Mode3D);
+    QCOMPARE(flyCamera->tilt(), kFlyTilt);
+
+    stopUI();
+}
+
+// A window resize keeps the displayed zoom level, so the zoom
 // shared with Plan view still matches what the Fly View shows
 void FlyViewGeoUITest::_testResizeKeepsSharedZoom()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
     QVERIFY2(viewport, "GeoMap 3D viewport not visible");
@@ -914,12 +1026,6 @@ void FlyViewGeoUITest::_testResizeKeepsSharedZoom()
 // again, and the PiP zoom is never shared
 void FlyViewGeoUITest::_testPipExitAppliesSharedZoom()
 {
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
     // A configured video stream is what makes the Fly View offer PiP
     Fact* const videoSource = SettingsManager::instance()->videoSettings()->videoSource();
     const QVariant savedVideoSource = videoSource->rawValue();
@@ -930,9 +1036,6 @@ void FlyViewGeoUITest::_testPipExitAppliesSharedZoom()
     startUI();
     if (QTest::currentTestFailed())
         return;
-
-    const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-    QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
     QQuickItem* const adapter =
         findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs);
@@ -980,17 +1083,11 @@ void FlyViewGeoUITest::_testZoomToMissionFromVehicle_data()
     QTest::addRow("pip") << true;
 }
 
-// A mission downloaded from the vehicle zooms the map to show it (FlyViewMap parity)
+// A mission downloaded from the vehicle zooms the map to show it
 void FlyViewGeoUITest::_testZoomToMissionFromVehicle()
 {
     QFETCH(bool, inPip);
 
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
     // A configured video stream is what makes the Fly View offer PiP
     Fact* const videoSource = SettingsManager::instance()->videoSettings()->videoSource();
     const QVariant savedVideoSource = videoSource->rawValue();
@@ -1003,9 +1100,6 @@ void FlyViewGeoUITest::_testZoomToMissionFromVehicle()
     runWithMockLink(
         [] { return MockLink::startPX4MockLinkWithMission(); },
         [this, inPip](QPointer<MockLink>, Vehicle* vehicle) {
-            const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-            QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
-
             QQuickItem* const adapter =
                 findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs);
             QVERIFY2(adapter, "GeoMap adapter not visible");
@@ -1034,30 +1128,70 @@ void FlyViewGeoUITest::_testZoomToMissionFromVehicle()
                 QTRY_VERIFY_WITH_TIMEOUT(adapter->property("pipMode").toBool(), kSettleTimeoutMs);
             }
 
+            // Widgets over the right half of the map: the mission is to be fit to the half they leave free. The PiP
+            // map is fit as it is, and shows the same region once it is the full view again.
+            const QRectF leftHalf(0, 0, cam->viewportSize().width() / 2, cam->viewportSize().height());
+            if (!inPip) {
+                QVERIFY(adapter->setProperty("viewportRect", leftHalf));
+            }
+
             QSignalSpy newItemsSpy(planController->missionController(), &MissionController::newItemsFromVehicle);
             vehicle->missionManager()->loadFromVehicle();
             QVERIFY(newItemsSpy.wait(kItemAppearTimeoutMs));
 
+            // Where the mission is drawn: the rectangle around its items, null if one of them is not on the map
+            QmlObjectListModel* const visualItems = planController->missionController()->visualItems();
+            int coordinateItems = 0;
+            const auto missionOnScreen = [&] {
+                QPolygonF points;
+                for (int i = 1; i < visualItems->count(); i++) {
+                    const auto* const item = visualItems->value<VisualMissionItem*>(i);
+                    if (!item->specifiesCoordinate() || item->isStandaloneCoordinate()) {
+                        continue;
+                    }
+                    const auto projected = cam->worldToScreen(TileMath::geoToWorld(item->coordinate()));
+                    if (!projected) {
+                        return QRectF();
+                    }
+                    points.append(*projected);
+                }
+                coordinateItems = points.count();
+                return points.boundingRect();
+            };
+            const auto describe = [](const QRectF& mission, const QRectF& area) {
+                return QStringLiteral("Mission at %1,%2 %3x%4, free area %5,%6 %7x%8")
+                    .arg(mission.x())
+                    .arg(mission.y())
+                    .arg(mission.width())
+                    .arg(mission.height())
+                    .arg(area.x())
+                    .arg(area.y())
+                    .arg(area.width())
+                    .arg(area.height());
+            };
+
             if (inPip) {
+                // The small map shows the mission in its middle: it is fit to the map it is, not to the full view's
+                // free area
+                QTRY_COMPARE_GT_WITH_TIMEOUT(cam->zoomLevelForDistance(cam->distance()), kFarZoom + 5.0,
+                                             kSettleTimeoutMs);
+                QVERIFY(QMetaObject::invokeMethod(geoMap, "completeCameraAnimations"));
+                const QRectF pipMap(QPointF(0, 0), cam->viewportSize());
+                const QRectF missionInPip = missionOnScreen();
+                QVERIFY2(pipMap.contains(missionInPip), qPrintable(describe(missionInPip, pipMap)));
+                QVERIFY2(QLineF(missionInPip.center(), pipMap.center()).length() < 3.0,
+                         qPrintable(describe(missionInPip, pipMap)));
+
                 QVERIFY(_clickItemAt(pipView, 0.5, 0.5, pipName));
                 QTRY_VERIFY_WITH_TIMEOUT(!adapter->property("pipMode").toBool(), kSettleTimeoutMs);
             }
 
-            // The mission fills the view: fitted well past the far zoom, every item on screen
+            // The mission fills the view: fitted well past the far zoom, every item in the part of the map that the
+            // Fly View widgets leave free
             QTRY_COMPARE_GT_WITH_TIMEOUT(cam->zoomLevelForDistance(cam->distance()), kFarZoom + 5.0, kSettleTimeoutMs);
-            const QRectF screen(QPointF(0, 0), cam->viewportSize());
-            QmlObjectListModel* const visualItems = planController->missionController()->visualItems();
-            int coordinateItems = 0;
-            for (int i = 1; i < visualItems->count(); i++) {
-                const auto* const item = visualItems->value<VisualMissionItem*>(i);
-                if (!item->specifiesCoordinate() || item->isStandaloneCoordinate()) {
-                    continue;
-                }
-                coordinateItems++;
-                const auto projected = cam->worldToScreen(TileMath::geoToWorld(item->coordinate()));
-                QVERIFY(projected.has_value());
-                QVERIFY2(screen.contains(*projected), qPrintable(QStringLiteral("Mission item %1 off screen").arg(i)));
-            }
+            const QRectF freeArea = inPip ? QRectF(QPointF(0, 0), cam->viewportSize()) : leftHalf;
+            const QRectF mission = missionOnScreen();
+            QVERIFY2(freeArea.adjusted(-2, -2, 2, 2).contains(mission), qPrintable(describe(mission, freeArea)));
             QCOMPARE_GT(coordinateItems, 1);
         });
 }
@@ -1070,25 +1204,15 @@ void FlyViewGeoUITest::_testOverlappingMarkersPicker_data()
     QTest::addRow("3D keeps every marker") << true;
 }
 
-// Waypoint markers drawn on top of each other open a picker listing them all
-// (MissionItemIndicatorGroup parity); only top-down 2D collapses them into one marker
+// Waypoint markers drawn on top of each other open a picker listing them all;
+// only top-down 2D collapses them into one marker
 void FlyViewGeoUITest::_testOverlappingMarkersPicker()
 {
     QFETCH(bool, mode3D);
 
-    Fact* const geoEngineFact = SettingsManager::instance()->flyViewSettings()->useGeoMapEngine();
-    const QVariant savedEnabled = geoEngineFact->rawValue();
-    const auto guard = qScopeGuard([geoEngineFact, savedEnabled] { geoEngineFact->setRawValue(savedEnabled); });
-    ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg,
-                     QRegularExpression(QStringLiteral("Restart application for changes to take effect")));
-    geoEngineFact->setRawValue(true);
-
     runWithMockLink(
         [] { return MockLink::startPX4MockLinkWithMission(); },
         [this, mode3D](QPointer<MockLink>, Vehicle* vehicle) {
-            const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-            QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
-
             QQuickItem* const adapter =
                 findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs);
             QVERIFY2(adapter, "GeoMap adapter not visible");
@@ -1206,5 +1330,152 @@ void FlyViewGeoUITest::_testOverlappingMarkersPicker()
                                      kSettleTimeoutMs);
             QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("guidedActionConfirmButton"), kSettleTimeoutMs),
                      "Set waypoint confirmation not shown");
+        });
+}
+
+// A loiter item of the vehicle's mission shows its circle and direction, which only Plan View edits
+void FlyViewGeoUITest::_testMissionLoiterCircleIsNotEditable()
+{
+    if (!apmFirmwareSupported()) {
+        QSKIP("ArduPilot support not registered in this build");
+    }
+
+    // Only a vehicle that flies forward circles a loiter point
+    runWithMockLink(
+        [] { return MockLink::startAPMArduPlaneMockLink(MockConfiguration::OptionPreloadMission); },
+        [this](QPointer<MockLink>, Vehicle* vehicle) {
+            QVERIFY(vehicle->fixedWing());
+            QQuickItem* const adapter =
+                findVisibleItem(_rootItem, QStringLiteral("flyViewGeoMapAdapter"), kItemAppearTimeoutMs);
+            QVERIFY2(adapter, "GeoMap adapter not visible");
+            auto* const planController = adapter->property("planMasterController").value<PlanMasterController*>();
+            QVERIFY2(planController, "Fly View PlanMasterController not found");
+            QQuickItem* const viewport =
+                findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"), kItemAppearTimeoutMs);
+            QVERIFY2(viewport, "GeoMap 3D viewport not visible");
+            QQuickItem* const geoMap = viewport->parentItem();
+            auto* const cam = geoMap->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+            QVERIFY2(cam, "GeoMapCamera not found");
+            auto* const positionTracker = geoMap->findChild<MapPositionTracker*>();
+            QVERIFY2(positionTracker, "MapPositionTracker not found");
+            QTRY_VERIFY_WITH_TIMEOUT(positionTracker->firstVehiclePositionReceived(), kItemAppearTimeoutMs);
+
+            // Completing the initial plan download refits the view, which would undo the camera pose below
+            QTRY_VERIFY_WITH_TIMEOUT(vehicle->initialPlanRequestComplete(), kItemAppearTimeoutMs);
+            QSignalSpy newItemsSpy(planController->missionController(), &MissionController::newItemsFromVehicle);
+            vehicle->missionManager()->loadFromVehicle();
+            QVERIFY(newItemsSpy.wait(kItemAppearTimeoutMs));
+
+            QmlObjectListModel* const visualItems = planController->missionController()->visualItems();
+            SimpleMissionItem* loiter = nullptr;
+            for (int i = visualItems->count() - 1; (i > 0) && !loiter; i--) {
+                auto* const item = visualItems->value<SimpleMissionItem*>(i);
+                if (item && item->specifiesCoordinate() && !item->isTakeoffItem()) {
+                    loiter = item;
+                }
+            }
+            QVERIFY2(loiter, "The vehicle's mission has no waypoint to loiter at");
+            constexpr double radius = 80.0;
+            loiter->setCommand(MAV_CMD_NAV_LOITER_UNLIM);
+            loiter->setRadius(radius);
+            QVERIFY(loiter->showLoiterRadius());
+            cam->lookAt(loiter->coordinate(), 0, 0, 1500);
+
+            const QString arrowName = QStringLiteral("geoMapCircleRotationIndicator");
+            QQuickItem* const arrow = findVisibleItem(geoMap, arrowName, kItemAppearTimeoutMs);
+            QVERIFY2(arrow, "The loiter circle is not shown");
+            QVERIFY2(!findVisibleItem(geoMap, QStringLiteral("geoMapCircleRadiusHandle"), 0),
+                     "The loiter radius can be dragged in Fly View");
+            QVERIFY(_clickItemAt(arrow, 0.5, 0.5, arrowName));
+            QCOMPARE(loiter->loiterRadius(), radius);
+        });
+}
+
+// The vehicle marker draws an arrow at each gimbal's azimuth, turned with the map, while the setting is on
+void FlyViewGeoUITest::_testVehicleMarkerGimbalAzimuth()
+{
+    Fact* const showAzimuth = SettingsManager::instance()->gimbalControllerSettings()->showAzimuthIndicatorOnMap();
+    const QVariant savedShowAzimuth = showAzimuth->rawValue();
+    const auto showAzimuthGuard =
+        qScopeGuard([showAzimuth, savedShowAzimuth] { showAzimuth->setRawValue(savedShowAzimuth); });
+    showAzimuth->setRawValue(true);
+
+    runWithMockLink(
+        [] { return MockLink::startPX4MockLink(MockConfiguration::OptionEnableGimbal); },
+        [this, showAzimuth](QPointer<MockLink>, Vehicle* vehicle) {
+            const QString arrowName = QStringLiteral("geoMapVehicleGimbalAzimuth");
+            QQuickItem* const arrow = findVisibleItem(_rootItem, arrowName, kItemAppearTimeoutMs);
+            QVERIFY2(arrow, "Gimbal azimuth arrow not visible");
+
+            QQuickItem* const viewport = findVisibleItem(_rootItem, QStringLiteral("geoMapViewport"));
+            QVERIFY2(viewport, "GeoMap 3D viewport not visible");
+            auto* const cam = viewport->parentItem()->findChild<GeoMapCamera*>(QStringLiteral("geoMapCamera"));
+            QVERIFY2(cam, "GeoMapCamera not found");
+            Gimbal* const gimbal = vehicle->gimbalController()->activeGimbal();
+            QVERIFY2(gimbal, "No active gimbal");
+
+            constexpr double kCameraHeading = 90.0;
+            cam->setHeading(kCameraHeading);
+            QTRY_COMPARE_WITH_TIMEOUT(arrow->rotation(),
+                                      gimbal->absoluteYaw()->rawValue().toDouble() + kCameraHeading + 180.0,
+                                      kSettleTimeoutMs);
+
+            showAzimuth->setRawValue(false);
+            QVERIFY2(!findVisibleItem(_rootItem, arrowName, 0), "Gimbal azimuth arrow visible with the setting off");
+        });
+}
+
+// Vehicle markers are labeled with the vehicle id once more than one vehicle is connected
+void FlyViewGeoUITest::_testVehicleMarkerLabelsWithSeveralVehicles()
+{
+    runWithMockLink(
+        [] { return MockLink::startPX4MockLink(); },
+        [this](QPointer<MockLink>, Vehicle* vehicle) {
+            const QString labelName = QStringLiteral("geoMapVehicleLabel");
+            QTRY_VERIFY_WITH_TIMEOUT(vehicle->coordinate().isValid(), TestTimeout::mediumMs());
+            QVERIFY2(!findVisibleItem(_rootItem, labelName, 0), "Vehicle label visible with a single vehicle");
+
+            MultiVehicleManager* const vehicleManager = MultiVehicleManager::instance();
+            expectAppMessage(QRegularExpression(QStringLiteral("Connected to Vehicle [0-9]+")));
+            const QPointer<MockLink> secondLink = MockLink::startPX4MockLink();
+            QVERIFY(secondLink);
+            // runWithMockLink only waits for its own vehicle to go
+            const auto secondLinkGuard = qScopeGuard([secondLink, vehicleManager] {
+                if (secondLink) {
+                    secondLink->disconnect();
+                }
+                (void) QTest::qWaitFor([vehicleManager] { return vehicleManager->vehicles()->count() <= 1; },
+                                       TestTimeout::mediumMs());
+            });
+            QTRY_COMPARE_WITH_TIMEOUT(vehicleManager->vehicles()->count(), 2, TestTimeout::longMs());
+            verifyExpectedLogMessage();
+
+            QStringList expectedLabels;
+            for (int i = 0; i < vehicleManager->vehicles()->count(); i++) {
+                expectedLabels.append(
+                    QStringLiteral("Vehicle %1").arg(vehicleManager->vehicles()->value<Vehicle*>(i)->id()));
+            }
+            expectedLabels.sort();
+            // Walks the visual tree: Repeater delegates are not QObject children of the window content
+            const std::function<void(const QQuickItem*, QStringList&)> collectLabels =
+                [&collectLabels, &labelName](const QQuickItem* item, QStringList& labels) {
+                    if (!item->isVisible()) {
+                        return;
+                    }
+                    if (item->objectName() == labelName) {
+                        labels.append(item->property("text").toString());
+                    }
+                    const auto children = item->childItems();
+                    for (const QQuickItem* const child : children) {
+                        collectLabels(child, labels);
+                    }
+                };
+            const auto visibleLabels = [this, &collectLabels] {
+                QStringList labels;
+                collectLabels(_rootItem, labels);
+                labels.sort();
+                return labels;
+            };
+            QTRY_COMPARE_WITH_TIMEOUT(visibleLabels(), expectedLabels, kSettleTimeoutMs);
         });
 }

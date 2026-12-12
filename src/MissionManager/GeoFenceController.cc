@@ -1,18 +1,21 @@
 #include "GeoFenceController.h"
-#include "Vehicle.h"
-#include "ParameterManager.h"
-#include "GeoJsonHelper.h"
-#include "JsonParsing.h"
-#include "PlanMasterController.h"
-#include "SettingsManager.h"
-#include "AppSettings.h"
-#include "GeoFenceManager.h"
-#include "QGCFenceCircle.h"
-#include "QGCFencePolygon.h"
-#include "QGCLoggingCategory.h"
 
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QSignalBlocker>
+
+#include "AppSettings.h"
+#include "FirmwarePlugin.h"
+#include "GeoFenceManager.h"
+#include "JsonParsing.h"
+#include "MissionController.h"
+#include "ParameterManager.h"
+#include "PlanMasterController.h"
+#include "QGCFenceCircle.h"
+#include "QGCFencePolygon.h"
+#include "QGCLoggingCategory.h"
+#include "SettingsManager.h"
+#include "Vehicle.h"
 
 QGC_LOGGING_CATEGORY(GeoFenceControllerLog, "PlanManager.GeoFenceController")
 
@@ -34,6 +37,7 @@ GeoFenceController::GeoFenceController(PlanMasterController* masterController, Q
 
     connect(&_polygons, &QmlObjectListModel::countChanged, this, &GeoFenceController::containsItemsChanged);
     connect(&_circles,  &QmlObjectListModel::countChanged, this, &GeoFenceController::containsItemsChanged);
+    connect(&_circles, &QmlObjectListModel::countChanged, this, &GeoFenceController::hasHomeCircleChanged);
 
     connect(this,                       &GeoFenceController::breachReturnPointChanged,  this, &GeoFenceController::_setDirty);
     connect(&_breachReturnAltitudeFact, &Fact::rawValueChanged,                         this, &GeoFenceController::_setDirty);
@@ -52,6 +56,8 @@ void GeoFenceController::start(bool flyView)
 
     _managerVehicleChanged(_masterController->managerVehicle());
     connect(_masterController, &PlanMasterController::managerVehicleChanged, this, &GeoFenceController::_managerVehicleChanged);
+    connect(_masterController->missionController(), &MissionController::plannedHomePositionChanged, this,
+            &GeoFenceController::_updateHomeCircleCenters);
 
     PlanElementController::start(flyView);
     _init();
@@ -97,11 +103,19 @@ void GeoFenceController::_managerVehicleChanged(Vehicle* managerVehicle)
         Q_UNUSED(capabilityBits);
         emit supportedChanged(supported());
     });
+    (void) connect(_managerVehicle, &Vehicle::firmwareVersionChanged, this,
+                   &GeoFenceController::homeCircleSupportedChanged);
+    (void) connect(_managerVehicle, &Vehicle::firmwareTypeChanged, this,
+                   &GeoFenceController::breachReturnSupportedChanged);
+    (void) connect(_managerVehicle, &Vehicle::vehicleTypeChanged, this,
+                   &GeoFenceController::breachReturnSupportedChanged);
 
     connect(_managerVehicle->parameterManager(), &ParameterManager::parametersReadyChanged, this, &GeoFenceController::_parametersReady);
     _parametersReady();
 
     emit supportedChanged(supported());
+    emit homeCircleSupportedChanged();
+    emit breachReturnSupportedChanged();
 }
 
 bool GeoFenceController::load(const QJsonObject& json, QString& errorString)
@@ -116,12 +130,14 @@ bool GeoFenceController::load(const QJsonObject& json, QString& errorString)
         return true;
     }
 
+    // clang-format off
     QList<JsonParsing::KeyValidateInfo> keyInfoList = {
-        { JsonParsing::jsonVersionKey,   QJsonValue::Double, true },
+        { JsonParsing::jsonVersionKey,  QJsonValue::Double, true },
         { _jsonCirclesKey,              QJsonValue::Array,  true },
         { _jsonPolygonsKey,             QJsonValue::Array,  true },
         { _jsonBreachReturnKey,         QJsonValue::Array,  false },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(json, keyInfoList, errorString)) {
         return false;
     }
@@ -156,11 +172,13 @@ bool GeoFenceController::load(const QJsonObject& json, QString& errorString)
         if (!fenceCircle->loadFromJson(jsonCircleValue.toObject(), errorString)) {
             return false;
         }
-        _circles.append(fenceCircle);
+        _appendCircle(fenceCircle);
     }
+    _updateHomeCircleCenters();
 
     if (json.contains(_jsonBreachReturnKey)) {
-        if (!GeoJsonHelper::loadGeoCoordinate(json[_jsonBreachReturnKey], true /* altitudeRequred */, _breachReturnPoint, errorString)) {
+        if (!JsonParsing::loadGeoCoordinate(json[_jsonBreachReturnKey], true /* altitudeRequired */, _breachReturnPoint,
+                                            errorString)) {
             return false;
         }
         _breachReturnAltitudeFact.setRawValue(_breachReturnPoint.altitude());
@@ -201,7 +219,7 @@ void GeoFenceController::save(QJsonObject& json)
         QJsonValue jsonCoordinate;
 
         _breachReturnPoint.setAltitude(_breachReturnAltitudeFact.rawValue().toDouble());
-        GeoJsonHelper::saveGeoCoordinate(_breachReturnPoint, true /* writeAltitude */, jsonCoordinate);
+        JsonParsing::saveGeoCoordinate(_breachReturnPoint, true /* writeAltitude */, jsonCoordinate);
         json[_jsonBreachReturnKey] = jsonCoordinate;
     }
 }
@@ -244,7 +262,9 @@ void GeoFenceController::sendToVehicle(void)
         qCCritical(GeoFenceControllerLog) << "GeoFenceController::sendToVehicle called while syncInProgress";
     } else {
         qCDebug(GeoFenceControllerLog) << "GeoFenceController::sendToVehicle";
-        _geoFenceManager->sendToVehicle(_breachReturnPoint, _polygons, _circles);
+        // A point from a plan made for another vehicle stays in the plan but is not sent to one that has no use for it
+        _geoFenceManager->sendToVehicle(breachReturnSupported() ? _breachReturnPoint : QGeoCoordinate(), _polygons,
+                                        _circles);
         setDirty(false);
     }
 }
@@ -296,8 +316,9 @@ void GeoFenceController::_setFenceFromManager(const QList<QGCFencePolygon>& poly
     }
 
     for (int i=0; i<circles.count(); i++) {
-        _circles.append(new QGCFenceCircle(circles[i], this));
+        _appendCircle(new QGCFenceCircle(circles[i], this));
     }
+    _updateHomeCircleCenters();
 
     setDirty(false);
 }
@@ -377,31 +398,17 @@ bool GeoFenceController::showPlanFromManagerVehicle(void)
 
 void GeoFenceController::addInclusionPolygon(QGeoCoordinate topLeft, QGeoCoordinate bottomRight)
 {
-    QGeoCoordinate topRight(topLeft.latitude(), bottomRight.longitude());
-    QGeoCoordinate bottomLeft(bottomRight.latitude(), topLeft.longitude());
-
-    double halfWidthMeters = topLeft.distanceTo(topRight) / 2.0;
-    double halfHeightMeters = topLeft.distanceTo(bottomLeft) / 2.0;
-
-    QGeoCoordinate centerLeftEdge = topLeft.atDistanceAndAzimuth(halfHeightMeters, 180);
-    QGeoCoordinate centerTopEdge = topLeft.atDistanceAndAzimuth(halfWidthMeters, 90);
-    QGeoCoordinate center(centerLeftEdge.latitude(), centerTopEdge.longitude());
-
-    // Initial polygon is inset to take 3/4s of viewport with max width/height of 3000 meters
-    halfWidthMeters =   qMin(halfWidthMeters * 0.75, 1500.0);
-    halfHeightMeters =  qMin(halfHeightMeters * 0.75, 1500.0);
-
-    // Initial polygon has max width and height of 3000 meters
-    topLeft =           center.atDistanceAndAzimuth(halfWidthMeters, -90).atDistanceAndAzimuth(halfHeightMeters, 0);
-    topRight =          center.atDistanceAndAzimuth(halfWidthMeters, 90).atDistanceAndAzimuth(halfHeightMeters, 0);
-    bottomLeft =        center.atDistanceAndAzimuth(halfWidthMeters, -90).atDistanceAndAzimuth(halfHeightMeters, 180);
-    bottomRight =       center.atDistanceAndAzimuth(halfWidthMeters, 90).atDistanceAndAzimuth(halfHeightMeters, 180);
+    const QGCMapPolygon::DefaultShape shape = QGCMapPolygon::defaultShape(topLeft, bottomRight);
+    const auto corner = [&shape](double eastWest, double northSouth) {
+        return shape.center.atDistanceAndAzimuth(shape.halfWidthMeters, eastWest)
+            .atDistanceAndAzimuth(shape.halfHeightMeters, northSouth);
+    };
 
     QGCFencePolygon* polygon = new QGCFencePolygon(true /* inclusion */, this);
-    polygon->appendVertex(topLeft);
-    polygon->appendVertex(topRight);
-    polygon->appendVertex(bottomRight);
-    polygon->appendVertex(bottomLeft);
+    polygon->appendVertex(corner(-90, 0));
+    polygon->appendVertex(corner(90, 0));
+    polygon->appendVertex(corner(90, 180));
+    polygon->appendVertex(corner(-90, 180));
     _polygons.append(polygon);
 
     clearAllInteractive();
@@ -410,20 +417,11 @@ void GeoFenceController::addInclusionPolygon(QGeoCoordinate topLeft, QGeoCoordin
 
 void GeoFenceController::addInclusionCircle(QGeoCoordinate topLeft, QGeoCoordinate bottomRight)
 {
-    QGeoCoordinate topRight(topLeft.latitude(), bottomRight.longitude());
-    QGeoCoordinate bottomLeft(bottomRight.latitude(), topLeft.longitude());
+    const QGCMapPolygon::DefaultShape shape = QGCMapPolygon::defaultShape(topLeft, bottomRight);
+    const double radius = qMin(shape.halfWidthMeters, shape.halfHeightMeters);
 
-    // Initial radius is inset to take 3/4s of viewport and max of 1500 meters
-    double halfWidthMeters = topLeft.distanceTo(topRight) / 2.0;
-    double halfHeightMeters = topLeft.distanceTo(bottomLeft) / 2.0;
-    double radius = qMin(qMin(halfWidthMeters, halfHeightMeters) * 0.75, 1500.0);
-
-    QGeoCoordinate centerLeftEdge = topLeft.atDistanceAndAzimuth(halfHeightMeters, 180);
-    QGeoCoordinate centerTopEdge = topLeft.atDistanceAndAzimuth(halfWidthMeters, 90);
-    QGeoCoordinate center(centerLeftEdge.latitude(), centerTopEdge.longitude());
-
-    QGCFenceCircle* circle = new QGCFenceCircle(center, radius, true /* inclusion */, this);
-    _circles.append(circle);
+    QGCFenceCircle* circle = new QGCFenceCircle(shape.center, radius, true /* inclusion */, this);
+    _appendCircle(circle);
 
     clearAllInteractive();
     circle->setInteractive(true);
@@ -464,6 +462,67 @@ bool GeoFenceController::supported(void) const
     return _managerVehicle->capabilityBits() & MAV_PROTOCOL_CAPABILITY_MISSION_FENCE;
 }
 
+bool GeoFenceController::homeCircleSupported(void) const
+{
+    return _managerVehicle && _managerVehicle->firmwarePlugin()->supportsFenceHomeCircle(_managerVehicle);
+}
+
+bool GeoFenceController::hasHomeCircle(void) const
+{
+    for (int i = 0; i < _circles.count(); i++) {
+        if (_circles.value<QGCFenceCircle*>(i)->homeCentered()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool GeoFenceController::polygonTraceInProgress(void) const
+{
+    for (int i = 0; i < _polygons.count(); i++) {
+        if (_polygons.value<QGCFencePolygon*>(i)->traceMode()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void GeoFenceController::_appendCircle(QGCFenceCircle* circle)
+{
+    connect(circle, &QGCFenceCircle::homeCenteredChanged, this, &GeoFenceController::_updateHomeCircleCenters);
+    connect(circle, &QGCFenceCircle::homeCenteredChanged, this, &GeoFenceController::hasHomeCircleChanged);
+    _circles.append(circle);
+}
+
+void GeoFenceController::_updateHomeCircleCenters(void)
+{
+    const QGeoCoordinate home = _masterController->missionController()->plannedHomePosition();
+    if (!home.isValid()) {
+        return;
+    }
+
+    const QGeoCoordinate center(home.latitude(), home.longitude());
+
+    // Following home changes nothing sent to the vehicle, so the moves must not reach the plan's
+    // dirty state; PlanMasterController latches any dirty notification it receives.
+    const QSignalBlocker blocker(&_circles);
+    const bool listWasDirty = _circles.dirty();
+    for (int i = 0; i < _circles.count(); i++) {
+        QGCFenceCircle* circle = _circles.value<QGCFenceCircle*>(i);
+        if (circle->homeCentered()) {
+            const bool circleWasDirty = circle->dirty();
+            circle->setCenter(center);
+            circle->setDirty(circleWasDirty);
+        }
+    }
+    _circles.setDirty(listWasDirty);
+}
+
+bool GeoFenceController::breachReturnSupported(void) const
+{
+    return _managerVehicle && _managerVehicle->firmwarePlugin()->supportsFenceBreachReturnPoint(_managerVehicle);
+}
+
 /* Returns the radius of the "paramCircularFence"
  * which is called the "Geofence Failsafe" in PX4 and the "Circular Geofence" on Ardupilot
  * this code should ideally live in the firmware plugin since it is specific to apm and px4 firmwares */
@@ -478,7 +537,9 @@ double GeoFenceController::paramCircularFence(void)
             return 0;
         }
 
-        return _managerVehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, _px4ParamCircularFence)->rawValue().toDouble();
+        const Fact* const radiusFact = _managerVehicle->parameterManager()->getParameter(
+            ParameterManager::defaultComponentId, _px4ParamCircularFence);
+        return radiusFact->rawValue().toDouble();
     }
 
     if(_managerVehicle->apmFirmware())
@@ -489,13 +550,20 @@ double GeoFenceController::paramCircularFence(void)
             return 0;
         }
 
-        bool apm_fence_enabled = _managerVehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, _apmParamCircularFenceEnabled)->rawValue().toBool();
-        bool apm_fence_type_circle = (1 << 1) & _managerVehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, _apmParamCircularFenceType)->rawValue().toUInt();
+        const Fact* const enabledFact = _managerVehicle->parameterManager()->getParameter(
+            ParameterManager::defaultComponentId, _apmParamCircularFenceEnabled);
+        const Fact* const typeFact = _managerVehicle->parameterManager()->getParameter(
+            ParameterManager::defaultComponentId, _apmParamCircularFenceType);
+        const Fact* const radiusFact = _managerVehicle->parameterManager()->getParameter(
+            ParameterManager::defaultComponentId, _apmParamCircularFenceRadius);
+
+        bool apm_fence_enabled = enabledFact->rawValue().toBool();
+        bool apm_fence_type_circle = (1 << 1) & typeFact->rawValue().toUInt();
 
         if(!apm_fence_enabled || !apm_fence_type_circle)
             return 0;
 
-        return _managerVehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, _apmParamCircularFenceRadius)->rawValue().toDouble();
+        return radiusFact->rawValue().toDouble();
     }
 
     return 0;

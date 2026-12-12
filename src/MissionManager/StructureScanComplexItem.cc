@@ -245,8 +245,9 @@ void StructureScanComplexItem::setSequenceNumber(int sequenceNumber)
 
 bool StructureScanComplexItem::load(const QJsonObject& complexObject, int sequenceNumber, QString& errorString)
 {
+    // clang-format off
     QList<JsonParsing::KeyValidateInfo> keyInfoList = {
-        { JsonParsing::jsonVersionKey,                   QJsonValue::Double, true },
+        { JsonParsing::jsonVersionKey,                  QJsonValue::Double, true },
         { VisualMissionItem::jsonTypeKey,               QJsonValue::String, true },
         { ComplexMissionItem::jsonComplexItemTypeKey,   QJsonValue::String, true },
         { QGCMapPolygon::jsonPolygonKey,                QJsonValue::Array,  true },
@@ -258,6 +259,7 @@ bool StructureScanComplexItem::load(const QJsonObject& complexObject, int sequen
         { gimbalPitchName,                              QJsonValue::Double, true },
         { startFromTopName,                             QJsonValue::Bool,   true },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(complexObject, keyInfoList, errorString)) {
         return false;
     }
@@ -301,29 +303,8 @@ bool StructureScanComplexItem::load(const QJsonObject& complexObject, int sequen
 
 void StructureScanComplexItem::_flightPathChanged(void)
 {
-    // Calc bounding cubetopFlightAlt
-    double north = 0.0;
-    double south = 180.0;
-    double east  = 0.0;
-    double west  = 360.0;
-    double bottom = 100000.;
-    double top = 0.;
-    QList<QGeoCoordinate> vertices = _flightPolygon.coordinateList();
-    for (int i = 0; i < vertices.count(); i++) {
-        QGeoCoordinate vertex = vertices[i];
-        double lat = vertex.latitude()  + 90.0;
-        double lon = vertex.longitude() + 180.0;
-        north   = fmax(north, lat);
-        south   = fmin(south, lat);
-        east    = fmax(east,  lon);
-        west    = fmin(west,  lon);
-        bottom  = fmin(bottom, vertex.altitude());
-        top     = fmax(top, vertex.altitude());
-    }
     //-- Update bounding cube for airspace management control
-    _setBoundingCube(QGCGeoBoundingCube(
-                         QGeoCoordinate(north - 90.0, west - 180.0, bottom),
-                         QGeoCoordinate(south - 90.0, east - 180.0, top)));
+    _setBoundingCube(QGCGeoBoundingCube::around(_flightPolygon.coordinateList()));
 
     emit coordinateChanged(coordinate());
     emit greatestDistanceToChanged();

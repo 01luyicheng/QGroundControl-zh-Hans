@@ -42,15 +42,17 @@ public:
     };
     Q_ENUM(FontSize)
 
-    Q_PROPERTY(QmlObjectListModel*  columns         MEMBER _columns                                     NOTIFY columnsChanged)
-    Q_PROPERTY(int                  rowCount        MEMBER _rowCount                                    NOTIFY rowCountChanged)
-    Q_PROPERTY(QStringList          iconNames       READ iconNames                                      CONSTANT)
-    Q_PROPERTY(FontSize             fontSize        READ fontSize           WRITE setFontSize           NOTIFY fontSizeChanged)
-    Q_PROPERTY(QStringList          fontSizeNames   MEMBER _fontSizeNames                               CONSTANT)
+    // clang-format off
+    Q_PROPERTY(QStringList iconNames     READ   iconNames      CONSTANT)
+    Q_PROPERTY(QStringList fontSizeNames MEMBER _fontSizeNames CONSTANT)
 
+    Q_PROPERTY(QmlObjectListModel* columns                MEMBER _columns                                  NOTIFY columnsChanged)
+    Q_PROPERTY(int                 rowCount               MEMBER _rowCount                                 NOTIFY rowCountChanged)
+    Q_PROPERTY(FontSize            fontSize               READ   fontSize                WRITE setFontSize NOTIFY fontSizeChanged)
     // The following properties should only be set at initial object creation time
-    Q_PROPERTY(QString              settingsGroup           MEMBER _settingsGroup           NOTIFY settingsGroupChanged             REQUIRED)
-    Q_PROPERTY(Vehicle *            specificVehicleForCard  MEMBER _specificVehicleForCard  NOTIFY specificVehicleForCardChanged    REQUIRED)   ///< null means track active vehicle, set to specific vehicle to track a single vehicle and share settings with other cards
+    Q_PROPERTY(QString             settingsGroup          MEMBER _settingsGroup                            NOTIFY settingsGroupChanged          REQUIRED)
+    Q_PROPERTY(Vehicle*            specificVehicleForCard MEMBER _specificVehicleForCard                   NOTIFY specificVehicleForCardChanged REQUIRED)  ///< null means track active vehicle, set to specific vehicle to track a single vehicle and share settings with other cards
+    // clang-format on
 
     Q_INVOKABLE void                resetToDefaults (void);
     Q_INVOKABLE QmlObjectListModel* appendColumn    (void);
@@ -67,6 +69,18 @@ public:
     Vehicle*                    specificVehicleForCard  (void) const { return _specificVehicleForCard; }
 
     void setFontSize(FontSize fontSize);
+
+    /// A Fact a layout shows, named as InstrumentValueData names it.
+    struct LayoutFact
+    {
+        QString factGroupName;
+        QString factName;
+    };
+
+    /// The Facts of the layout that grids of settings group @p settingsGroup show, saved or default, column by column,
+    /// for the active vehicle (the offline editing vehicle without one): for code that reads a layout without showing
+    /// a grid. Empty without a vehicle.
+    static QList<LayoutFact> layoutFacts(const QString& settingsGroup);
 
     // Override from QQmlParserStatus
     void componentComplete(void) final;

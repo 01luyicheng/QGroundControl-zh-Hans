@@ -41,7 +41,7 @@ static QDebug operator<<(QDebug debug, Joystick::ButtonEvent_t event)
 
 namespace
 {
-static constexpr const char* kButtonActionArrayGroup = "JoystickButtonActionSettingsArray";
+static constexpr const char* kButtonActionArrayGroup = JoystickSettings::buttonActionArrayGroup;
 static constexpr const char* kButtonActionNameKey = "actionName";
 static constexpr const char* kButtonRepeatKey = "repeat";
 static constexpr const char* kAxisSettingsArrayGroup = "JoystickAxisSettingsArray";
@@ -637,12 +637,14 @@ void Joystick::_remapFunctionsInFunctionMapToNewTransmittedMode(int fromMode, in
 {
     static constexpr const int modeCount = 4;
     static constexpr const int attitudeControlCount = 4;
+    // clang-format off
     static constexpr const AxisFunction_t mapping[modeCount][attitudeControlCount] = {
         { yawFunction,  pitchFunction,      rollFunction,   throttleFunction },
         { yawFunction,  throttleFunction,   rollFunction,   pitchFunction },
         { rollFunction, pitchFunction,      yawFunction,    throttleFunction },
         { rollFunction, throttleFunction,   yawFunction,    pitchFunction }
     };
+    // clang-format on
 
     // First make a direct copy so the extension stick function are set correctly
     AxisFunctionMap_t tempMap = _axisFunctionToJoystickAxisMap;
@@ -1887,6 +1889,17 @@ QString Joystick::axisFunctionToString(AxisFunction_t function)
         return QStringLiteral("Unassigned");
     }
     Q_UNREACHABLE();
+}
+
+void Joystick::setRawJoystickMode(bool rawJoystickMode)
+{
+    _joystickSettings.rawJoystick()->forceSetRawValue(rawJoystickMode);
+}
+
+void Joystick::_invalidateModeDependentSettings()
+{
+    _joystickSettings.calibrated()->setRawValue(false);
+    _clearButtonSettings();
 }
 
 void Joystick::startConfiguration()

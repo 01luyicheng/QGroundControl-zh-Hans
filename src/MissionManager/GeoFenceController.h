@@ -24,13 +24,19 @@ public:
     GeoFenceController(PlanMasterController* masterController, QObject* parent = nullptr);
     ~GeoFenceController();
 
-    Q_PROPERTY(QmlObjectListModel*  polygons                READ polygons                                           CONSTANT)
-    Q_PROPERTY(QmlObjectListModel*  circles                 READ circles                                            CONSTANT)
-    Q_PROPERTY(QGeoCoordinate       breachReturnPoint       READ breachReturnPoint      WRITE setBreachReturnPoint  NOTIFY breachReturnPointChanged)
-    Q_PROPERTY(Fact*                breachReturnAltitude    READ breachReturnAltitude                               CONSTANT)
+    // clang-format off
+    Q_PROPERTY(QmlObjectListModel* polygons READ polygons CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* circles  READ circles  CONSTANT)
 
+    Q_PROPERTY(QGeoCoordinate breachReturnPoint     READ breachReturnPoint     WRITE setBreachReturnPoint NOTIFY breachReturnPointChanged)
+    Q_PROPERTY(bool           breachReturnSupported READ breachReturnSupported                            NOTIFY breachReturnSupportedChanged)
     // Radius of the "paramCircularFence" which is called the "Geofence Failsafe" in PX4 and the "Circular Geofence" on ArduPilot
-    Q_PROPERTY(double               paramCircularFence      READ paramCircularFence                                 NOTIFY paramCircularFenceChanged)
+    Q_PROPERTY(double         paramCircularFence    READ paramCircularFence                               NOTIFY paramCircularFenceChanged)
+    /// true: firmware supports circles centered on the vehicle home position
+    Q_PROPERTY(bool           homeCircleSupported   READ homeCircleSupported                              NOTIFY homeCircleSupportedChanged)
+    /// true: at least one circle is centered on the vehicle home position
+    Q_PROPERTY(bool           hasHomeCircle         READ hasHomeCircle                                    NOTIFY hasHomeCircleChanged)
+    // clang-format on
 
     /// Add a new inclusion polygon to the fence
     ///     @param topLeft: Top left coordinate or map viewport
@@ -54,7 +60,14 @@ public:
     Q_INVOKABLE void clearAllInteractive(void);
 
     double  paramCircularFence  (void);
-    Fact*   breachReturnAltitude(void) { return &_breachReturnAltitudeFact; }
+    bool homeCircleSupported(void) const;
+    bool hasHomeCircle(void) const;
+
+    /// A polygon is being traced on the map: tracing starts by clearing it, so the fence is incomplete until it ends
+    bool polygonTraceInProgress(void) const;
+
+    /// The vehicle flies to the breach return point, see FirmwarePlugin::supportsFenceBreachReturnPoint
+    bool breachReturnSupported(void) const;
 
     // Overrides from PlanElementController
     bool supported                  (void) const final;
@@ -83,6 +96,9 @@ signals:
     void editorQmlChanged               (QString editorQml);
     void loadComplete                   (void);
     void paramCircularFenceChanged      (void);
+    void homeCircleSupportedChanged(void);
+    void hasHomeCircleChanged(void);
+    void breachReturnSupportedChanged(void);
 
 private slots:
     void _fenceListDirtyChanged     (bool dirty);
@@ -94,9 +110,11 @@ private slots:
     void _managerRemoveAllComplete  (bool error);
     void _parametersReady           (void);
     void _managerVehicleChanged      (Vehicle* managerVehicle);
+    void _updateHomeCircleCenters(void);
 
 private:
     void _init(void);
+    void _appendCircle(QGCFenceCircle* circle);
 
     Vehicle*            _managerVehicle =               nullptr;
     GeoFenceManager*    _geoFenceManager =              nullptr;

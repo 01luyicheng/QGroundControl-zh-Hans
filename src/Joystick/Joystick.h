@@ -33,8 +33,11 @@ public:
 class AvailableButtonAction : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QString  action      READ action     CONSTANT)
-    Q_PROPERTY(bool     canRepeat   READ canRepeat  CONSTANT)
+
+    // clang-format off
+    Q_PROPERTY(QString action    READ action    CONSTANT)
+    Q_PROPERTY(bool    canRepeat READ canRepeat CONSTANT)
+    // clang-format on
 
 public:
     AvailableButtonAction(const QString &actionName,
@@ -75,36 +78,42 @@ class Joystick : public QThread
 #endif
 
 public:
-    Q_PROPERTY(QString                  name                    READ    name                                                CONSTANT)
-    Q_PROPERTY(JoystickSettings*        settings                READ    settings                                            CONSTANT)
-    Q_PROPERTY(int                      axisCount               READ    axisCount                                           CONSTANT)
-    Q_PROPERTY(int                      buttonCount             READ    buttonCount                                         CONSTANT)
-    Q_PROPERTY(bool                     requiresCalibration     READ    requiresCalibration                                 CONSTANT)
-    Q_PROPERTY(bool                     hasRumble               READ    hasRumble                                           CONSTANT)
-    Q_PROPERTY(bool                     hasRumbleTriggers       READ    hasRumbleTriggers                                   CONSTANT)
-    Q_PROPERTY(bool                     hasLED                  READ    hasLED                                              CONSTANT)
-    Q_PROPERTY(QString                  guid                    READ    guid                                                CONSTANT)
-    Q_PROPERTY(quint16                  vendorId                READ    vendorId                                            CONSTANT)
-    Q_PROPERTY(quint16                  productId               READ    productId                                           CONSTANT)
-    Q_PROPERTY(QString                  serial                  READ    serial                                              CONSTANT)
-    Q_PROPERTY(QString                  deviceType              READ    deviceType                                          CONSTANT)
-    Q_PROPERTY(int                      playerIndex             READ    playerIndex         WRITE setPlayerIndex            NOTIFY playerIndexChanged)
-    Q_PROPERTY(int                      batteryPercent          READ    batteryPercent                                      NOTIFY batteryStateChanged)
-    Q_PROPERTY(QString                  powerState              READ    powerState                                          NOTIFY batteryStateChanged)
-    Q_PROPERTY(bool                     isGamepad               READ    isGamepad                                           CONSTANT)
-    Q_PROPERTY(QString                  gamepadType             READ    gamepadType                                         CONSTANT)
-    Q_PROPERTY(QString                  path                    READ    path                                                CONSTANT)
-    Q_PROPERTY(bool                     isVirtual               READ    isVirtual                                           CONSTANT)
-    Q_PROPERTY(quint16                  firmwareVersion         READ    firmwareVersion                                     CONSTANT)
-    Q_PROPERTY(QString                  connectionType          READ    connectionType                                      CONSTANT)
-    Q_PROPERTY(int                      ballCount               READ    ballCount                                           CONSTANT)
-    Q_PROPERTY(const QmlObjectListModel *assignableActions      READ    assignableActions                                   NOTIFY assignableActionsChanged)
-    Q_PROPERTY(QString                  disabledActionName      READ    disabledActionName                                  CONSTANT)
-    Q_PROPERTY(QStringList              assignableActionTitles  READ    assignableActionTitles                              NOTIFY assignableActionsChanged)
-    Q_PROPERTY(QStringList              buttonActions           READ    buttonActions                                       NOTIFY buttonActionsChanged)
-    Q_PROPERTY(QString                  buttonActionNone        READ    buttonActionNone                                    CONSTANT)
-    Q_PROPERTY(QString                  linkedGroupId           READ    linkedGroupId           WRITE setLinkedGroupId      NOTIFY linkedGroupChanged)
-    Q_PROPERTY(QString                  linkedGroupRole         READ    linkedGroupRole         WRITE setLinkedGroupRole    NOTIFY linkedGroupChanged)
+    // clang-format off
+    Q_PROPERTY(QString           name                    READ name                    CONSTANT)
+    Q_PROPERTY(JoystickSettings* settings                READ settings                CONSTANT)
+    Q_PROPERTY(int               axisCount               READ axisCount               CONSTANT)
+    Q_PROPERTY(int               buttonCount             READ buttonCount             CONSTANT)
+    Q_PROPERTY(bool              requiresCalibration     READ requiresCalibration     CONSTANT)
+    Q_PROPERTY(bool              hasRumble               READ hasRumble               CONSTANT)
+    Q_PROPERTY(bool              hasRumbleTriggers       READ hasRumbleTriggers       CONSTANT)
+    Q_PROPERTY(bool              hasLED                  READ hasLED                  CONSTANT)
+    Q_PROPERTY(QString           guid                    READ guid                    CONSTANT)
+    Q_PROPERTY(quint16           vendorId                READ vendorId                CONSTANT)
+    Q_PROPERTY(quint16           productId               READ productId               CONSTANT)
+    Q_PROPERTY(QString           serial                  READ serial                  CONSTANT)
+    Q_PROPERTY(QString           deviceType              READ deviceType              CONSTANT)
+    Q_PROPERTY(bool              isGamepad               READ isGamepad               CONSTANT)
+    Q_PROPERTY(bool              gamepadMappingAvailable READ gamepadMappingAvailable CONSTANT)
+    Q_PROPERTY(bool              rawJoystickMode         READ rawJoystickMode         CONSTANT)
+    Q_PROPERTY(QString           gamepadType             READ gamepadType             CONSTANT)
+    Q_PROPERTY(QString           path                    READ path                    CONSTANT)
+    Q_PROPERTY(bool              isVirtual               READ isVirtual               CONSTANT)
+    Q_PROPERTY(quint16           firmwareVersion         READ firmwareVersion         CONSTANT)
+    Q_PROPERTY(QString           connectionType          READ connectionType          CONSTANT)
+    Q_PROPERTY(int               ballCount               READ ballCount               CONSTANT)
+    Q_PROPERTY(QString           disabledActionName      READ disabledActionName      CONSTANT)
+    Q_PROPERTY(QString           buttonActionNone        READ buttonActionNone        CONSTANT)
+
+    Q_PROPERTY(int                       playerIndex            READ playerIndex            WRITE setPlayerIndex     NOTIFY playerIndexChanged)
+    Q_PROPERTY(int                       batteryPercent         READ batteryPercent                                  NOTIFY batteryStateChanged)
+    Q_PROPERTY(QString                   powerState             READ powerState                                      NOTIFY batteryStateChanged)
+    Q_PROPERTY(bool                      gamepadMappingSuspect  READ gamepadMappingSuspect                           NOTIFY gamepadMappingSuspectChanged)
+    Q_PROPERTY(const QmlObjectListModel* assignableActions      READ assignableActions                               NOTIFY assignableActionsChanged)
+    Q_PROPERTY(QStringList               assignableActionTitles READ assignableActionTitles                          NOTIFY assignableActionsChanged)
+    Q_PROPERTY(QStringList               buttonActions          READ buttonActions                                   NOTIFY buttonActionsChanged)
+    Q_PROPERTY(QString                   linkedGroupId          READ linkedGroupId          WRITE setLinkedGroupId   NOTIFY linkedGroupChanged)
+    Q_PROPERTY(QString                   linkedGroupRole        READ linkedGroupRole        WRITE setLinkedGroupRole NOTIFY linkedGroupChanged)
+    // clang-format on
 
     Joystick(const QString &name, int axisCount, int buttonCount, int hatCount, QObject *parent = nullptr);
     virtual ~Joystick();
@@ -154,6 +163,7 @@ public:
 
     /// Standard gamepad hat/D-pad directions
     enum HatDirection : quint8 {
+        // clang-format off
         HatCentered  = 0x00,
         HatUp        = 0x01,
         HatRight     = 0x02,
@@ -163,6 +173,7 @@ public:
         HatRightDown = HatRight | HatDown,
         HatLeftUp    = HatLeft | HatUp,
         HatLeftDown  = HatLeft | HatDown
+        // clang-format on
     };
     Q_ENUM(HatDirection)
 
@@ -220,6 +231,26 @@ public:
     virtual int batteryPercent() const { return -1; }
     virtual QString powerState() const { return QString(); }
     virtual bool isGamepad() const { return false; }
+
+    /// true: SDL can treat this device as a gamepad (a mapping exists or was synthesized)
+    virtual bool gamepadMappingAvailable() const { return false; }
+
+    /// true: the device is used through the raw joystick path even though a gamepad mapping is available
+    virtual bool rawJoystickMode() const { return false; }
+
+    /// Persists the raw-joystick mode setting explicitly, even when the value matches the fact
+    /// default. An explicit setting overrides the built-in RC transmitter list, which a plain
+    /// fact write can't express when the value equals the default (no change, nothing stored).
+    Q_INVOKABLE void setRawJoystickMode(bool rawJoystickMode);
+
+    /// true: a trigger-bound axis rested mid-range at open, which suggests the gamepad mapping is
+    /// wrong for this device (a real trigger rests at 0)
+    virtual bool gamepadMappingSuspect() const { return false; }
+
+    /// Channels bound to half-range gamepad trigger outputs (0..max instead of min..max). Only
+    /// these channels can exhibit the misdetected-gamepad clamp during calibration (#11017).
+    virtual QList<int> halfRangeTriggerChannels() const { return {}; }
+
     virtual QString gamepadType() const { return QString(); }
     virtual QString path() const { return QString(); }
     virtual bool isVirtual() const { return false; }
@@ -341,6 +372,7 @@ signals:
     void playerIndexChanged();
     void batteryStateChanged();
     void connectionStateChanged(const QString &newState);
+    void gamepadMappingSuspectChanged();
     void linkedGroupChanged();
     void axisValues(float roll, float pitch, float yaw, float throttle);
     void startContinuousZoom(int direction);
@@ -389,14 +421,21 @@ protected:
     int _buttonCount = 0;
     int _hatCount = 0;
 
+    /// Drops the stored calibration and button assignments. Both are tied to one raw-joystick mode:
+    /// the axis layout and the button numbering (standardized gamepad buttons vs raw indices)
+    /// differ between modes.
+    void _invalidateModeDependentSettings();
+
 private slots:
     void _flightModesChanged() { _buildAvailableButtonsActionList(_pollingVehicle); }
 
 private:
     enum PollingFlag {
+        // clang-format off
         PollingNone             = 0x0,
         PollingForVehicle       = 0x1, ///< Normal polling for joystick output to Vehicle
         PollingForConfiguration = 0x2, ///< Polling for configuration/calibration display
+        // clang-format on
     };
     using PollingFlags = QFlags<PollingFlag>;
 

@@ -3,8 +3,6 @@
 #include <limits>
 #include <type_traits>
 
-#include <QCoreApplication>
-
 #include "AppMessages.h"
 #include "AppSettings.h"
 #include "ParameterManager.h"
@@ -466,13 +464,13 @@ bool convertParamFileInteger(const FactMetaData& metaData, const QString& fileVa
         value = integerStr.toULongLong(&ok);
     }
     if (!ok) {
-        errorString = QCoreApplication::translate("ParameterEditorController", "Not a whole number within the parameter's range");
+        errorString = ParameterEditorController::tr("Not a whole number within the parameter's range");
         return false;
     }
 
     if ((value < static_cast<Wide>(std::numeric_limits<T>::min())) ||
         (value > static_cast<Wide>(std::numeric_limits<T>::max()))) {
-        errorString = QCoreApplication::translate("ParameterEditorController", "Out of range for the parameter's type");
+        errorString = ParameterEditorController::tr("Out of range for the parameter's type");
         return false;
     }
 

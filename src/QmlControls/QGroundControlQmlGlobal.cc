@@ -4,7 +4,6 @@
 #include "AppSettings.h"
 #include "AudioOutput.h"
 #include "FirmwarePluginManager.h"
-#include "FlightMapSettings.h"
 #include "GPSManager.h"
 #include "LinkManager.h"
 #include "LoggingCategoryModel.h"
@@ -27,7 +26,6 @@
 #endif
 
 #include <QtCore/QLineF>
-#include <QtCore/QLocale>
 #include <QtCore/QSettings>
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
@@ -38,74 +36,9 @@
 
 QGC_LOGGING_CATEGORY(GuidedActionsControllerLog, "QMLControls.GuidedActionsController")
 
-// First-run map position. Upstream starts at (0, 0) in the Gulf of Guinea, a blank patch
-// of ocean for a new user. Default to mainland China at a country-wide zoom; the position
-// is persisted from then on, so existing users keep their saved view. On first run we
-// refine the view from the system locale territory so foreign-language users land on a
-// map of their own region instead of China.
-QGeoCoordinate QGroundControlQmlGlobal::_coord = QGeoCoordinate(35.0, 105.0);
-double QGroundControlQmlGlobal::_zoom = 4;
-
-namespace {
-
-struct RegionView
-{
-    QLocale::Territory territory;
-    double             latitude;
-    double             longitude;
-    double             zoom;
-};
-
-// Locale-driven starting views. Mainland-Chinese locales get the country-wide China view.
-const RegionView kRegionViews[] = {
-    { QLocale::China,          35.0,  105.0,  4.0 },
-    { QLocale::Taiwan,         23.8,  120.9,  7.0 },
-    { QLocale::HongKong,       22.4,  114.2,  9.0 },
-    { QLocale::Macau,          22.2,  113.5,  10.0 },
-    { QLocale::Singapore,      1.35,  103.8,  11.0 },
-    { QLocale::UnitedStates,   39.5,  -98.8,  3.0 },
-    { QLocale::Canada,         56.0,  -106.0, 3.0 },
-    { QLocale::Mexico,         23.6,  -102.5, 4.0 },
-    { QLocale::Brazil,         -10.0, -52.0,  3.0 },
-    { QLocale::Argentina,      -34.0, -64.0,  4.0 },
-    { QLocale::Chile,          -33.0, -71.0,  4.0 },
-    { QLocale::Colombia,       4.0,   -73.0,  5.0 },
-    { QLocale::UnitedKingdom,  54.0,  -2.0,   5.0 },
-    { QLocale::Ireland,        53.4,  -8.0,   6.0 },
-    { QLocale::France,         46.6,  2.2,    5.0 },
-    { QLocale::Germany,        51.2,  10.4,   5.0 },
-    { QLocale::Spain,          40.0,  -3.7,   5.0 },
-    { QLocale::Portugal,       39.5,  -8.0,   6.0 },
-    { QLocale::Italy,          42.8,  12.8,   5.0 },
-    { QLocale::Netherlands,    52.2,  5.3,    7.0 },
-    { QLocale::Belgium,        50.7,  4.5,    7.0 },
-    { QLocale::Switzerland,    46.8,  8.2,    7.0 },
-    { QLocale::Austria,        47.6,  14.1,   6.0 },
-    { QLocale::Sweden,         62.0,  15.0,   4.0 },
-    { QLocale::Norway,         61.0,  9.0,    4.0 },
-    { QLocale::Finland,        64.0,  26.0,   4.0 },
-    { QLocale::Poland,         52.0,  19.5,   5.0 },
-    { QLocale::Ukraine,        49.0,  32.0,   4.0 },
-    { QLocale::Russia,         61.0,  60.0,   2.0 },
-    { QLocale::Turkey,         39.0,  35.0,   5.0 },
-    { QLocale::Japan,          36.2,  138.3,  4.0 },
-    { QLocale::SouthKorea,     36.5,  127.8,  6.0 },
-    { QLocale::NorthKorea,     40.0,  127.0,  6.0 },
-    { QLocale::India,          20.0,  78.0,   4.0 },
-    { QLocale::Australia,      -25.0, 133.0,  4.0 },
-    { QLocale::NewZealand,     -41.0, 173.0,  5.0 },
-    { QLocale::Indonesia,      -2.0,  118.0,  4.0 },
-    { QLocale::Thailand,       15.0,  101.0,  5.0 },
-    { QLocale::Vietnam,        16.0,  107.0,  5.0 },
-    { QLocale::Philippines,    12.0,  122.0,  5.0 },
-    { QLocale::Malaysia,       4.0,   102.0,  5.0 },
-    { QLocale::Egypt,          27.0,  30.0,   4.0 },
-    { QLocale::SouthAfrica,    -29.0, 24.0,   4.0 },
-    { QLocale::Nigeria,        9.0,   8.0,    5.0 },
-};
-
-} // namespace
-
+QGeoCoordinate QGroundControlQmlGlobal::_coord = QGeoCoordinate(0.0,0.0);
+double QGroundControlQmlGlobal::_zoom = 2;
+double QGroundControlQmlGlobal::_heading = 0;
 
 QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)
     : QObject(parent)
@@ -126,32 +59,20 @@ QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)
     // Load last coordinates and zoom from config file
     QSettings settings;
     settings.beginGroup(_flightMapPositionSettingsGroup);
-    const bool hadSavedPosition = settings.contains(_flightMapPositionLatitudeSettingsKey) &&
-                                  settings.contains(_flightMapPositionLongitudeSettingsKey);
-    if (!hadSavedPosition) {
-        // First run: pick a starting view from the system locale so users see their own
-        // region. Falls back to the China default above for any territory not listed.
-        const QLocale::Territory territory = QLocale::system().territory();
-        for (const RegionView& view : kRegionViews) {
-            if (view.territory == territory) {
-                _coord = QGeoCoordinate(view.latitude, view.longitude);
-                _zoom = view.zoom;
-                break;
-            }
-        }
-    }
     _coord.setLatitude(settings.value(_flightMapPositionLatitudeSettingsKey,    _coord.latitude()).toDouble());
     _coord.setLongitude(settings.value(_flightMapPositionLongitudeSettingsKey,  _coord.longitude()).toDouble());
     _zoom = settings.value(_flightMapZoomSettingsKey, _zoom).toDouble();
+    _heading = settings.value(_flightMapHeadingSettingsKey, _heading).toDouble();
     _flightMapPositionSettledTimer.setSingleShot(true);
     _flightMapPositionSettledTimer.setInterval(1000);
     (void) connect(&_flightMapPositionSettledTimer, &QTimer::timeout, this, []() {
-        // When they settle, save flightMapPosition and Zoom to the config file
+        // When they settle, save flightMapPosition, Zoom and Heading to the config file
         QSettings settingsInner;
         settingsInner.beginGroup(_flightMapPositionSettingsGroup);
         settingsInner.setValue(_flightMapPositionLatitudeSettingsKey, _coord.latitude());
         settingsInner.setValue(_flightMapPositionLongitudeSettingsKey, _coord.longitude());
         settingsInner.setValue(_flightMapZoomSettingsKey, _zoom);
+        settingsInner.setValue(_flightMapHeadingSettingsKey, _heading);
     });
     connect(this, &QGroundControlQmlGlobal::flightMapPositionChanged, this, [this](QGeoCoordinate){
         if (!_flightMapPositionSettledTimer.isActive()) {
@@ -159,6 +80,11 @@ QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)
         }
     });
     connect(this, &QGroundControlQmlGlobal::flightMapZoomChanged, this, [this](double){
+        if (!_flightMapPositionSettledTimer.isActive()) {
+            _flightMapPositionSettledTimer.start();
+        }
+    });
+    connect(this, &QGroundControlQmlGlobal::flightMapHeadingChanged, this, [this](double) {
         if (!_flightMapPositionSettledTimer.isActive()) {
             _flightMapPositionSettledTimer.start();
         }
@@ -296,6 +222,14 @@ void QGroundControlQmlGlobal::setFlightMapZoom(double zoom)
     }
 }
 
+void QGroundControlQmlGlobal::setFlightMapHeading(double heading)
+{
+    if (heading != flightMapHeading()) {
+        _heading = heading;
+        emit flightMapHeadingChanged(heading);
+    }
+}
+
 QString QGroundControlQmlGlobal::qgcVersion(void)
 {
     QString versionStr = QCoreApplication::applicationVersion();
@@ -381,16 +315,6 @@ void QGroundControlQmlGlobal::testAudioOutput()
 void QGroundControlQmlGlobal::copyToClipboard(const QString& text)
 {
     QGuiApplication::clipboard()->setText(text);
-}
-
-QString QGroundControlQmlGlobal::elevationProviderName()
-{
-    return _settingsManager->flightMapSettings()->elevationMapProvider()->rawValue().toString();
-}
-
-QString QGroundControlQmlGlobal::elevationProviderNotice()
-{
-    return _settingsManager->flightMapSettings()->elevationMapProvider()->rawValue().toString();
 }
 
 QString QGroundControlQmlGlobal::parameterFileExtension() const

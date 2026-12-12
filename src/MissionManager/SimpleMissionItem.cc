@@ -70,11 +70,13 @@ SimpleMissionItem::SimpleMissionItem(PlanMasterController* masterController, boo
         QGroundControlQmlGlobal::AltitudeFrame   altFrame;
     };
 
+    // clang-format off
     const struct MavFrame2AltFrame_s rgMavFrame2AltFrame[] = {
         { MAV_FRAME_GLOBAL_TERRAIN_ALT,     QGroundControlQmlGlobal::AltitudeFrameTerrain },
         { MAV_FRAME_GLOBAL,                 QGroundControlQmlGlobal::AltitudeFrameAbsolute },
         { MAV_FRAME_GLOBAL_RELATIVE_ALT,    QGroundControlQmlGlobal::AltitudeFrameRelative },
     };
+    // clang-format on
     _altitudeFrame = QGroundControlQmlGlobal::AltitudeFrameRelative;
     for (size_t i=0; i<sizeof(rgMavFrame2AltFrame)/sizeof(rgMavFrame2AltFrame[0]); i++) {
         const MavFrame2AltFrame_s& pMavFrame2AltFrame = rgMavFrame2AltFrame[i];
@@ -106,6 +108,9 @@ SimpleMissionItem::SimpleMissionItem(PlanMasterController* masterController, boo
 
 void SimpleMissionItem::_connectSignals(void)
 {
+    // Command changes are only tracked from here on, so this is the command the first change switches away from
+    _commandBeforeChange = _missionItem.command();
+
     // Connect to change signals to track dirty state
     connect(&_missionItem._param1Fact,          &Fact::rawValueChanged,                     this, &SimpleMissionItem::_setDirty);
     connect(&_missionItem._param2Fact,          &Fact::rawValueChanged,                     this, &SimpleMissionItem::_setDirty);
@@ -294,11 +299,13 @@ bool SimpleMissionItem::load(const QJsonObject& json, int sequenceNumber, QStrin
 
     if (specifiesAltitude()) {
         if (json.contains(_jsonAltitudeModeKey) || json.contains(_jsonAltitudeKey) || json.contains(_jsonAMSLAltAboveTerrainKey)) {
+            // clang-format off
             QList<JsonParsing::KeyValidateInfo> keyInfoList = {
                 { _jsonAltitudeModeKey,         QJsonValue::Double, true },
                 { _jsonAltitudeKey,             QJsonValue::Double, true },
-                { _jsonAMSLAltAboveTerrainKey,  QJsonValue::Null, true },
+                { _jsonAMSLAltAboveTerrainKey,  QJsonValue::Null,   true },
             };
+            // clang-format on
             if (!JsonParsing::validateKeys(json, keyInfoList, errorString)) {
                 return false;
             }
@@ -835,11 +842,20 @@ void SimpleMissionItem::_setDefaultsForCommand(void)
     _missionItem._param3Fact.setRawValue(0);
     _missionItem._param4Fact.setRawValue(0);
 
+    // Params 5/6 of a known command without a coordinate are not lat/lon and must not carry across. A new item has
+    // no command yet and keeps the coordinate it was given.
+    const MissionCommandUIInfo* previousUIInfo =
+        MissionCommandTree::instance()->getUIInfo(_controllerVehicle, _previousVTOLMode, _commandBeforeChange);
+    const bool previousCommandHadNoCoordinate =
+        previousUIInfo && !previousUIInfo->specifiesCoordinate() && !previousUIInfo->isStandaloneCoordinate();
+    _commandBeforeChange = _missionItem.command();
+
     if (!specifiesCoordinate() && !isStandaloneCoordinate()) {
         // No need to carry across previous lat/lon
         _missionItem._param5Fact.setRawValue(0);
         _missionItem._param6Fact.setRawValue(0);
-    } else if ((specifiesCoordinate() || isStandaloneCoordinate()) && _missionItem._param5Fact.rawValue().toDouble() == 0 && _missionItem._param6Fact.rawValue().toDouble() == 0) {
+    } else if (previousCommandHadNoCoordinate || (_missionItem._param5Fact.rawValue().toDouble() == 0 &&
+                                                  _missionItem._param6Fact.rawValue().toDouble() == 0)) {
         // We switched from a command without a coordinate to a command with a coordinate. Use the hint.
         _missionItem._param5Fact.setRawValue(_mapCenterHint.latitude());
         _missionItem._param6Fact.setRawValue(_mapCenterHint.longitude());

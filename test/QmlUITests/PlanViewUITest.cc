@@ -24,22 +24,6 @@
 
 UT_REGISTER_TEST(PlanViewUITest, TestLabel::Integration, TestLabel::MissionManager)
 
-namespace {
-// The GeoMap Plan map only supports the tabbed panel, so there is no tree panel with GeoMap row
-struct PanelConfig
-{
-    const char* name;
-    bool tabbedPanel;
-    bool geoMapEngine;
-};
-
-constexpr PanelConfig kPanelConfigs[] = {
-    {"tree panel", false, false},
-    {"tabbed panel", true, false},
-    {"tabbed panel, GeoMap engine", true, true},
-};
-}  // namespace
-
 // Offline Plan view lifecycle test. No vehicle is connected for the entire
 // test, so Upload must remain disabled and un-highlighted throughout.
 
@@ -91,12 +75,6 @@ QGeoCoordinate PlanViewUITest::_plannedHomePosition()
 
 void PlanViewUITest::_navigateToPlanAndCenterMap()
 {
-    // Without an RHI backend the GeoMap View3D warns when it renders
-    if (_geoMapEngine) {
-        const std::optional<bool> rhiBased = expectSoftwareBackendWarnings(/*strict*/ false);
-        QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
-    }
-
     QVERIFY2(clickToolSelectDropdownButton(QStringLiteral("toolbar_viewPlan")), "Failed to navigate to Plan view");
     QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("mainView_plan"), 2000), "Plan view did not appear");
     QTest::qWait(_viewDelay);
@@ -105,11 +83,6 @@ void PlanViewUITest::_navigateToPlanAndCenterMap()
     // are deterministic and offset clicks produce nearby waypoints.
     QQuickItem *map = findVisibleItem(_rootItem, QStringLiteral("planView_map"));
     QVERIFY2(map, "planView_map not found");
-    // Only the GeoMap engine has a camera, so this keeps the GeoMap rows from silently running on QtLocation
-    QCOMPARE(map->property("camera").isValid(), _geoMapEngine);
-    verifyVisibility(QStringLiteral("geoMapModeButton"), _geoMapEngine, QStringLiteral("GeoMap camera controls"));
-    if (QTest::currentTestFailed())
-        return;
     const QGeoCoordinate mapCenter(47.397742, 8.545594); // Zurich
     map->setProperty("center", QVariant::fromValue(mapCenter));
     map->setProperty("zoomLevel", 15.0);
@@ -123,30 +96,8 @@ void PlanViewUITest::_navigateToPlanAndCenterMap()
              "Map did not settle on the requested center/zoom");
 }
 
-void PlanViewUITest::_addPanelData()
-{
-    QTest::addColumn<bool>("tabbedPanel");
-    QTest::addColumn<bool>("geoMapEngine");
-    for (const PanelConfig& config : kPanelConfigs) {
-        QTest::newRow(config.name) << config.tabbedPanel << config.geoMapEngine;
-    }
-}
-
-void PlanViewUITest::_selectPanelFromTestData()
-{
-    QFETCH(bool, tabbedPanel);
-    QFETCH(bool, geoMapEngine);
-    _tabbedPanel = tabbedPanel;
-    _geoMapEngine = geoMapEngine;
-    setUseTabbedPlanPanel(_tabbedPanel);
-    setUseGeoMapPlanEngine(_geoMapEngine);
-}
-
 void PlanViewUITest::_showPanelTab(PanelTab panelTab)
 {
-    if (!_tabbedPanel) {
-        return;
-    }
     const QString tab = (panelTab == PanelTab::Plan) ? QStringLiteral("plan") : QStringLiteral("mission");
     QQuickItem* const panel = findVisibleItem(_rootItem, QStringLiteral("planPanel"), 2000);
     QVERIFY2(panel, "Tabbed plan panel not found");
@@ -162,7 +113,6 @@ void PlanViewUITest::_showPanelTab(PanelTab panelTab)
 
 void PlanViewUITest::_verifyWaypointToolAddsWaypointOnEmptyPlan(bool expectTakeoffButtonVisible)
 {
-    _selectPanelFromTestData();
     startUI();
     if (QTest::currentTestFailed()) return;
 
@@ -173,13 +123,8 @@ void PlanViewUITest::_verifyWaypointToolAddsWaypointOnEmptyPlan(bool expectTakeo
     const QString waypointBtn = QStringLiteral("planToolStrip_waypointButton");
     const QString context     = QStringLiteral("waypoint on empty plan");
 
-    // Home-position gate: the tabbed panel locks the Mission tab, the tree panel the Waypoint tool, until home is set
-    if (_tabbedPanel) {
-        verifyEnabled(QStringLiteral("planPanel_tab_mission"), false, context);
-    } else {
-        verifyVisibility(takeoffBtn, expectTakeoffButtonVisible, context);
-        verifyEnabled(waypointBtn, false, context);
-    }
+    // Home-position gate: the Mission tab is locked until home is set
+    verifyEnabled(QStringLiteral("planPanel_tab_mission"), false, context);
     if (QTest::currentTestFailed()) return;
 
     // Click map to set home position: plan stays empty
@@ -225,11 +170,6 @@ void PlanViewUITest::_verifyWaypointToolAddsWaypointOnEmptyPlan(bool expectTakeo
              "Map click with Waypoint tool armed moved the home position");
 }
 
-void PlanViewUITest::_testRoverWaypointOnEmptyPlan_data()
-{
-    _addPanelData();
-}
-
 void PlanViewUITest::_testRoverWaypointOnEmptyPlan()
 {
     // Rover has no takeoff item, so the Waypoint tool is the first insert tool
@@ -241,11 +181,6 @@ void PlanViewUITest::_testRoverWaypointOnEmptyPlan()
 
     // Rover Land tool inserts RTL, so the label must read Return (issue #14957)
     verifyText(QStringLiteral("planToolStrip_landButton"), QStringLiteral("Return"), QStringLiteral("rover land tool"));
-}
-
-void PlanViewUITest::_testTakeoffNotRequiredWaypointOnEmptyPlan_data()
-{
-    _addPanelData();
 }
 
 void PlanViewUITest::_testTakeoffNotRequiredWaypointOnEmptyPlan()
@@ -264,17 +199,9 @@ void PlanViewUITest::_testVTOLTakeoffChoices_data()
 {
     QTest::addColumn<QString>("choiceButton");
     QTest::addColumn<int>("expectedCommand");
-    QTest::addColumn<bool>("tabbedPanel");
-    QTest::addColumn<bool>("geoMapEngine");
 
-    for (const PanelConfig& config : kPanelConfigs) {
-        QTest::addRow("VTOL takeoff, %s", config.name)
-            << QStringLiteral("planTakeoff_vtolButton") << int(MAV_CMD_NAV_VTOL_TAKEOFF) << config.tabbedPanel
-            << config.geoMapEngine;
-        QTest::addRow("multicopter takeoff, %s", config.name)
-            << QStringLiteral("planTakeoff_mcButton") << int(MAV_CMD_NAV_TAKEOFF) << config.tabbedPanel
-            << config.geoMapEngine;
-    }
+    QTest::newRow("VTOL takeoff") << QStringLiteral("planTakeoff_vtolButton") << int(MAV_CMD_NAV_VTOL_TAKEOFF);
+    QTest::newRow("multicopter takeoff") << QStringLiteral("planTakeoff_mcButton") << int(MAV_CMD_NAV_TAKEOFF);
 }
 
 void PlanViewUITest::_testVTOLTakeoffChoices()
@@ -286,7 +213,6 @@ void PlanViewUITest::_testVTOLTakeoffChoices()
     appSettings->offlineEditingFirmwareClass()->setRawValue(QGCMAVLink::FirmwareClassPX4);
     appSettings->offlineEditingVehicleClass()->setRawValue(QGCMAVLink::VehicleClassMultiRotor);
 
-    _selectPanelFromTestData();
     startUI();
     if (QTest::currentTestFailed()) return;
 
@@ -347,10 +273,9 @@ void PlanViewUITest::_verifyFullState(const PlanUIState &state, const QString &c
     const QString uploadBtn    = QStringLiteral("planToolbar_uploadButton");
     const QString openBtn      = QStringLiteral("planToolbar_openButton");
     const QString clearBtn     = QStringLiteral("planToolbar_clearButton");
-    const QString templatesCol =
-        _tabbedPanel ? QStringLiteral("planPanel_templatesColumn") : QStringLiteral("planInfo_templatesColumn");
+    const QString templatesCol = QStringLiteral("planPanel_templatesColumn");
 
-    // Templates section (on the tabbed panel it is only shown on the Plan tab)
+    // Templates section (only shown on the Plan tab)
     _showPanelTab(PanelTab::Plan);
     if (QTest::currentTestFailed())
         return;
@@ -383,13 +308,13 @@ void PlanViewUITest::_verifyFullState(const PlanUIState &state, const QString &c
              qPrintable(QStringLiteral("%1: expected %2 visual items but found %3")
                             .arg(context).arg(state.itemCount).arg(_missionItemCount())));
 
-    // The tabbed panel locks the Mission tab, and with it the tool strip, until home is set
-    if (_tabbedPanel && !_plannedHomePosition().isValid()) {
+    // The Mission tab, and with it the tool strip, is locked until home is set
+    if (!_plannedHomePosition().isValid()) {
         verifyEnabled(QStringLiteral("planPanel_tab_mission"), false, context);
         return;
     }
 
-    // Toolstrip (on the tabbed panel it is only shown on the Mission tab)
+    // Toolstrip (only shown on the Mission tab)
     _showPanelTab(PanelTab::Mission);
     if (QTest::currentTestFailed())
         return;
@@ -406,14 +331,8 @@ void PlanViewUITest::_verifyFullState(const PlanUIState &state, const QString &c
     }
 }
 
-void PlanViewUITest::_testPlanViewStates_data()
-{
-    _addPanelData();
-}
-
 void PlanViewUITest::_testPlanViewStates()
 {
-    _selectPanelFromTestData();
     startUI();
     if (QTest::currentTestFailed()) return;
 
@@ -779,15 +698,9 @@ void PlanViewUITest::_testPlanViewStates()
     stopUI();
 }
 
-void PlanViewUITest::_testSaveAsMenu_data()
-{
-    _addPanelData();
-}
-
 // Save as... lives in the hamburger drop panel.
 void PlanViewUITest::_testSaveAsMenu()
 {
-    _selectPanelFromTestData();
     startUI();
     if (QTest::currentTestFailed()) return;
 

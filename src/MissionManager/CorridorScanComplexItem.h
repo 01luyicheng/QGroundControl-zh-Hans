@@ -13,18 +13,23 @@ public:
     /// @param kmlOrShpFile Polyline comes from this file, empty for default polyline
     CorridorScanComplexItem(PlanMasterController* masterController, bool flyView, const QString& kmlOrShpFile);
 
-    Q_PROPERTY(QGCMapPolyline*  corridorPolyline    READ corridorPolyline   CONSTANT)
-    Q_PROPERTY(Fact*            corridorWidth       READ corridorWidth      CONSTANT)
+    // clang-format off
+    Q_PROPERTY(QGCMapPolyline* corridorPolyline READ corridorPolyline CONSTANT)
+    Q_PROPERTY(Fact*           corridorWidth    READ corridorWidth    CONSTANT)
+
     /// Corridor area outlines to draw on the map: each closed boundary ring, or the path itself for a single pass
     Q_PROPERTY(QVariantList corridorBoundaries READ corridorBoundaries NOTIFY corridorBoundariesChanged)
+    // clang-format on
 
     // Note1: These values are persisted to plan files so they cannot be changed with breaking plan file back compat
     // Note2: rotateEntryPoint expects these values in this order
     enum EntryPointLocation {
-        EntryPointDefaultOrder = 0,                 // Standard transect generation order
-        EntryPointStartSameEndOppositeSide = 1,     // Start at same end, opposite side of center
-        EntryPointStartOppositeEndSameSide = 2,     // Start at opposite end, same side
+        // clang-format off
+        EntryPointDefaultOrder                 = 0, // Standard transect generation order
+        EntryPointStartSameEndOppositeSide     = 1, // Start at same end, opposite side of center
+        EntryPointStartOppositeEndSameSide     = 2, // Start at opposite end, same side
         EntryPointStartOppositeEndOppositeSide = 3, // Start at opposite end, opposite side
+        // clang-format on
     };
     Q_ENUM(EntryPointLocation)
 
@@ -43,7 +48,9 @@ public:
 
     // Overrides from ComplexMissionItem
     bool    load                (const QJsonObject& complexObject, int sequenceNumber, QString& errorString) final;
-    QString mapVisualQML        (void) const final { return QStringLiteral("CorridorScanMapVisual.qml"); }
+
+    QString geoMapVisualQML(void) const final { return QStringLiteral("GeoMapCorridorScanVisual.qml"); }
+
     QString presetsSettingsGroup(void) { return settingsGroup; }
     void    savePreset          (const QString& name);
     void    loadPreset          (const QString& name);

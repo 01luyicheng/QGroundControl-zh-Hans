@@ -178,7 +178,7 @@ void VehicleFactGroup::_handleAttitudeQuaternion(Vehicle *vehicle, const mavlink
     // if repr_offset is valid, rotate attitude and rates
     if (repr_offset.length() >= 0.5f) {
         quat *= repr_offset;
-        rates = repr_offset * rates;
+        rates = repr_offset.conjugated() * rates;
     }
 
     float attRoll, attPitch, attYaw;
@@ -199,7 +199,9 @@ void VehicleFactGroup::_handleNavControllerOutput(const mavlink_message_t &messa
     mavlink_nav_controller_output_t navControllerOutput{};
     mavlink_msg_nav_controller_output_decode(&message, &navControllerOutput);
 
-    altitudeTuningSetpoint()->setRawValue(_altitudeTuningFact.rawValue().toDouble() - navControllerOutput.alt_error);
+    // alt_error is setpoint minus current altitude. The firmware plugins' adjustIncomingMavlinkMessage flips it for
+    // PX4 < 1.14 and ArduCopter 4.7.0 through 4.7.3.
+    altitudeTuningSetpoint()->setRawValue(_altitudeTuningFact.rawValue().toDouble() + navControllerOutput.alt_error);
     xTrackError()->setRawValue(navControllerOutput.xtrack_error);
     airSpeedSetpoint()->setRawValue(_airSpeedFact.rawValue().toDouble() - navControllerOutput.aspd_error);
     distanceToNextWP()->setRawValue(navControllerOutput.wp_dist);

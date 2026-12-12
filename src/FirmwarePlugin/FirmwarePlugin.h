@@ -80,15 +80,17 @@ public:
 
     /// Set of optional capabilites which firmware may support
     enum FirmwareCapabilities {
-        SetFlightModeCapability =   1 << 0, ///< FirmwarePlugin::setFlightMode method is supported
-        PauseVehicleCapability =    1 << 1, ///< Vehicle supports pausing at current location
-        GuidedModeCapability =      1 << 2, ///< Vehicle supports guided mode commands
-        OrbitModeCapability =       1 << 3, ///< Vehicle supports orbit mode
-        TakeoffVehicleCapability =  1 << 4, ///< Vehicle supports taking off
-        ROIModeCapability =         1 << 5, ///< Vehicle supports ROI (both in Fly guided mode and from Plan creation)
-        ChangeHeadingCapability =   1 << 6, ///< Vehicle supports changing heading at current location
-        GuidedTakeoffCapability =   1 << 7, ///< Vehicle supports guided takeoff
+        // clang-format off
+        SetFlightModeCapability          = 1 << 0, ///< FirmwarePlugin::setFlightMode method is supported
+        PauseVehicleCapability           = 1 << 1, ///< Vehicle supports pausing at current location
+        GuidedModeCapability             = 1 << 2, ///< Vehicle supports guided mode commands
+        OrbitModeCapability              = 1 << 3, ///< Vehicle supports orbit mode
+        TakeoffVehicleCapability         = 1 << 4, ///< Vehicle supports taking off
+        ROIModeCapability                = 1 << 5, ///< Vehicle supports ROI (both in Fly guided mode and from Plan creation)
+        ChangeHeadingCapability          = 1 << 6, ///< Vehicle supports changing heading at current location
+        GuidedTakeoffCapability          = 1 << 7, ///< Vehicle supports guided takeoff
         VTOLMulticopterTakeoffCapability = 1 << 8, ///< VTOL supports MAV_CMD_NAV_TAKEOFF while remaining in multicopter mode
+        // clang-format on
     };
 
     /// Parameter name remapping support:
@@ -158,6 +160,9 @@ public:
     virtual QString smartRTLFlightMode() const { return QString(); }
 
     virtual bool supportsSmartRTL() const { return false; }
+
+    /// @return true if the vehicle flies the leg into a MAV_CMD_NAV_SPLINE_WAYPOINT as a curve
+    virtual bool supportsSplineWaypoints(const Vehicle* /*vehicle*/) const { return false; }
 
     /// Returns the flight mode for Land
     virtual QString landFlightMode() const { return QString(); }
@@ -277,6 +282,12 @@ public:
     /// (CompassMot). Default is true.
     virtual bool supportsMotorInterference() const { return true; }
 
+    /// Returns true if the firmware accepts MAV_CMD_NAV_FENCE_HOME_CIRCLE_INCLUSION fence items. Default is false.
+    virtual bool supportsFenceHomeCircle(const Vehicle* /*vehicle*/) const { return false; }
+
+    /// Returns true if the vehicle flies to the fence breach return point. Default is false.
+    virtual bool supportsFenceBreachReturnPoint(const Vehicle* /*vehicle*/) const { return false; }
+
     /// Called before any mavlink message is processed by Vehicle such that the firmwre plugin
     /// can adjust any message characteristics. This is handy to adjust or differences in mavlink
     /// spec implementations such that the base code can remain mavlink generic.
@@ -321,12 +332,6 @@ public:
     /// The remap logic iterates backwards from this version down to the vehicle's actual minor version.
     /// Return VehicleTypes::versionNotSetValue if remapping is not supported for the given major version.
     virtual int remapParamNameHigestMinorVersionNumber(int /*majorVersionNumber*/) const { return VehicleTypes::versionNotSetValue; }
-
-    /// @return true: Motors are coaxial like an X8 config, false: Quadcopter for example
-    virtual bool multiRotorCoaxialMotors(Vehicle* /*vehicle*/) const { return false; }
-
-    /// @return true: X confiuration, false: Plus configuration
-    virtual bool multiRotorXConfig(Vehicle* /*vehicle*/) const { return false; }
 
     /// Return the resource file which contains the set of params loaded for offline editing.
     virtual QString offlineEditingParamFile(Vehicle* /*vehicle*/) const { return QString(); }
@@ -436,6 +441,9 @@ protected:
     /// Callback to process file with latest release information
     virtual void _versionFileDownloadFinished(const QString& remoteFile, const QString& localFile,
                                               Vehicle* vehicle) const;
+
+    /// Negates NAV_CONTROLLER_OUTPUT.alt_error, for firmware which sends current altitude minus setpoint
+    static void _negateNavControllerOutputAltError(mavlink_message_t *message);
 
     /// Returns regex QString to extract version information from text
     virtual QString _versionRegex() const { return QString(); }

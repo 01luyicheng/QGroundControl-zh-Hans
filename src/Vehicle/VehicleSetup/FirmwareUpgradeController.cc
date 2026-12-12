@@ -89,6 +89,7 @@ static QMap<int, QString> px4_board_name_map {
     {1198, "aedrox_aedroxh7_default"},
     {1123, "siyi_n7_default"},
     {1124, "3dr_ctrl-zero-h7-oem-revg_default"},
+    {1940, "agam_megh7_default"},
     {1949, "agam_fmu-v6xrt_default"},
     {5600, "zeroone_x6_default"},
     {6110, "svehicle_e2_default"},
@@ -155,7 +156,9 @@ FirmwareUpgradeController::FirmwareUpgradeController(void)
         connect(_apmVehicleTypeSetting, &Fact::rawValueChanged, this, &FirmwareUpgradeController::_buildAPMFirmwareNames);
     }
 
-    _determinePX4StableVersion();
+    if (FirmwarePluginManager::instance()->firmwareClassSupported(QGCMAVLink::FirmwareClassPX4)) {
+        _determinePX4StableVersion();
+    }
 
     if (FirmwarePluginManager::instance()->firmwareClassSupported(QGCMAVLink::FirmwareClassArduPilot)) {
         _downloadArduPilotManifest();
@@ -389,7 +392,10 @@ void FirmwareUpgradeController::_getFirmwareFile(FirmwareIdentifier firmwareId)
 /// @brief Begins the process of downloading the selected firmware file.
 void FirmwareUpgradeController::_downloadFirmware(void)
 {
-    Q_ASSERT(!_firmwareFilename.isEmpty());
+    if (_firmwareFilename.isEmpty()) {
+        _errorCancel(tr("No firmware file selected"));
+        return;
+    }
 
     _flashCancelled = false;
 
@@ -524,7 +530,10 @@ void FirmwareUpgradeController::_eraseProgressTick(void)
 /// Appends the specified text to the status log area in the ui
 void FirmwareUpgradeController::_appendStatusLog(const QString& text, bool critical)
 {
-    Q_ASSERT(_statusLog);
+    if (!_statusLog) {
+        qCWarning(FirmwareUpgradeControllerLog) << "Firmware upgrade status log unavailable:" << text;
+        return;
+    }
 
     QString varText;
 

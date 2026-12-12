@@ -28,7 +28,6 @@ qt_add_qml_module(
         FlyViewInstrumentPanel.qml
         FlyViewGripperButton.qml
         FlyViewGripperDropPanel.qml
-        FlyViewMap.qml
         FlyViewMapClickDropPanel.qml
         FlyViewMissionCompleteDialog.qml
         FlyViewOccluders.qml
@@ -52,7 +51,6 @@ qt_add_qml_module(
         ObstacleDistanceOverlay.qml
         ObstacleDistanceOverlayMap.qml
         ObstacleDistanceOverlayVideo.qml
-        OnScreenCameraTrackingController.qml
         OnScreenGimbalController.qml
         PreFlightBatteryCheck.qml
         PreFlightCheckList.qml

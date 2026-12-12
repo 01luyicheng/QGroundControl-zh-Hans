@@ -24,6 +24,10 @@ private slots:
     void _testRebuildTransects();
     void _testDistanceSignalling();
     void _testAltitudes();
+    void _amslAltitudeIsUnknownWithoutTerrainHeights_data();
+    void _amslAltitudeIsUnknownWithoutTerrainHeights();
+    void _boundingCubeHoldsTransects_data();
+    void _boundingCubeHoldsTransects();
 
 private:
     std::unique_ptr<MultiSignalSpy> _multiSpy;
@@ -37,15 +41,10 @@ class TestTransectStyleItem : public TransectStyleComplexItem
 public:
     TestTransectStyleItem(PlanMasterController* masterController);
 
-    void adjustSurveAreaPolygon();
+    void adjustSurveyAreaPolygon();
 
     // Overrides from ComplexMissionItem
     QString patternName() const final
-    {
-        return QString();
-    }
-
-    QString mapVisualQML() const final
     {
         return QString();
     }

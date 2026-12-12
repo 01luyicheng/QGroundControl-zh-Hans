@@ -1,7 +1,6 @@
 #include "RallyPointController.h"
 #include "RallyPoint.h"
 #include "Vehicle.h"
-#include "GeoJsonHelper.h"
 #include "JsonParsing.h"
 #include "SettingsManager.h"
 #include "AppSettings.h"
@@ -78,10 +77,12 @@ bool RallyPointController::load(const QJsonObject& json, QString& errorString)
         return true;
     }
 
+    // clang-format off
     QList<JsonParsing::KeyValidateInfo> keyInfoList = {
-        { JsonParsing::jsonVersionKey,   QJsonValue::Double, true },
+        { JsonParsing::jsonVersionKey,  QJsonValue::Double, true },
         { _jsonPointsKey,               QJsonValue::Array,  true },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(json, keyInfoList, errorString)) {
         return false;
     }
@@ -101,7 +102,7 @@ bool RallyPointController::load(const QJsonObject& json, QString& errorString)
                                QGroundControlQmlGlobal::AltitudeFrame& altitudeFrame, QString& error) {
         altitudeFrame = QGroundControlQmlGlobal::AltitudeFrameRelative;
         if (version < 3) {
-            return GeoJsonHelper::loadGeoCoordinate(jsonPoint, true /* altitudeRequired */, coordinate, error);
+            return JsonParsing::loadGeoCoordinate(jsonPoint, true /* altitudeRequired */, coordinate, error);
         }
 
         if (!jsonPoint.isObject()) {
@@ -114,8 +115,8 @@ bool RallyPointController::load(const QJsonObject& json, QString& errorString)
             {_jsonFrameKey, QJsonValue::Double, true},
         };
         if (!JsonParsing::validateKeys(jsonPointObject, pointKeyInfoList, error) ||
-            !GeoJsonHelper::loadGeoCoordinate(jsonPointObject[_jsonCoordinateKey], true /* altitudeRequired */,
-                                              coordinate, error)) {
+            !JsonParsing::loadGeoCoordinate(jsonPointObject[_jsonCoordinateKey], true /* altitudeRequired */,
+                                            coordinate, error)) {
             return false;
         }
 
@@ -157,7 +158,7 @@ void RallyPointController::save(QJsonObject& json)
     for (int i=0; i<_points.count(); i++) {
         const RallyPoint* rallyPoint = qobject_cast<RallyPoint*>(_points[i]);
         QJsonValue jsonCoordinate;
-        GeoJsonHelper::saveGeoCoordinate(rallyPoint->coordinate(), true /* writeAltitude */, jsonCoordinate);
+        JsonParsing::saveGeoCoordinate(rallyPoint->coordinate(), true /* writeAltitude */, jsonCoordinate);
         QJsonObject jsonPoint;
         jsonPoint[_jsonCoordinateKey] = jsonCoordinate;
         jsonPoint[_jsonFrameKey] = static_cast<int>(RallyPoint::mavFrame(rallyPoint->altitudeFrame()));

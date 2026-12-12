@@ -33,22 +33,19 @@ class MapPositionTracker : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
-    Q_PROPERTY(QGeoCoordinate gcsPosition READ gcsPosition WRITE setGcsPosition NOTIFY gcsPositionChanged)
-    Q_PROPERTY(QGeoCoordinate vehicleCoordinate READ vehicleCoordinate WRITE setVehicleCoordinate NOTIFY
-                   vehicleCoordinateChanged)
-    Q_PROPERTY(bool allowGCSLocationCenter READ allowGCSLocationCenter WRITE setAllowGCSLocationCenter NOTIFY
-                   allowGCSLocationCenterChanged)
-    Q_PROPERTY(bool allowVehicleLocationCenter READ allowVehicleLocationCenter WRITE setAllowVehicleLocationCenter
-                   NOTIFY allowVehicleLocationCenterChanged)
-    Q_PROPERTY(bool centerGCSWhenVehicleValid READ centerGCSWhenVehicleValid WRITE setCenterGCSWhenVehicleValid NOTIFY
-                   centerGCSWhenVehicleValidChanged)
-    Q_PROPERTY(bool keepVehicleCentered READ keepVehicleCentered WRITE setKeepVehicleCentered NOTIFY
-                   keepVehicleCenteredChanged)
-    Q_PROPERTY(bool userInteracting READ userInteracting WRITE setUserInteracting NOTIFY userInteractingChanged)
-    Q_PROPERTY(bool animating READ animating WRITE setAnimating NOTIFY animatingChanged)
-    Q_PROPERTY(bool firstVehiclePositionReceived READ firstVehiclePositionReceived WRITE setFirstVehiclePositionReceived
-                   NOTIFY firstVehiclePositionReceivedChanged)
+
+    // clang-format off
+    Q_PROPERTY(bool           active                       READ active                       WRITE setActive                       NOTIFY activeChanged)
+    Q_PROPERTY(QGeoCoordinate gcsPosition                  READ gcsPosition                  WRITE setGcsPosition                  NOTIFY gcsPositionChanged)
+    Q_PROPERTY(QGeoCoordinate vehicleCoordinate            READ vehicleCoordinate            WRITE setVehicleCoordinate            NOTIFY vehicleCoordinateChanged)
+    Q_PROPERTY(bool           allowGCSLocationCenter       READ allowGCSLocationCenter       WRITE setAllowGCSLocationCenter       NOTIFY allowGCSLocationCenterChanged)
+    Q_PROPERTY(bool           allowVehicleLocationCenter   READ allowVehicleLocationCenter   WRITE setAllowVehicleLocationCenter   NOTIFY allowVehicleLocationCenterChanged)
+    Q_PROPERTY(bool           centerGCSWhenVehicleValid    READ centerGCSWhenVehicleValid    WRITE setCenterGCSWhenVehicleValid    NOTIFY centerGCSWhenVehicleValidChanged)
+    Q_PROPERTY(bool           keepVehicleCentered          READ keepVehicleCentered          WRITE setKeepVehicleCentered          NOTIFY keepVehicleCenteredChanged)
+    Q_PROPERTY(bool           userInteracting              READ userInteracting              WRITE setUserInteracting              NOTIFY userInteractingChanged)
+    Q_PROPERTY(bool           animating                    READ animating                    WRITE setAnimating                    NOTIFY animatingChanged)
+    Q_PROPERTY(bool           firstVehiclePositionReceived READ firstVehiclePositionReceived WRITE setFirstVehiclePositionReceived NOTIFY firstVehiclePositionReceivedChanged)
+    // clang-format on
 
 public:
     explicit MapPositionTracker(QObject* parent = nullptr);
@@ -77,8 +74,7 @@ public:
     void setAllowVehicleLocationCenter(bool allow);
 
     /// One-time GCS centering also fires while a valid vehicle position exists
-    /// (FlightMap centers on GCS in that case when the map will keep following
-    /// the vehicle anyway)
+    /// (for a map which will keep following the vehicle anyway)
     bool centerGCSWhenVehicleValid() const { return _centerGCSWhenVehicleValid; }
 
     void setCenterGCSWhenVehicleValid(bool center);

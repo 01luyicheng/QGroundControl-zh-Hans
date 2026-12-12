@@ -1,5 +1,4 @@
 #include "TransectStyleComplexItem.h"
-#include "GeoJsonHelper.h"
 #include "JsonParsing.h"
 #include "MissionController.h"
 #include "QGCApplication.h"
@@ -13,6 +12,7 @@
 #include "KMLPlanDomDocument.h"
 #include "Vehicle.h"
 #include "QGCLoggingCategory.h"
+#include "TerrainElevation.h"
 
 #include <QtCore/QJsonArray>
 
@@ -166,7 +166,7 @@ void TransectStyleComplexItem::_save(QJsonObject& complexObject)
     QJsonValue  transectPointsJson;
 
     // Save transects polyline
-    GeoJsonHelper::saveGeoCoordinateArray(_visualTransectPoints, false /* writeAltitude */, transectPointsJson);
+    JsonParsing::saveGeoCoordinateArray(_visualTransectPoints, false /* writeAltitude */, transectPointsJson);
     innerObject[_jsonVisualTransectPointsKey] = transectPointsJson;
 
     // Save the interal mission items
@@ -231,8 +231,9 @@ bool TransectStyleComplexItem::_load(const QJsonObject& complexObject, bool forP
         return false;
     }
 
+    // clang-format off
     QList<JsonParsing::KeyValidateInfo> innerKeyInfoList = {
-        { JsonParsing::jsonVersionKey,       QJsonValue::Double, true },
+        { JsonParsing::jsonVersionKey,      QJsonValue::Double, true },
         { turnAroundDistanceName,           QJsonValue::Double, true },
         { cameraTriggerInTurnAroundName,    QJsonValue::Bool,   true },
         { hoverAndCaptureName,              QJsonValue::Bool,   true },
@@ -242,13 +243,15 @@ bool TransectStyleComplexItem::_load(const QJsonObject& complexObject, bool forP
         { _jsonItemsKey,                    QJsonValue::Array,  !forPresets },
         { _jsonCameraShotsKey,              QJsonValue::Double, true },
     };
+    // clang-format on
     if (!JsonParsing::validateKeys(innerObject, innerKeyInfoList, errorString)) {
         return false;
     }
 
     if (!forPresets) {
         // Load visual transect points
-        if (!GeoJsonHelper::loadGeoCoordinateArray(innerObject[_jsonVisualTransectPointsKey], false /* altitudeRequired */, _visualTransectPoints, errorString)) {
+        if (!JsonParsing::loadGeoCoordinateArray(innerObject[_jsonVisualTransectPointsKey],
+                                                 false /* altitudeRequired */, _visualTransectPoints, errorString)) {
             return false;
         }
         _visualTransectEntryIndices.clear();
@@ -289,12 +292,14 @@ bool TransectStyleComplexItem::_load(const QJsonObject& complexObject, bool forP
     }
 
     if (_cameraCalc.distanceMode() == QGroundControlQmlGlobal::AltitudeFrameCalcAboveTerrain) {
+        // clang-format off
         QList<JsonParsing::KeyValidateInfo> followTerrainKeyInfoList = {
             { terrainAdjustToleranceName,       QJsonValue::Double, true },
             { terrainAdjustMaxClimbRateName,    QJsonValue::Double, true },
             { terrainAdjustMaxDescentRateName,  QJsonValue::Double, true },
             { _jsonTerrainFlightSpeed,          QJsonValue::Double, false },        // Not required since it was missing from initial implementation
         };
+        // clang-format on
         if (!JsonParsing::validateKeys(innerObject, followTerrainKeyInfoList, errorString)) {
             return false;
         }
@@ -438,13 +443,7 @@ void TransectStyleComplexItem::_rebuildTransects(void)
         break;
     }
 
-    // Calc bounding cube
-    double north = 0.0;
-    double south = 180.0;
-    double east  = 0.0;
-    double west  = 360.0;
-    double bottom = 100000.;
-    double top = 0.;
+    QList<QGeoCoordinate> transectCoordinates;
     // Generate the visuals transect representation
     _visualTransectPoints.clear();
     _visualTransectEntryIndices.clear();
@@ -457,20 +456,11 @@ void TransectStyleComplexItem::_rebuildTransects(void)
                 _visualTransectExitIndices.append(_visualTransectPoints.count());
             }
             _visualTransectPoints.append(QVariant::fromValue(coordInfo.coord));
-            double lat = coordInfo.coord.latitude()  + 90.0;
-            double lon = coordInfo.coord.longitude() + 180.0;
-            north   = fmax(north, lat);
-            south   = fmin(south, lat);
-            east    = fmax(east,  lon);
-            west    = fmin(west,  lon);
-            bottom  = fmin(bottom, coordInfo.coord.altitude());
-            top     = fmax(top, coordInfo.coord.altitude());
+            transectCoordinates.append(coordInfo.coord);
         }
     }
     //-- Update bounding cube for airspace management control
-    _setBoundingCube(QGCGeoBoundingCube(
-                         QGeoCoordinate(north - 90.0, west - 180.0, bottom),
-                         QGeoCoordinate(south - 90.0, east - 180.0, top)));
+    _setBoundingCube(QGCGeoBoundingCube::around(transectCoordinates));
     emit visualTransectPointsChanged();
 
     _entryCoordinate = _visualTransectPoints.count() ? _visualTransectPoints.first().value<QGeoCoordinate>() : QGeoCoordinate();
@@ -595,16 +585,10 @@ void TransectStyleComplexItem::_reallyQueryTransectsPathHeightInfo(void)
     qCDebug(TransectStyleComplexItemLog) << "_reallyQueryTransectsPathHeightInfo";
 
     // Clear any previous queries
-    if (_currentTerrainPolyPathQuery) {
-        disconnect(_currentTerrainPolyPathQuery);
-        _currentTerrainPolyPathQuery = nullptr;
-    }
-    if (_currentTerrainAtCoordinateQuery) {
-        disconnect(_currentTerrainAtCoordinateQuery);
-        _currentTerrainAtCoordinateQuery = nullptr;
-    }
+    _terrainPathRequest.cancel();
+    _terrainCoordRequest.cancel();
 
-    // Append all transects into a single PolyPath query
+    // Append all transects into a single path query
     QList<QGeoCoordinate> transectPoints;
     for (const QList<CoordInfo_t>& transect: _transects) {
         for (const CoordInfo_t& coordInfo: transect) {
@@ -613,9 +597,8 @@ void TransectStyleComplexItem::_reallyQueryTransectsPathHeightInfo(void)
     }
 
     if (transectPoints.count() > 1) {
-        _currentTerrainPolyPathQuery = new TerrainPolyPathQuery(true /* autoDelete */);
-        connect(_currentTerrainPolyPathQuery, &TerrainPolyPathQuery::terrainDataReceived, this, &TransectStyleComplexItem::_polyPathTerrainData);
-        _currentTerrainPolyPathQuery->requestData(transectPoints);
+        _terrainPathRequest = TerrainElevation::instance()->requestPathHeights(
+            transectPoints, this, [this](const TerrainPathHeights& result) { _polyPathTerrainData(result); });
     }
 }
 
@@ -625,11 +608,9 @@ void TransectStyleComplexItem::_queryMissionItemCoordHeights(void)
 
     _rgFlyThroughMissionItemCoords.clear();
 
-    if (_currentTerrainAtCoordinateQuery) {
-        qCWarning(TransectStyleComplexItemLog) << "Internal error: _queryMissionItemCoordHeights called multiple times";
+    if (_terrainCoordRequest.isActive()) {
         // We are already waiting on another query. We don't care about those results any more.
-        disconnect(_currentTerrainPolyPathQuery);
-        _currentTerrainPolyPathQuery = nullptr;
+        qCWarning(TransectStyleComplexItemLog) << "Internal error: _queryMissionItemCoordHeights called multiple times";
     }
 
     // We need terrain heights below each mission item we fly through which is terrain frame
@@ -643,42 +624,40 @@ void TransectStyleComplexItem::_queryMissionItemCoordHeights(void)
     }
 
     if (_rgFlyThroughMissionItemCoords.count()) {
-        _currentTerrainAtCoordinateQuery = new TerrainAtCoordinateQuery(true /* autoDelete */);
-        connect(_currentTerrainAtCoordinateQuery, &TerrainAtCoordinateQuery::terrainDataReceived, this, &TransectStyleComplexItem::_missionItemCoordTerrainData);
-        _currentTerrainAtCoordinateQuery->requestData(_rgFlyThroughMissionItemCoords);
+        _terrainCoordRequest = TerrainElevation::instance()->requestHeights(
+            _rgFlyThroughMissionItemCoords, this,
+            [this](const TerrainHeights& result) { _missionItemCoordTerrainData(result); });
     }
 }
 
-void TransectStyleComplexItem::_polyPathTerrainData(bool success, const QList<TerrainPathQuery::PathHeightInfo_t>& rgPathHeightInfo)
+void TransectStyleComplexItem::_polyPathTerrainData(const TerrainPathHeights& result)
 {
-    qCDebug(TransectStyleComplexItemLog) << "_polyPathTerrainData" << success;
+    qCDebug(TransectStyleComplexItemLog) << "_polyPathTerrainData" << result.ok();
 
     _rgPathHeightInfo.clear();
     emit readyForSaveStateChanged();
 
-    if (success) {
+    if (result.ok()) {
         // Now that we have terrain data we can adjust
-        _rgPathHeightInfo = rgPathHeightInfo;
+        _rgPathHeightInfo = result.segments;
         _adjustForAvailableTerrainData();
         emit readyForSaveStateChanged();
     }
-    _currentTerrainPolyPathQuery = nullptr;
 }
 
-void TransectStyleComplexItem::_missionItemCoordTerrainData(bool success, QList<double> heights)
+void TransectStyleComplexItem::_missionItemCoordTerrainData(const TerrainHeights& result)
 {
-    qCDebug(TransectStyleComplexItemLog) << "_polyPathTerrainData" << success;
+    qCDebug(TransectStyleComplexItemLog) << "_missionItemCoordTerrainData" << result.ok();
 
     _rgPathHeightInfo.clear();
     emit readyForSaveStateChanged();
 
-    if (success) {
+    if (result.ok()) {
         // Now that we have terrain data we can adjust
-        _rgFlyThroughMissionItemCoordsTerrainHeights = heights;
+        _rgFlyThroughMissionItemCoordsTerrainHeights = result.heights;
         _adjustForAvailableTerrainData();
         emit readyForSaveStateChanged();
     }
-    _currentTerrainPolyPathQuery = nullptr;
 }
 
 TransectStyleComplexItem::ReadyForSaveState TransectStyleComplexItem::readyForSaveState(void) const
@@ -755,8 +734,10 @@ double TransectStyleComplexItem::_altitudeBetweenCoords(const QGeoCoordinate& fr
 ///     @param fromIndex First height index to consider
 ///     @param fromIndex Last height index to consider
 ///     @param[out] maxHeight Maximum height
-/// @return index within PathHeightInfo_t.heights which contains maximum height, -1 no height data in between from and to indices
-int TransectStyleComplexItem::_maxPathHeight(const TerrainPathQuery::PathHeightInfo_t& pathHeightInfo, int fromIndex, int toIndex, double& maxHeight)
+/// @return index within pathHeightInfo.heights which contains maximum height, -1 no height data in between from and to
+/// indices
+int TransectStyleComplexItem::_maxPathHeight(const TerrainPathHeights::Segment& pathHeightInfo, int fromIndex,
+                                             int toIndex, double& maxHeight)
 {
     maxHeight = qQNaN();
 
@@ -1371,6 +1352,13 @@ double TransectStyleComplexItem::editableAlt() const
     return _cameraCalc.distanceToSurface()->rawValue().toDouble();
 }
 
+bool TransectStyleComplexItem::_flightPathAltitudesAreAmsl(void) const
+{
+    // A terrain frame flight path is built at its height above the terrain, until terrain heights are added to it
+    return _cameraCalc.distanceMode() != QGroundControlQmlGlobal::AltitudeFrameTerrain ||
+           _rgPathHeightInfo.count() != 0;
+}
+
 double TransectStyleComplexItem::amslEntryAlt(void) const
 {
     double alt                  = qQNaN();
@@ -1404,7 +1392,7 @@ double TransectStyleComplexItem::amslEntryAlt(void) const
                 }
             }
         } else {
-            if (_rgFlightPathCoordInfo.count() != 0) {
+            if (_rgFlightPathCoordInfo.count() != 0 && _flightPathAltitudesAreAmsl()) {
                 alt = _rgFlightPathCoordInfo.first().coord.altitude();
             }
         }
@@ -1448,7 +1436,7 @@ double TransectStyleComplexItem::amslExitAlt(void) const
                 }
             }
         } else {
-            if (_rgFlightPathCoordInfo.count() != 0) {
+            if (_rgFlightPathCoordInfo.count() != 0 && _flightPathAltitudesAreAmsl()) {
                 alt = _rgFlightPathCoordInfo.last().coord.altitude();
             }
         }
