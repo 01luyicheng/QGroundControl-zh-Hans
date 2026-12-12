@@ -95,7 +95,7 @@ Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`
 
 ## 构建
 
-本仓库使用上游自带的 composite actions 构建(Qt 6.12)。推 `zh-v*` 格式的 tag 会触发 `release-zh.yml` 自动构建 Linux AppImage 与 Windows 安装包并发布 Release。
+本仓库使用上游自带的 composite actions 构建(Qt 6.12)。发布由手动触发 `release-zh.yml` 完成:先推送 `zh-v*` 格式的 tag,再执行 `gh workflow run release-zh.yml -f tag=<tag>`,即可构建 Linux AppImage 与 Windows 安装包并发布 Release。发布只走 `workflow_dispatch`,是为了让本仓库继续满足上游“所有 tag 触发的工作流必须共用同一 tag 过滤器、并先校验 Stable* 分支”的 CI 契约。
 
 ```bash
 cmake -B build --preset Linux

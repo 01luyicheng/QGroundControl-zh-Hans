@@ -1,10 +1,10 @@
 name: Release zh-Hans
 
-# Push a tag like zh-v1.28.8 to build Linux AppImage + Windows installer and publish a zh-Hans release.
+# Build Linux AppImage + Windows installer for an existing zh-v* tag and publish a zh-Hans release.
+# Releases are started by hand so that this fork keeps the upstream rule that tag-triggered
+# workflows must share one tag filter and check a Stable* branch first:
+#   gh workflow run release-zh.yml -f tag=zh-v5.2.0.14
 on:
-  push:
-    tags:
-      - 'zh-v*'
   workflow_dispatch:
     inputs:
       tag:
@@ -97,9 +97,12 @@ jobs:
           - 校验(Windows):执行 certutil -hashfile QGroundControl-installer-AMD64.exe SHA256,并与 .sha256 文件比对
           EOF
           appimage=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-*.AppImage' | head -n1)
+          test -n "$appimage" && test -f "$appimage"
           (cd "$(dirname "$appimage")" && sha256sum "$(basename "$appimage")" > "$(basename "$appimage").sha256")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$appimage" "$appimage.sha256" --clobber
+            # Keep the notes of a re-dispatched tag in step with this workflow.
+            gh release edit "$TAG" --notes-file "$notes"
           else
             gh release create "$TAG" --title "QGroundControl zh-Hans $TAG" \
               --notes-file "$notes" \
