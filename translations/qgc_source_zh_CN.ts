@@ -28672,4 +28672,12 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <translation>无效的压力测试次数（必须大于 0）：%1</translation>
     </message>
   </context>
+  <context>
+    <name>GeoMapView</name>
+    <message>
+      <location filename="../src/GeoMap/GeoMapView.qml" line="238"/>
+      <source>No network connection. Only cached map tiles are available.</source>
+      <translation>当前无网络连接，仅可使用已缓存的地图瓦片。</translation>
+    </message>
+  </context>
 </TS>
