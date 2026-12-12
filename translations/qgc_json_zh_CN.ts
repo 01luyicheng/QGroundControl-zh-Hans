@@ -2434,19 +2434,19 @@
       <extracomment>.groups[Video Display].heading</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>Video Display</source>
-      <translation type="unfinished">Video Display</translation>
+      <translation>视频显示</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[0]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>grid lines</source>
-      <translation type="unfinished">grid lines</translation>
+      <translation>网格线</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[1]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>telemetry overlay</source>
-      <translation type="unfinished">telemetry overlay</translation>
+      <translation>遥测叠加层</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[2]</extracomment>
@@ -2458,31 +2458,31 @@
       <extracomment>.groups[Video Display].keywords[3]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>display fit</source>
-      <translation type="unfinished">display fit</translation>
+      <translation>画面适配</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[4]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>fit width</source>
-      <translation type="unfinished">fit width</translation>
+      <translation>适应宽度</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[5]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>fit height</source>
-      <translation type="unfinished">fit height</translation>
+      <translation>适应高度</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[6]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>fill</source>
-      <translation type="unfinished">fill</translation>
+      <translation>填充</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[7]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>crop</source>
-      <translation type="unfinished">crop</translation>
+      <translation>裁剪</translation>
     </message>
     <message>
       <extracomment>.groups[Local Video Storage].heading</extracomment>
@@ -2536,13 +2536,13 @@
       <extracomment>.groups[Local Video Storage].keywords[7]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>encoder</source>
-      <translation type="unfinished">encoder</translation>
+      <translation>编码器</translation>
     </message>
     <message>
       <extracomment>.groups[Local Video Storage].keywords[8]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>quality</source>
-      <translation type="unfinished">quality</translation>
+      <translation>质量</translation>
     </message>
   </context>
   <context>
@@ -7121,13 +7121,13 @@
       <extracomment>.QGC.MetaData.Facts[androidUsePosixSerial].shortDesc</extracomment>
       <location filename="../src/Settings/App.SettingsGroup.json"/>
       <source>Makes the device's built-in serial ports available in addition to USB serial devices.</source>
-      <translation type="unfinished">Makes the device's built-in serial ports available in addition to USB serial devices.</translation>
+      <translation>除 USB 串行设备外，还允许使用设备内置串口。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[androidUsePosixSerial].longDesc</extracomment>
       <location filename="../src/Settings/App.SettingsGroup.json"/>
       <source>If this option is enabled, the built-in serial ports (/dev/tty*) are available in addition to USB serial devices. This requires a device which allows access to the serial ports. Turning the option off closes connections that use a built-in serial port.</source>
-      <translation type="unfinished">If this option is enabled, the built-in serial ports (/dev/tty*) are available in addition to USB serial devices. This requires a device which allows access to the serial ports. Turning the option off closes connections that use a built-in serial port.</translation>
+      <translation>启用此选项后，除 USB 串行设备外，还可使用内置串口 (/dev/tty*)。这需要设备允许访问串口。关闭此选项会断开使用内置串口的连接。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[androidUsePosixSerial].label</extracomment>
@@ -7768,7 +7768,7 @@
       <extracomment>.QGC.MetaData.Facts[geoMapCameraMode].shortDesc</extracomment>
       <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
       <source>2D or 3D mode the GeoMap engine Fly View map was last left in.</source>
-      <translation type="unfinished">2D or 3D mode the GeoMap engine Fly View map was last left in.</translation>
+      <translation>GeoMap 引擎飞行视图地图上次使用的 2D 或 3D 模式。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraMode].enumStrings</extracomment>
@@ -7781,31 +7781,31 @@
       <extracomment>.QGC.MetaData.Facts[geoMapCameraMode].label</extracomment>
       <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
       <source>GeoMap camera mode</source>
-      <translation type="unfinished">GeoMap camera mode</translation>
+      <translation>GeoMap 相机模式</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraHeading].shortDesc</extracomment>
       <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
       <source>Heading the GeoMap engine Fly View map was last left at.</source>
-      <translation type="unfinished">Heading the GeoMap engine Fly View map was last left at.</translation>
+      <translation>GeoMap 引擎飞行视图地图上次的朝向。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraHeading].label</extracomment>
       <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
       <source>GeoMap camera heading</source>
-      <translation type="unfinished">GeoMap camera heading</translation>
+      <translation>GeoMap 相机朝向</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraTilt].shortDesc</extracomment>
       <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
       <source>Tilt from top-down the GeoMap engine Fly View map was last left at.</source>
-      <translation type="unfinished">Tilt from top-down the GeoMap engine Fly View map was last left at.</translation>
+      <translation>GeoMap 引擎飞行视图地图上次相对于俯视的倾斜角。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraTilt].label</extracomment>
       <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
       <source>GeoMap camera tilt</source>
-      <translation type="unfinished">GeoMap camera tilt</translation>
+      <translation>GeoMap 相机倾斜角</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[guidedMinimumAltitude].shortDesc</extracomment>
@@ -9090,7 +9090,7 @@
       <extracomment>.QGC.MetaData.Facts[useGeoMapEngine].shortDesc</extracomment>
       <location filename="../src/Settings/PlanView.SettingsGroup.json"/>
       <source>Use the experimental GeoMap 2D/3D engine for the Plan View map (preview feature). Waypoints, rally points and fences can be edited on the map, but pattern editing on the map is not supported yet.</source>
-      <translation type="unfinished">Use the experimental GeoMap 2D/3D engine for the Plan View map (preview feature). Waypoints, rally points and fences can be edited on the map, but pattern editing on the map is not supported yet.</translation>
+      <translation>在计划视图地图中使用实验性 GeoMap 2D/3D 引擎（预览功能）。可在地图上编辑航点、集合点和围栏，但尚不支持在地图上编辑航线模式。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[useGeoMapEngine].label</extracomment>
@@ -10025,13 +10025,13 @@
       <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Shows the video with this aspect ratio instead of its own.</source>
-      <translation type="unfinished">Shows the video with this aspect ratio instead of its own.</translation>
+      <translation>按此宽高比显示视频，而不使用视频自身的宽高比。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Auto shows the video with the aspect ratio of its frames. For a camera whose video looks squeezed or stretched, choose the ratio of its picture: the video, and the photos taken of it, are then stretched to that ratio. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Changing between Auto and a ratio restarts the video stream.</source>
-      <translation type="unfinished">Auto shows the video with the aspect ratio of its frames. For a camera whose video looks squeezed or stretched, choose the ratio of its picture: the video, and the photos taken of it, are then stretched to that ratio. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Changing between Auto and a ratio restarts the video stream.</translation>
+      <translation>「自动」按视频帧的宽高比显示。如果摄像头画面看起来被压缩或拉伸，请选择其实际画面比例：视频及从中拍摄的照片都会调整到该比例。此设置作用于此处选择的视频源，不适用于载具摄像头公布的视频流，也不适用于 USB 摄像头。在「自动」和固定比例之间切换会重启视频流。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].enumStrings</extracomment>
@@ -10057,7 +10057,7 @@
       <extracomment>.QGC.MetaData.Facts[gridLines].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Draws a grid over the video.</source>
-      <translation type="unfinished">Draws a grid over the video.</translation>
+      <translation>在视频上叠加网格。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[gridLines].longDesc</extracomment>
@@ -10100,7 +10100,7 @@
       <extracomment>.QGC.MetaData.Facts[videoFit].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>How the video fills its view when the two differ in shape.</source>
-      <translation type="unfinished">How the video fills its view when the two differ in shape.</translation>
+      <translation>当视频与显示区域形状不同时，视频如何填充显示区域。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[videoFit].longDesc</extracomment>
@@ -10207,13 +10207,13 @@
       <extracomment>.QGC.MetaData.Facts[rtspTimeout].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>How long an RTSP video stream may deliver nothing before it counts as lost.</source>
-      <translation type="unfinished">How long an RTSP video stream may deliver nothing before it counts as lost.</translation>
+      <translation>RTSP 视频流最长可多久没有数据，超过该时间即判定为丢失。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtspTimeout].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>An RTSP stream that delivers nothing for this long counts as lost; the first data of a connection may take 5 s longer. Auto-reconnect on stream loss decides whether the stream then reconnects or stops. Only RTSP streams use this setting, including those a camera announces. UDP, TCP and MPEG-TS streams count as lost after 3 s, and a UDP stream that hasn't started yet is awaited without limit.</source>
-      <translation type="unfinished">An RTSP stream that delivers nothing for this long counts as lost; the first data of a connection may take 5 s longer. Auto-reconnect on stream loss decides whether the stream then reconnects or stops. Only RTSP streams use this setting, including those a camera announces. UDP, TCP and MPEG-TS streams count as lost after 3 s, and a UDP stream that hasn't started yet is awaited without limit.</translation>
+      <translation>RTSP 流连续这么久没有数据即判定为丢失；建立连接后的首批数据可能再多等 5 秒。「流丢失后自动重连」决定随后是重连还是停止。仅 RTSP 流使用此设置，包括摄像头公布的流。UDP、TCP 和 MPEG-TS 流在 3 秒后判定为丢失；尚未开始的 UDP 流会无限期等待。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtspTimeout].label</extracomment>
@@ -10288,7 +10288,7 @@
       <extracomment>.QGC.MetaData.Facts[rtpJitterLatencyMs].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Latency budget for the RTP jitter buffer (rtspsrc.latency / rtpjitterbuffer.latency). Lower = less glass-to-glass delay; higher = more headroom for packet reordering and retransmission. The default of 80 ms allows RFC 4588 retransmission to recover lost packets before the playout deadline; values &lt;40 ms effectively disable retransmission. An MPEG-TS stream over UDP is delayed by this value as well, and by at least 100 ms. Ignored when Low Latency Mode is enabled.</source>
-      <translation type="unfinished">Latency budget for the RTP jitter buffer (rtspsrc.latency / rtpjitterbuffer.latency). Lower = less glass-to-glass delay; higher = more headroom for packet reordering and retransmission. The default of 80 ms allows RFC 4588 retransmission to recover lost packets before the playout deadline; values &lt;40 ms effectively disable retransmission. An MPEG-TS stream over UDP is delayed by this value as well, and by at least 100 ms. Ignored when Low Latency Mode is enabled.</translation>
+      <translation>RTP 抖动缓冲区的延迟预算（rtspsrc.latency / rtpjitterbuffer.latency）。越低，端到端延迟越小；越高，为数据包重排和重传留出的余量越大。默认 80 ms 可让 RFC 4588 重传在播放期限前恢复丢失的数据包；低于 40 ms 实际上会禁用重传。UDP 上的 MPEG-TS 流也会增加此延迟，且至少增加 100 ms。启用低延迟模式时忽略此设置。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtpJitterLatencyMs].label</extracomment>
@@ -10307,13 +10307,13 @@
       <extracomment>.QGC.MetaData.Facts[rtspAutoReconnect].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Reconnects a lost or failed video stream of any transport: RTSP, UDP, TCP or MPEG-TS.</source>
-      <translation type="unfinished">Reconnects a lost or failed video stream of any transport: RTSP, UDP, TCP or MPEG-TS.</translation>
+      <translation>重新连接丢失或失败的任意传输类型视频流：RTSP、UDP、TCP 或 MPEG-TS。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtspAutoReconnect].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Applies to every network video stream, whatever its transport, whether it is the configured source or one a camera announces. When enabled, a stream that is lost or fails reconnects after 1 s, then after waits that double up to 30 s. When disabled, the stream stops after its first failure. USB cameras don't use this setting.</source>
-      <translation type="unfinished">Applies to every network video stream, whatever its transport, whether it is the configured source or one a camera announces. When enabled, a stream that is lost or fails reconnects after 1 s, then after waits that double up to 30 s. When disabled, the stream stops after its first failure. USB cameras don't use this setting.</translation>
+      <translation>适用于所有网络视频流，无论采用何种传输方式，也无论是已配置的视频源还是摄像头公布的流。启用后，流丢失或失败会在 1 秒后重连，之后等待时间逐次翻倍，最长 30 秒。禁用后，流在首次失败时停止。USB 摄像头不使用此设置。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtspAutoReconnect].label</extracomment>
@@ -10338,7 +10338,7 @@
       <extracomment>.QGC.MetaData.Facts[videoBackend].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>GStreamer plays every stream source and records them. Qt Multimedia plays them with FFmpeg: RTSP, MPEG-TS over UDP or TCP, and H.264 or H.265 RTP over UDP with payload type 96. It records a stream by encoding the video on display anew, with the Recording Codec and Recording Quality settings, and the decoder, CPU video path and RTP jitter latency settings don't apply to it. Changing it restarts the video stream.</source>
-      <translation type="unfinished">GStreamer plays every stream source and records them. Qt Multimedia plays them with FFmpeg: RTSP, MPEG-TS over UDP or TCP, and H.264 or H.265 RTP over UDP with payload type 96. It records a stream by encoding the video on display anew, with the Recording Codec and Recording Quality settings, and the decoder, CPU video path and RTP jitter latency settings don't apply to it. Changing it restarts the video stream.</translation>
+      <translation>GStreamer 可播放并录制所有流源。Qt Multimedia 使用 FFmpeg 播放：RTSP、UDP 或 TCP 上的 MPEG-TS，以及负载类型为 96 的 UDP H.264/H.265 RTP。它通过重新编码显示中的视频来录制流，并使用「录制编码器」和「录制质量」设置；解码器、CPU 视频路径和 RTP 抖动延迟设置不适用于此录制方式。更改此设置会重启视频流。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[videoBackend].enumStrings</extracomment>
@@ -10396,19 +10396,19 @@
       <extracomment>.QGC.MetaData.Facts[softwareDecoderThreads].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Frames a software video decoder decodes at once, each on a CPU core of its own. Above 1, each delays the video by a frame.</source>
-      <translation type="unfinished">Frames a software video decoder decodes at once, each on a CPU core of its own. Above 1, each delays the video by a frame.</translation>
+      <translation>软件视频解码器同时解码的帧数，每帧使用独立 CPU 核心。大于 1 时，每增加一帧都会增加一帧的视频延迟。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[softwareDecoderThreads].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>A software decoder decodes one frame at a time, on one CPU core unless the camera sends its frames in slices. With 2 to 4 threads it decodes that many frames at once, for a computer too slow or too busy to decode the stream on one core, and the video is shown up to that many frames later: 67 ms with 2 threads at 30 frames per second. Hardware decoders don't use this setting. Changing it restarts the video stream.</source>
-      <translation type="unfinished">A software decoder decodes one frame at a time, on one CPU core unless the camera sends its frames in slices. With 2 to 4 threads it decodes that many frames at once, for a computer too slow or too busy to decode the stream on one core, and the video is shown up to that many frames later: 67 ms with 2 threads at 30 frames per second. Hardware decoders don't use this setting. Changing it restarts the video stream.</translation>
+      <translation>除非摄像头以分片方式发送帧，否则软件解码器在一个 CPU 核心上一次解码一帧。对于单核心解码过慢或过忙的计算机，使用 2 到 4 个线程可同时解码相应数量的帧，视频显示也会延后相应帧数：30 fps、2 线程时约为 67 ms。硬件解码器不使用此设置。更改此设置会重启视频流。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[softwareDecoderThreads].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Software decoder threads</source>
-      <translation type="unfinished">Software decoder threads</translation>
+      <translation>软件解码线程数</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[softwareDecoderThreads].keywords</extracomment>
@@ -10471,19 +10471,19 @@
       <extracomment>.QGC.MetaData.Facts[maxVideoTiles].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>How many other video sources are shown in tiles beside the main video. 0 shows none.</source>
-      <translation type="unfinished">How many other video sources are shown in tiles beside the main video. 0 shows none.</translation>
+      <translation>在主视频旁以小画面显示多少个其他视频源。0 表示不显示。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[maxVideoTiles].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Besides the main video, the video view shows the other streams of the vehicle's cameras, and the USB camera chosen for a tile, each in a small tile: at most this many, fewer where the video is too narrow for them, 0 for none. Each tile takes a network connection and a video decoder, of which tablets have few.</source>
-      <translation type="unfinished">Besides the main video, the video view shows the other streams of the vehicle's cameras, and the USB camera chosen for a tile, each in a small tile: at most this many, fewer where the video is too narrow for them, 0 for none. Each tile takes a network connection and a video decoder, of which tablets have few.</translation>
+      <translation>除主视频外，视频视图还会以小画面显示载具摄像头的其他视频流，以及选为小画面的 USB 摄像头：最多显示此数量；视频区域过窄时会减少；0 表示不显示。每个小画面都需要一个网络连接和视频解码器，而平板电脑的解码器数量通常较少。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[maxVideoTiles].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Video Tiles</source>
-      <translation type="unfinished">Video Tiles</translation>
+      <translation>视频小画面</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[maxVideoTiles].keywords</extracomment>
@@ -10496,19 +10496,19 @@
       <extracomment>.QGC.MetaData.Facts[uvcTileCamera].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>USB camera shown in a tile beside the video stream.</source>
-      <translation type="unfinished">USB camera shown in a tile beside the video stream.</translation>
+      <translation>在视频流旁以小画面显示的 USB 摄像头。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCamera].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>While the video source is a stream, this USB camera plays in a tile beside it. Empty for none. A camera that isn't attached stays selected and plays once it is plugged in.</source>
-      <translation type="unfinished">While the video source is a stream, this USB camera plays in a tile beside it. Empty for none. A camera that isn't attached stays selected and plays once it is plugged in.</translation>
+      <translation>当视频源为网络流时，此 USB 摄像头会在旁侧小画面播放。留空表示不显示。未连接的摄像头仍保持选中，插入后即可播放。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCamera].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>USB Camera Tile</source>
-      <translation type="unfinished">USB Camera Tile</translation>
+      <translation>USB 摄像头小画面</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCamera].keywords</extracomment>
@@ -10521,19 +10521,19 @@
       <extracomment>.QGC.MetaData.Facts[uvcTileCameraAsMainPicture].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Show the tile's USB camera as the main picture, with the video stream in its tile.</source>
-      <translation type="unfinished">Show the tile's USB camera as the main picture, with the video stream in its tile.</translation>
+      <translation>将小画面中的 USB 摄像头显示为主画面，视频流改为小画面。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCameraAsMainPicture].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Set by a tap on the USB camera's tile, and cleared by a tap on the stream's tile or when another USB camera is chosen for the tile. While it is set, the camera is the main picture whenever it plays beside the stream, also after a restart or after the camera was unplugged.</source>
-      <translation type="unfinished">Set by a tap on the USB camera's tile, and cleared by a tap on the stream's tile or when another USB camera is chosen for the tile. While it is set, the camera is the main picture whenever it plays beside the stream, also after a restart or after the camera was unplugged.</translation>
+      <translation>点击 USB 摄像头小画面即可设置；点击视频流小画面，或为小画面选择另一个 USB 摄像头即可清除。设置后，只要该摄像头在视频流旁播放，就会作为主画面；重启应用或拔出摄像头后，此设置仍会保留。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCameraAsMainPicture].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>USB Camera Tile As Main Picture</source>
-      <translation type="unfinished">USB Camera Tile As Main Picture</translation>
+      <translation>USB 摄像头小画面作为主画面</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcCameraFormat].shortDesc</extracomment>
@@ -10735,19 +10735,19 @@
       <extracomment>.QGC.MetaData.Facts[uvcRecordingCodec].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Video codec tried first for the recordings QGroundControl encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.</source>
-      <translation type="unfinished">Video codec tried first for the recordings QGroundControl encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.</translation>
+      <translation>QGroundControl 自行编码录制时优先尝试的视频编解码器：包括 USB 摄像头录制，以及使用 Qt Multimedia 视频后端时的视频流录制。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingCodec].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. One of the codecs Qt can encode on this computer, by its QMediaFormat::VideoCodec key, such as "H264". Empty (Auto), or a codec the encoder turns down, records with the first of H.264, H.265, AV1, VP9, MPEG-4 Part 2 and MPEG-2 that encodes.</source>
-      <translation type="unfinished">Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. One of the codecs Qt can encode on this computer, by its QMediaFormat::VideoCodec key, such as "H264". Empty (Auto), or a codec the encoder turns down, records with the first of H.264, H.265, AV1, VP9, MPEG-4 Part 2 and MPEG-2 that encodes.</translation>
+      <translation>适用于 QGroundControl 自行编码的录制：USB 摄像头录制，以及使用 Qt Multimedia 视频后端时的视频流录制。不适用于 GStreamer 录制的流，后者在数据到达时直接保存。填写 Qt 在本机可编码的编解码器之一，使用其 QMediaFormat::VideoCodec 键，例如「H264」。留空（自动），或编码器拒绝所填编解码器时，将依次尝试 H.264、H.265、AV1、VP9、MPEG-4 Part 2 和 MPEG-2，采用第一个可编码的格式。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingCodec].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Recording Codec</source>
-      <translation type="unfinished">Recording Codec</translation>
+      <translation>录制编码器</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingCodec].keywords</extracomment>
@@ -10760,13 +10760,13 @@
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Quality of the recordings QGroundControl encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.</source>
-      <translation type="unfinished">Quality of the recordings QGroundControl encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.</translation>
+      <translation>QGroundControl 自行编码录制的质量：包括 USB 摄像头录制，以及使用 Qt Multimedia 视频后端时的视频流录制。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. How much detail such a recording keeps, which sets how large its file gets: Qt's encoders aim at a constant quality rather than a bit rate. On Android the quality sets a bit rate instead, and a defect in Qt 6.12 makes the files several times larger than that bit rate.</source>
-      <translation type="unfinished">Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. How much detail such a recording keeps, which sets how large its file gets: Qt's encoders aim at a constant quality rather than a bit rate. On Android the quality sets a bit rate instead, and a defect in Qt 6.12 makes the files several times larger than that bit rate.</translation>
+      <translation>适用于 QGroundControl 自行编码的录制：USB 摄像头录制，以及使用 Qt Multimedia 视频后端时的视频流录制。不适用于 GStreamer 录制的流，后者在数据到达时直接保存。此设置决定录制保留的细节量，并影响文件大小：Qt 编码器以恒定质量而非固定码率为目标。在 Android 上，质量改为设置码率；Qt 6.12 的一个缺陷会使生成文件达到该码率预期大小的数倍。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].enumStrings</extracomment>
@@ -10779,7 +10779,7 @@
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Recording Quality</source>
-      <translation type="unfinished">Recording Quality</translation>
+      <translation>录制质量</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].keywords</extracomment>
@@ -11111,13 +11111,13 @@
       <extracomment>.QGC.MetaData.Facts[ecuIndex].shortDesc</extracomment>
       <location filename="../src/Vehicle/FactGroups/EFIFact.json"/>
       <source>ECU Index</source>
-      <translation type="unfinished">ECU Index</translation>
+      <translation>ECU 索引</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rpm].shortDesc</extracomment>
       <location filename="../src/Vehicle/FactGroups/EFIFact.json"/>
       <source>RPM</source>
-      <translation type="unfinished">RPM</translation>
+      <translation>转速</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[fuelConsumed].shortDesc</extracomment>
@@ -11153,7 +11153,7 @@
       <extracomment>.QGC.MetaData.Facts[baroPress].shortDesc</extracomment>
       <location filename="../src/Vehicle/FactGroups/EFIFact.json"/>
       <source>Barometric Pressure</source>
-      <translation type="unfinished">Barometric Pressure</translation>
+      <translation>大气压力</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[intakePress].shortDesc</extracomment>

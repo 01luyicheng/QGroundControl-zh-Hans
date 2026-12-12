@@ -2642,67 +2642,67 @@
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="34"/>
       <source>Motor %1 is next.</source>
-      <translation type="unfinished">Motor %1 is next.</translation>
+      <translation>下一个是电机 %1。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="37"/>
       <source>Motor %1 is pulsing. Click the position on the diagram where the spinning motor is.</source>
-      <translation type="unfinished">Motor %1 is pulsing. Click the position on the diagram where the spinning motor is.</translation>
+      <translation>电机 %1 正在脉动。请在示意图上点击正在转动的电机所在位置。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="41"/>
       <source>Reboot the vehicle before identifying motors, so it is using the current settings.</source>
-      <translation type="unfinished">Reboot the vehicle before identifying motors, so it is using the current settings.</translation>
+      <translation>识别电机前请重启载具，使其使用当前设置。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="43"/>
       <source>Enable motors and set the throttle, then click Identify Motors. Each motor pulses in turn so you can click where it is on the diagram.</source>
-      <translation type="unfinished">Enable motors and set the throttle, then click Identify Motors. Each motor pulses in turn so you can click where it is on the diagram.</translation>
+      <translation>启用电机并设置油门，然后点击「识别电机」。每个电机会依次脉动，你可以在示意图上点击它的位置。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="46"/>
       <source>All motors are in the expected positions.</source>
-      <translation type="unfinished">All motors are in the expected positions.</translation>
+      <translation>所有电机均位于预期位置。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="49"/>
       <source>Motors shown in red are not in the expected position. Apply the changes below to reassign the motor outputs to match where each motor is.</source>
-      <translation type="unfinished">Motors shown in red are not in the expected position. Apply the changes below to reassign the motor outputs to match where each motor is.</translation>
+      <translation>红色显示的电机不在预期位置。应用下面的更改，重新分配电机输出，使其与每个电机的实际位置对应。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="51"/>
       <source>Motors shown in red are not in the expected position. Check the frame class and type settings, and which flight controller output each motor is connected to.</source>
-      <translation type="unfinished">Motors shown in red are not in the expected position. Check the frame class and type settings, and which flight controller output each motor is connected to.</translation>
+      <translation>红色显示的电机不在预期位置。请检查机架类别和类型设置，以及每个电机连接到哪个飞控输出。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="59"/>
       <source>Motor Identification</source>
-      <translation type="unfinished">Motor Identification</translation>
+      <translation>电机识别</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="74"/>
       <source>Identify Motors</source>
-      <translation type="unfinished">Identify Motors</translation>
+      <translation>识别电机</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="81"/>
       <source>Cancel</source>
-      <translation type="unfinished">Cancel</translation>
+      <translation>取消</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="89"/>
       <source>Front</source>
-      <translation type="unfinished">Front</translation>
+      <translation>机头前方</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="155"/>
       <source>Expected %1</source>
-      <translation type="unfinished">Expected %1</translation>
+      <translation>预期位置 %1</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentification.qml" line="185"/>
       <source>Apply Motor Order Fix</source>
-      <translation type="unfinished">Apply Motor Order Fix</translation>
+      <translation>应用电机顺序修正</translation>
     </message>
   </context>
   <context>
@@ -2710,17 +2710,17 @@
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentificationController.cc" line="234"/>
       <source>Motor %1</source>
-      <translation type="unfinished">Motor %1</translation>
+      <translation>电机 %1</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentificationController.cc" line="240"/>
       <source>%1: %2 to %3</source>
-      <translation type="unfinished">%1: %2 to %3</translation>
+      <translation>%1：%2 到 %3</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMMotorIdentificationController.cc" line="375"/>
       <source>Motor identification stopped because the vehicle did not accept the motor test.</source>
-      <translation type="unfinished">Motor identification stopped because the vehicle did not accept the motor test.</translation>
+      <translation>电机识别已停止，因为载具未接受电机测试。</translation>
     </message>
   </context>
   <context>
@@ -4054,17 +4054,17 @@ Please place your vehicle in water, click the button, and wait. Note that the th
     <message>
       <location filename="../src/Android/AndroidInterface.cc" line="219"/>
       <source>Background activity</source>
-      <translation type="unfinished">Background activity</translation>
+      <translation>后台活动</translation>
     </message>
     <message>
       <location filename="../src/Android/AndroidInterface.cc" line="221"/>
       <source>%1 is running</source>
-      <translation type="unfinished">%1 is running</translation>
+      <translation>%1 正在运行</translation>
     </message>
     <message>
       <location filename="../src/Android/AndroidInterface.cc" line="222"/>
       <source>Active in the background while a vehicle is connected or video is recording.</source>
-      <translation type="unfinished">Active in the background while a vehicle is connected or video is recording.</translation>
+      <translation>连接载具或录制视频时在后台保持活动。</translation>
     </message>
   </context>
   <context>
@@ -4205,12 +4205,12 @@ Please place your vehicle in water, click the button, and wait. Note that the th
     <message>
       <location filename="../src/Settings/AppSettings.cc" line="105"/>
       <source>This version of Android does not allow saving to the SD card. Application data is saved in the Documents folder.</source>
-      <translation type="unfinished">This version of Android does not allow saving to the SD card. Application data is saved in the Documents folder.</translation>
+      <translation>此 Android 版本不允许保存到 SD 卡。应用数据将保存在「文档」文件夹中。</translation>
     </message>
     <message>
       <location filename="../src/Settings/AppSettings.cc" line="109"/>
       <source>Save to SD card specified for application data. But SD card is write protected. Using Documents folder.</source>
-      <translation type="unfinished">Save to SD card specified for application data. But SD card is write protected. Using Documents folder.</translation>
+      <translation>已指定将应用数据保存到 SD 卡，但 SD 卡处于写保护状态。将改用「文档」文件夹。</translation>
     </message>
     <message>
       <location filename="../src/Settings/AppSettings.cc" line="286"/>
@@ -6182,17 +6182,17 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/DecodingBranch.cc" line="313"/>
       <source>No decoder for %1 video is available.</source>
-      <translation type="unfinished">No decoder for %1 video is available.</translation>
+      <translation>没有可用于 %1 视频的解码器。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/DecodingBranch.cc" line="321"/>
       <source>The video decoder could not be set up.</source>
-      <translation type="unfinished">The video decoder could not be set up.</translation>
+      <translation>无法设置视频解码器。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/DecodingBranch.cc" line="408"/>
       <source>The video decoder could not be linked to the display.</source>
-      <translation type="unfinished">The video decoder could not be linked to the display.</translation>
+      <translation>无法将视频解码器连接到显示画面。</translation>
     </message>
   </context>
   <context>
@@ -9493,77 +9493,77 @@ VTOL</translation>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="340"/>
       <source>Basic</source>
-      <translation type="unfinished">Basic</translation>
+      <translation>基本</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="347"/>
       <source>Circular</source>
-      <translation type="unfinished">Circular</translation>
+      <translation>圆形</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="354"/>
       <source>Done Tracing</source>
-      <translation type="unfinished">Done Tracing</translation>
+      <translation>完成描绘</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="354"/>
       <source>Trace</source>
-      <translation type="unfinished">Trace</translation>
+      <translation>描绘</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="360"/>
       <source>Load KML/SHP...</source>
-      <translation type="unfinished">Load KML/SHP...</translation>
+      <translation>加载 KML/SHP...</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="366"/>
       <source>Click in the map to add vertices. Click 'Done Tracing' when finished.</source>
-      <translation type="unfinished">Click in the map to add vertices. Click 'Done Tracing' when finished.</translation>
+      <translation>点击地图添加顶点。完成后点击「完成描绘」。</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="367"/>
       <source>Polygon Tools</source>
-      <translation type="unfinished">Polygon Tools</translation>
+      <translation>多边形工具</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="375"/>
       <source>Select Polygon File</source>
-      <translation type="unfinished">Select Polygon File</translation>
+      <translation>选择多边形文件</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="395"/>
       <source>Remove vertex</source>
-      <translation type="unfinished">Remove vertex</translation>
+      <translation>删除顶点</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="406"/>
       <source>Set radius...</source>
-      <translation type="unfinished">Set radius...</translation>
+      <translation>设置半径...</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="413"/>
       <source>Edit position...</source>
-      <translation type="unfinished">Edit position...</translation>
+      <translation>编辑位置...</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="437"/>
       <source>Edit Vertex Position</source>
-      <translation type="unfinished">Edit Vertex Position</translation>
+      <translation>编辑顶点位置</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="460"/>
       <source>Edit Center Position</source>
-      <translation type="unfinished">Edit Center Position</translation>
+      <translation>编辑中心位置</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="482"/>
       <source>Set Radius</source>
-      <translation type="unfinished">Set Radius</translation>
+      <translation>设置半径</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolygonVisuals.qml" line="502"/>
       <source>Enter circle radius.</source>
-      <translation type="unfinished">Enter circle radius.</translation>
+      <translation>输入圆半径。</translation>
     </message>
   </context>
   <context>
@@ -11741,23 +11741,23 @@ VTOL</translation>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="165"/>
       <source>Cannot connect '%1': its serial port is already open as the link '%2'. Disconnect that link first.</source>
-      <translation type="unfinished">Cannot connect '%1': its serial port is already open as the link '%2'. Disconnect that link first.</translation>
+      <translation>无法连接「%1」：其串口已作为连接「%2」打开。请先断开该连接。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="173"/>
       <source>Cannot connect '%1': the serial port is in use.</source>
-      <translation type="unfinished">Cannot connect '%1': the serial port is in use.</translation>
+      <translation>无法连接「%1」：串口正被占用。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="176"/>
       <source>Cannot connect '%1': the serial port is in use by %2.</source>
       <extracomment>%2 is what has the port open, such as "the GPS receiver"</extracomment>
-      <translation type="unfinished">Cannot connect '%1': the serial port is in use by %2.</translation>
+      <translation>无法连接「%1」：串口正被 %2 占用。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="218"/>
       <source>Cannot connect '%1': USB permission was denied.</source>
-      <translation type="unfinished">Cannot connect '%1': USB permission was denied.</translation>
+      <translation>无法连接「%1」：USB 权限被拒绝。</translation>
     </message>
     <message>
       <location filename="../src/Comms/LinkManager.cc" line="707"/>
@@ -13322,27 +13322,27 @@ VTOL</translation>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="381"/>
       <source>Telemetry log save path is not valid. %1</source>
-      <translation type="unfinished">Telemetry log save path is not valid. %1</translation>
+      <translation>遥测日志保存路径无效。%1</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="418"/>
       <source>Unable to save telemetry log '%1': '%2'. Rename it to .%3 to keep it, otherwise it is deleted the next time the application starts.</source>
-      <translation type="unfinished">Unable to save telemetry log '%1': '%2'. Rename it to .%3 to keep it, otherwise it is deleted the next time the application starts.</translation>
+      <translation>无法保存遥测日志「%1」：「%2」。如需保留，请将其重命名为 .%3；否则下次启动应用时会将其删除。</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="489"/>
       <source>MAVLink Logging failed. Could not reopen file '%1': '%2', logging disabled.</source>
-      <translation type="unfinished">MAVLink Logging failed. Could not reopen file '%1': '%2', logging disabled.</translation>
+      <translation>MAVLink 日志记录失败。无法重新打开文件「%1」：「%2」，日志记录已禁用。</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="517"/>
       <source>Application save directory is not set or does not exist.</source>
-      <translation type="unfinished">Application save directory is not set or does not exist.</translation>
+      <translation>应用保存目录未设置或不存在。</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="521"/>
       <source>Telemetry save directory "%1" does not exist.</source>
-      <translation type="unfinished">Telemetry save directory "%1" does not exist.</translation>
+      <translation>遥测保存目录「%1」不存在。</translation>
     </message>
   </context>
   <context>
@@ -22458,22 +22458,22 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/QtLocationPlugin/QGCMapEngineManager.cc" line="509"/>
       <source>Terrain elevation tiles left out of the import: %1.</source>
-      <translation type="unfinished">Terrain elevation tiles left out of the import: %1.</translation>
+      <translation>导入中跳过的地形高程瓦片：%1。</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCMapEngineManager.cc" line="512"/>
       <source>Elevation tile sets left out: %1.</source>
-      <translation type="unfinished">Elevation tile sets left out: %1.</translation>
+      <translation>跳过的高程瓦片集合：%1。</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCMapEngineManager.cc" line="515"/>
       <source>QGroundControl could not confirm that their terrain is of the current data version, so it could hold errors that have since been corrected. Download the terrain of those areas again.</source>
-      <translation type="unfinished">QGroundControl could not confirm that their terrain is of the current data version, so it could hold errors that have since been corrected. Download the terrain of those areas again.</translation>
+      <translation>QGroundControl 无法确认这些地形属于当前数据版本，因此其中可能包含后来已修正的错误。请重新下载这些区域的地形。</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCMapEngineManager.cc" line="517"/>
       <source>Terrain Not Imported</source>
-      <translation type="unfinished">Terrain Not Imported</translation>
+      <translation>地形未导入</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCMapEngineManager.cc" line="565"/>
@@ -25291,27 +25291,27 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/VideoManager/Receiver/SessionVideoReceiver.cc" line="67"/>
       <source>Unable to record video: the video stream has stopped.</source>
-      <translation type="unfinished">Unable to record video: the video stream has stopped.</translation>
+      <translation>无法录制视频：视频流已停止。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Receiver/SessionVideoReceiver.cc" line="93"/>
       <source>Unable to play the video stream %1.</source>
-      <translation type="unfinished">Unable to play the video stream %1.</translation>
+      <translation>无法播放视频流 %1。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Receiver/SessionVideoReceiver.cc" line="163"/>
       <source>Video stream failed: %1</source>
-      <translation type="unfinished">Video stream failed: %1</translation>
+      <translation>视频流失败：%1</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Receiver/SessionVideoReceiver.cc" line="191"/>
       <source>no video received for %1 s</source>
-      <translation type="unfinished">no video received for %1 s</translation>
+      <translation>已 %1 秒未收到视频</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Receiver/SessionVideoReceiver.cc" line="194"/>
       <source>no picture for %1 s</source>
-      <translation type="unfinished">no picture for %1 s</translation>
+      <translation>已 %1 秒无画面</translation>
     </message>
   </context>
   <context>
@@ -26361,32 +26361,32 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/Terrain/TerrainDataMonitor.cc" line="129"/>
       <source>An error in QGroundControl's terrain elevation data was corrected in version %1.</source>
-      <translation type="unfinished">An error in QGroundControl's terrain elevation data was corrected in version %1.</translation>
+      <translation>QGroundControl 地形高程数据中的一个错误已在版本 %1 中修正。</translation>
     </message>
     <message>
       <location filename="../src/Terrain/TerrainDataMonitor.cc" line="131"/>
       <source>What changed: %1</source>
-      <translation type="unfinished">What changed: %1</translation>
+      <translation>变更内容：%1</translation>
     </message>
     <message>
       <location filename="../src/Terrain/TerrainDataMonitor.cc" line="135"/>
       <source>Terrain you had already downloaded may hold the error and was removed. It downloads again as you use it, which needs an internet connection.</source>
-      <translation type="unfinished">Terrain you had already downloaded may hold the error and was removed. It downloads again as you use it, which needs an internet connection.</translation>
+      <translation>你已下载的地形可能包含该错误，因此已被移除。使用地图时会重新下载，这需要互联网连接。</translation>
     </message>
     <message>
       <location filename="../src/Terrain/TerrainDataMonitor.cc" line="139"/>
       <source>These offline terrain tile sets were removed: %1. Create them again to have their terrain offline.</source>
-      <translation type="unfinished">These offline terrain tile sets were removed: %1. Create them again to have their terrain offline.</translation>
+      <translation>以下离线地形瓦片集合已被移除：%1。如需离线使用这些地形，请重新创建。</translation>
     </message>
     <message>
       <location filename="../src/Terrain/TerrainDataMonitor.cc" line="144"/>
       <source>Plans made with the old data are not updated: check any that use terrain heights in the affected area. Terrain already stored on a vehicle is not updated either.</source>
-      <translation type="unfinished">Plans made with the old data are not updated: check any that use terrain heights in the affected area. Terrain already stored on a vehicle is not updated either.</translation>
+      <translation>使用旧数据制定的计划不会自动更新：请检查受影响区域内所有使用地形高度的计划。已存储在载具上的地形也不会更新。</translation>
     </message>
     <message>
       <location filename="../src/Terrain/TerrainDataMonitor.cc" line="147"/>
       <source>Terrain Data Corrected</source>
-      <translation type="unfinished">Terrain Data Corrected</translation>
+      <translation>地形数据已修正</translation>
     </message>
   </context>
   <context>
@@ -28081,33 +28081,33 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/Settings/VideoSettings.cc" line="38"/>
       <source>FFmpeg (experimental)</source>
-      <translation type="unfinished">FFmpeg (experimental)</translation>
+      <translation>FFmpeg（实验性）</translation>
     </message>
     <message>
       <location filename="../src/Settings/VideoSettings.cc" line="79"/>
       <source>None</source>
-      <translation type="unfinished">None</translation>
+      <translation>无</translation>
     </message>
     <message>
       <location filename="../src/Settings/VideoSettings.cc" line="90"/>
       <source>%1 (not connected)</source>
-      <translation type="unfinished">%1 (not connected)</translation>
+      <translation>%1（未连接）</translation>
     </message>
     <message>
       <location filename="../src/Settings/VideoSettings.cc" line="102"/>
       <location filename="../src/Settings/VideoSettings.cc" line="114"/>
       <source>Auto</source>
-      <translation type="unfinished">Auto</translation>
+      <translation>自动</translation>
     </message>
     <message>
       <location filename="../src/Settings/VideoSettings.cc" line="108"/>
       <source>%1 (not offered)</source>
-      <translation type="unfinished">%1 (not offered)</translation>
+      <translation>%1（未提供）</translation>
     </message>
     <message>
       <location filename="../src/Settings/VideoSettings.cc" line="120"/>
       <source>%1 (not available)</source>
-      <translation type="unfinished">%1 (not available)</translation>
+      <translation>%1（不可用）</translation>
     </message>
   </context>
   <context>
@@ -28115,22 +28115,22 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Qml/VideoSourceStats.qml" line="28"/>
       <source>USB Camera</source>
-      <translation type="unfinished">USB Camera</translation>
+      <translation>USB 摄像头</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/VideoSourceStats.qml" line="30"/>
       <source>Thermal</source>
-      <translation type="unfinished">Thermal</translation>
+      <translation>热成像</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/VideoSourceStats.qml" line="31"/>
       <source>Video</source>
-      <translation type="unfinished">Video</translation>
+      <translation>视频</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/VideoSourceStats.qml" line="38"/>
       <source>No video stream</source>
-      <translation type="unfinished">No video stream</translation>
+      <translation>无视频流</translation>
     </message>
   </context>
   <context>
@@ -28161,22 +28161,22 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/Toolbar/VideoStreamIndicator.qml" line="34"/>
       <source>Disabled while disarmed</source>
-      <translation type="unfinished">Disabled while disarmed</translation>
+      <translation>未解锁时禁用</translation>
     </message>
     <message>
       <location filename="../src/Toolbar/VideoStreamIndicator.qml" line="36"/>
       <source>Stopped</source>
-      <translation type="unfinished">Stopped</translation>
+      <translation>已停止</translation>
     </message>
     <message>
       <location filename="../src/Toolbar/VideoStreamIndicator.qml" line="38"/>
       <source>Reconnecting</source>
-      <translation type="unfinished">Reconnecting</translation>
+      <translation>正在重新连接</translation>
     </message>
     <message>
       <location filename="../src/Toolbar/VideoStreamIndicator.qml" line="38"/>
       <source>Waiting</source>
-      <translation type="unfinished">Waiting</translation>
+      <translation>等待中</translation>
     </message>
     <message>
       <location filename="../src/Toolbar/VideoStreamIndicator.qml" line="71"/>
