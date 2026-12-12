@@ -3896,9 +3896,7 @@ Please place your vehicle in water, click the button, and wait. Note that the th
       <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="279"/>
       <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="315"/>
       <source>%n airframe(s)</source>
-      <translation type="unfinished">
-        <numerusform>%n airframe(s)</numerusform>
-      </translation>
+      <translation><numerusform>%n 个机架</numerusform></translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="306"/>
@@ -6722,17 +6720,17 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/VideoManager/FFmpeg/FFmpegVideoReceiver.cc" line="210"/>
       <source>the stream ended</source>
-      <translation type="unfinished">the stream ended</translation>
+      <translation>流已结束</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/FFmpeg/FFmpegVideoReceiver.cc" line="281"/>
       <source>Unable to decode the video: %1</source>
-      <translation type="unfinished">Unable to decode the video: %1</translation>
+      <translation>无法解码视频：%1</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/FFmpeg/FFmpegVideoReceiver.cc" line="346"/>
       <source>Video recording failed: %1</source>
-      <translation type="unfinished">Video recording failed: %1</translation>
+      <translation>视频录制失败：%1</translation>
     </message>
   </context>
   <context>
@@ -7334,7 +7332,7 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/PlanView/FenceInspector.qml" line="91"/>
       <source>Center on home</source>
-      <translation type="unfinished">Center on home</translation>
+      <translation>以 Home 点为中心</translation>
     </message>
     <message>
       <location filename="../src/PlanView/FenceInspector.qml" line="114"/>
@@ -7344,7 +7342,7 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/PlanView/FenceInspector.qml" line="117"/>
       <source>The vehicle centers this fence on its home position.</source>
-      <translation type="unfinished">The vehicle centers this fence on its home position.</translation>
+      <translation>载具会将此围栏的中心设为其 Home 位置。</translation>
     </message>
     <message>
       <location filename="../src/PlanView/FenceInspector.qml" line="119"/>
@@ -7359,7 +7357,7 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/PlanView/FenceInspector.qml" line="141"/>
       <source>Optional point the vehicle flies to after a fence breach, at the altitude of the FENCE_RET_ALT parameter.</source>
-      <translation type="unfinished">Optional point the vehicle flies to after a fence breach, at the altitude of the FENCE_RET_ALT parameter.</translation>
+      <translation>可选点：载具突破围栏后飞往此处，高度使用 FENCE_RET_ALT 参数。</translation>
     </message>
     <message>
       <location filename="../src/PlanView/FenceInspector.qml" line="148"/>
@@ -7412,7 +7410,7 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/PlanView/FenceItemList.qml" line="72"/>
       <source>Home</source>
-      <translation type="unfinished">Home</translation>
+      <translation>Home 点</translation>
     </message>
     <message>
       <location filename="../src/PlanView/FenceItemList.qml" line="73"/>
@@ -8648,7 +8646,7 @@ VTOL</translation>
       <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="408"/>
       <source>the GPS receiver</source>
       <extracomment>Ends the sentence "Cannot connect the link: the serial port is in use by ..."</extracomment>
-      <translation type="unfinished">the GPS receiver</translation>
+      <translation>GPS 接收器</translation>
     </message>
     <message>
       <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="429"/>
@@ -8671,7 +8669,7 @@ VTOL</translation>
     <message>
       <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="569"/>
       <source>Allow QGroundControl to open the receiver's USB device, then connect.</source>
-      <translation type="unfinished">Allow QGroundControl to open the receiver's USB device, then connect.</translation>
+      <translation>允许 QGroundControl 打开接收器的 USB 设备，然后连接。</translation>
     </message>
     <message>
       <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="659"/>
@@ -9013,7 +9011,7 @@ VTOL</translation>
     <message>
       <location filename="../src/GPS/Receiver/GPSReceiverConnectionPolicy.cc" line="181"/>
       <source>Waiting for the receiver on USB.</source>
-      <translation type="unfinished">Waiting for the receiver on USB.</translation>
+      <translation>正在等待 USB 接收器。</translation>
     </message>
     <message>
       <location filename="../src/GPS/Receiver/GPSReceiverConnectionPolicy.cc" line="184"/>
@@ -9275,7 +9273,7 @@ VTOL</translation>
     <message>
       <location filename="../src/VideoManager/GStreamer/GStreamerVideoBackend.cc" line="70"/>
       <source>GStreamer failed to initialize, so video streams are played by Qt Multimedia instead. The application log has the details.</source>
-      <translation type="unfinished">GStreamer failed to initialize, so video streams are played by Qt Multimedia instead. The application log has the details.</translation>
+      <translation>GStreamer 初始化失败，视频流将改由 Qt Multimedia 播放。详细信息请查看应用日志。</translation>
     </message>
   </context>
   <context>
@@ -9588,7 +9586,7 @@ VTOL</translation>
     <message>
       <location filename="../src/GeoMap/GeoMapVehicleItem.qml" line="153"/>
       <source>Vehicle %1</source>
-      <translation type="unfinished">Vehicle %1</translation>
+      <translation>载具 %1</translation>
     </message>
   </context>
   <context>
@@ -10135,7 +10133,7 @@ VTOL</translation>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/GstReceiverWorker.cc" line="287"/>
       <source>The video decoder gave no picture for %1 s.</source>
-      <translation type="unfinished">The video decoder gave no picture for %1 s.</translation>
+      <translation>视频解码器已 %1 秒没有输出画面。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/GstReceiverWorker.cc" line="296"/>
@@ -10145,7 +10143,7 @@ VTOL</translation>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/GstReceiverWorker.cc" line="358"/>
       <source>Unable to decode the video: %1</source>
-      <translation type="unfinished">Unable to decode the video: %1</translation>
+      <translation>无法解码视频：%1</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/GstReceiverWorker.cc" line="387"/>
@@ -10155,7 +10153,7 @@ VTOL</translation>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/GstVideoReceiver.cc" line="201"/>
       <source>The video decoder or recorder stopped responding. Restart %1 to get video working again.</source>
-      <translation type="unfinished">The video decoder or recorder stopped responding. Restart %1 to get video working again.</translation>
+      <translation>视频解码器或录制器已停止响应。请重启 %1 以恢复视频。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/GstVideoReceiver.cc" line="291"/>
@@ -15188,17 +15186,17 @@ Do you wish to proceed?</source>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="145"/>
       <source>Unexpected data after HTTP response</source>
-      <translation type="unfinished">Unexpected data after HTTP response</translation>
+      <translation>HTTP 响应后出现意外数据</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="183"/>
       <source>Invalid HTTP chunk terminator</source>
-      <translation type="unfinished">Invalid HTTP chunk terminator</translation>
+      <translation>HTTP 分块结束符无效</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="196"/>
       <source>Invalid HTTP line ending</source>
-      <translation type="unfinished">Invalid HTTP line ending</translation>
+      <translation>HTTP 行尾无效</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="201"/>
@@ -15208,18 +15206,18 @@ Do you wish to proceed?</source>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="218"/>
       <source>Invalid HTTP status line</source>
-      <translation type="unfinished">Invalid HTTP status line</translation>
+      <translation>HTTP 状态行无效</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="224"/>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="320"/>
       <source>Caster returned a source table; select a valid mountpoint</source>
-      <translation type="unfinished">Caster returned a source table; select a valid mountpoint</translation>
+      <translation>NTRIP 服务端返回了源表；请选择有效的挂载点</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="247"/>
       <source>Invalid or oversized HTTP chunk</source>
-      <translation type="unfinished">Invalid or oversized HTTP chunk</translation>
+      <translation>HTTP 分块无效或过大</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="269"/>
@@ -15229,52 +15227,52 @@ Do you wish to proceed?</source>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="285"/>
       <source>Invalid or conflicting HTTP content length</source>
-      <translation type="unfinished">Invalid or conflicting HTTP content length</translation>
+      <translation>HTTP Content-Length 无效或相互矛盾</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="295"/>
       <source>Unsupported or conflicting HTTP transfer encoding</source>
-      <translation type="unfinished">Unsupported or conflicting HTTP transfer encoding</translation>
+      <translation>不支持的 HTTP 传输编码，或传输编码相互矛盾</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="300"/>
       <source>Unsupported HTTP informational response</source>
-      <translation type="unfinished">Unsupported HTTP informational response</translation>
+      <translation>不支持的 HTTP 信息性响应</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="310"/>
       <source>Unsupported HTTP content encoding</source>
-      <translation type="unfinished">Unsupported HTTP content encoding</translation>
+      <translation>不支持的 HTTP 内容编码</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="327"/>
       <source>Unexpected framing for an empty HTTP response</source>
-      <translation type="unfinished">Unexpected framing for an empty HTTP response</translation>
+      <translation>空 HTTP 响应的帧格式异常</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="346"/>
       <source>Invalid HTTP response header</source>
-      <translation type="unfinished">Invalid HTTP response header</translation>
+      <translation>HTTP 响应头无效</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="350"/>
       <source>Too many HTTP response headers</source>
-      <translation type="unfinished">Too many HTTP response headers</translation>
+      <translation>HTTP 响应头过多</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="361"/>
       <source>Forbidden HTTP trailer</source>
-      <translation type="unfinished">Forbidden HTTP trailer</translation>
+      <translation>HTTP 尾部字段不允许出现</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="393"/>
       <source>Caster closed the connection mid-transfer</source>
-      <translation type="unfinished">Caster closed the connection mid-transfer</translation>
+      <translation>NTRIP 服务端在传输过程中关闭了连接</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="395"/>
       <source>Caster disconnected before completing the HTTP response</source>
-      <translation type="unfinished">Caster disconnected before completing the HTTP response</translation>
+      <translation>NTRIP 服务端在 HTTP 响应完成前断开了连接</translation>
     </message>
     <message>
       <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="270"/>
@@ -15435,12 +15433,12 @@ Do you wish to proceed?</source>
     <message>
       <location filename="../src/VideoManager/Qml/NoVideoPlaceholder.qml" line="18"/>
       <source>VIDEO DISABLED WHILE DISARMED</source>
-      <translation type="unfinished">VIDEO DISABLED WHILE DISARMED</translation>
+      <translation>未解锁时视频已禁用</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/NoVideoPlaceholder.qml" line="20"/>
       <source>VIDEO STOPPED</source>
-      <translation type="unfinished">VIDEO STOPPED</translation>
+      <translation>视频已停止</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/NoVideoPlaceholder.qml" line="22"/>
@@ -21180,7 +21178,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/PipelineSession.cc" line="463"/>
       <source>The video stream refused the connection: its user name or password is missing or wrong.</source>
-      <translation type="unfinished">The video stream refused the connection: its user name or password is missing or wrong.</translation>
+      <translation>视频流拒绝连接：用户名或密码缺失或错误。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/PipelineSession.cc" line="464"/>
@@ -21438,7 +21436,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
     <message>
       <location filename="../src/MissionManager/PlanMasterController.cc" line="342"/>
       <source>This vehicle does not support home-centered GeoFence circles. Untick "Center on home" on those circles or delete them, then upload again.</source>
-      <translation type="unfinished">This vehicle does not support home-centered GeoFence circles. Untick "Center on home" on those circles or delete them, then upload again.</translation>
+      <translation>此载具不支持以 Home 点为中心的圆形地理围栏。请取消这些圆的「以 Home 点为中心」选项或删除它们，然后重新上传。</translation>
     </message>
     <message>
       <location filename="../src/MissionManager/PlanMasterController.cc" line="357"/>
@@ -22181,12 +22179,12 @@ Click 'Ok' to upload the Plan anyway.</source>
     <message>
       <location filename="../src/QtLocationPlugin/QGCCachedTileSet.cpp" line="101"/>
       <source>The download of "%1" did not start: QGroundControl could not check the version of its terrain data, which needs an internet connection. Resume the download once connected.</source>
-      <translation type="unfinished">The download of "%1" did not start: QGroundControl could not check the version of its terrain data, which needs an internet connection. Resume the download once connected.</translation>
+      <translation>「%1」的下载未开始：QGroundControl 无法检查其地形数据版本，该检查需要互联网连接。联网后请继续下载。</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCCachedTileSet.cpp" line="104"/>
       <source>Terrain Not Downloaded</source>
-      <translation type="unfinished">Terrain Not Downloaded</translation>
+      <translation>地形未下载</translation>
     </message>
   </context>
   <context>
@@ -22255,12 +22253,12 @@ Click 'Ok' to upload the Plan anyway.</source>
     <message>
       <location filename="../src/QmlControls/QGCFenceCircle.cc" line="72"/>
       <source>GeoFence Circle only supports versions %1 and %2</source>
-      <translation type="unfinished">GeoFence Circle only supports versions %1 and %2</translation>
+      <translation>圆形地理围栏仅支持版本 %1 和 %2</translation>
     </message>
     <message>
       <location filename="../src/QmlControls/QGCFenceCircle.cc" line="80"/>
       <source>GeoFence Circle version %1 does not match its home-centered setting</source>
-      <translation type="unfinished">GeoFence Circle version %1 does not match its home-centered setting</translation>
+      <translation>圆形地理围栏版本 %1 与其「以 Home 点为中心」设置不匹配</translation>
     </message>
   </context>
   <context>
@@ -22443,14 +22441,14 @@ Click 'Ok' to upload the Plan anyway.</source>
       <source>QGroundControl now takes terrain elevation from its own terrain tiles. These offline elevation tile sets hold data of the earlier source, which is no longer used, and were removed: %1.
 
 Create them again to have terrain elevation without an internet connection.</source>
-      <translation type="unfinished">QGroundControl now takes terrain elevation from its own terrain tiles. These offline elevation tile sets hold data of the earlier source, which is no longer used, and were removed: %1.
+      <translation>QGroundControl 现在从自己的地形瓦片获取高程数据。以下离线高程瓦片集合包含已不再使用的旧数据源数据，因此已被移除：%1。
 
-Create them again to have terrain elevation without an internet connection.</translation>
+如需在没有互联网连接时使用地形高程，请重新创建这些集合。</translation>
     </message>
     <message>
       <location filename="../src/QtLocationPlugin/QGCMapEngine.cpp" line="151"/>
       <source>Offline Elevation Removed</source>
-      <translation type="unfinished">Offline Elevation Removed</translation>
+      <translation>离线高程数据已移除</translation>
     </message>
   </context>
   <context>
@@ -23041,7 +23039,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/Android/Serial/AndroidSerialPort.cc" line="297"/>
       <source>Failed to set stop bits</source>
-      <translation type="unfinished">Failed to set stop bits</translation>
+      <translation>设置停止位失败</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/AndroidSerialPort.cc" line="693"/>
@@ -23051,58 +23049,58 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="29"/>
       <source>Reading from the device failed</source>
-      <translation type="unfinished">Reading from the device failed</translation>
+      <translation>从设备读取失败</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="31"/>
       <source>Writing to the device failed</source>
-      <translation type="unfinished">Writing to the device failed</translation>
+      <translation>写入设备失败</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="35"/>
       <source>Device stopped transferring data</source>
-      <translation type="unfinished">Device stopped transferring data</translation>
+      <translation>设备停止传输数据</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="64"/>
       <source>No such device</source>
-      <translation type="unfinished">No such device</translation>
+      <translation>没有此设备</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="69"/>
       <source>USB permission was denied. Replug the device or connect to it by hand to be asked again</source>
-      <translation type="unfinished">USB permission was denied. Replug the device or connect to it by hand to be asked again</translation>
+      <translation>USB 权限被拒绝。请重新插入设备，或手动连接以再次请求授权</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="73"/>
       <source>USB permission has not been granted. You have been asked to allow it</source>
-      <translation type="unfinished">USB permission has not been granted. You have been asked to allow it</translation>
+      <translation>尚未授予 USB 权限。已请求你允许该权限</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="76"/>
       <source>USB permission has not been granted. The request has not been answered yet</source>
-      <translation type="unfinished">USB permission has not been granted. The request has not been answered yet</translation>
+      <translation>尚未授予 USB 权限。授权请求尚未得到响应</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="79"/>
       <source>USB permission has not been granted. The device was just attached, and Android asks first</source>
-      <translation type="unfinished">USB permission has not been granted. The device was just attached, and Android asks first</translation>
+      <translation>尚未授予 USB 权限。设备刚连接，Android 会先发出询问</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="84"/>
       <source>USB permission has not been granted. %1 asks once its window has the focus</source>
       <extracomment>%1 is the name of the app, such as QGroundControl</extracomment>
-      <translation type="unfinished">USB permission has not been granted. %1 asks once its window has the focus</translation>
+      <translation>尚未授予 USB 权限。%1 会在其窗口获得焦点后发出请求</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="93"/>
       <source>More than one attached USB device has this name. Unplug the others, or choose the port again</source>
-      <translation type="unfinished">More than one attached USB device has this name. Unplug the others, or choose the port again</translation>
+      <translation>连接的多个 USB 设备使用同一名称。请拔出其他设备，或重新选择端口</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="104"/>
       <source>Failed to open the USB device</source>
-      <translation type="unfinished">Failed to open the USB device</translation>
+      <translation>打开 USB 设备失败</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="243"/>
@@ -23117,7 +23115,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="340"/>
       <source>Failed to set flow control</source>
-      <translation type="unfinished">Failed to set flow control</translation>
+      <translation>设置流控失败</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/AndroidSerialPort.cc" line="664"/>
@@ -23162,7 +23160,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/Android/Serial/PosixSerialBackend.cc" line="467"/>
       <source>Unsupported data bits</source>
-      <translation type="unfinished">Unsupported data bits</translation>
+      <translation>不支持的数据位</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/PosixSerialBackend.cc" line="490"/>
@@ -23195,7 +23193,7 @@ Create them again to have terrain elevation without an internet connection.</tra
       <location filename="../src/Android/Serial/PosixSerialBackend.cc" line="647"/>
       <location filename="../src/Android/Serial/UsbSerialBackend.cc" line="345"/>
       <source>Failed to set break</source>
-      <translation type="unfinished">Failed to set break</translation>
+      <translation>设置中断状态失败</translation>
     </message>
     <message>
       <location filename="../src/Android/Serial/AndroidSerialPort.cc" line="133"/>
@@ -23346,7 +23344,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/VideoManager/QtMultimedia/QtMultimediaVideoReceiver.cc" line="115"/>
       <source>A recording is in progress already</source>
-      <translation type="unfinished">A recording is in progress already</translation>
+      <translation>已有录制正在进行</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/QtMultimedia/QtMultimediaVideoReceiver.cc" line="233"/>
@@ -23630,7 +23628,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/RecordingBranch.cc" line="219"/>
       <source>No recording format can hold %1 video.</source>
-      <translation type="unfinished">No recording format can hold %1 video.</translation>
+      <translation>没有可用于录制 %1 视频的格式。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/RecordingBranch.cc" line="227"/>
@@ -23650,7 +23648,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/RecordingBranch.cc" line="489"/>
       <source>The storage is full.</source>
-      <translation type="unfinished">The storage is full.</translation>
+      <translation>存储空间已满。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/RecordingBranch.cc" line="536"/>
@@ -23660,7 +23658,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message>
       <location filename="../src/VideoManager/GStreamer/Pipeline/RecordingBranch.cc" line="577"/>
       <source>The video stream has no keyframe a recording can start from.</source>
-      <translation type="unfinished">The video stream has no keyframe a recording can start from.</translation>
+      <translation>视频流没有可作为录制起点的关键帧。</translation>
     </message>
   </context>
   <context>
@@ -25029,9 +25027,7 @@ Create them again to have terrain elevation without an internet connection.</tra
     <message numerus="yes">
       <location filename="../src/AutoPilotPlugins/PX4/SensorsSetup.qml" line="380"/>
       <source>%n sensor(s) need calibration before flight</source>
-      <translation type="unfinished">
-        <numerusform>%n sensor(s) need calibration before flight</numerusform>
-      </translation>
+      <translation><numerusform>%n 个传感器需要在飞行前校准</numerusform></translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/SensorsSetup.qml" line="381"/>
@@ -26826,7 +26822,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/UVC/UVCCameraController.cc" line="157"/>
       <source>A recording is in progress already</source>
-      <translation type="unfinished">A recording is in progress already</translation>
+      <translation>已有录制正在进行</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/UVC/UVCCameraController.cc" line="162"/>
@@ -26836,12 +26832,12 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/UVC/UVCCameraController.cc" line="276"/>
       <source>Unable to take a photo: no video is on display.</source>
-      <translation type="unfinished">Unable to take a photo: no video is on display.</translation>
+      <translation>无法拍照：当前没有显示视频。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/UVC/UVCCameraController.cc" line="287"/>
       <source>Unable to save the photo %1.</source>
-      <translation type="unfinished">Unable to save the photo %1.</translation>
+      <translation>无法保存照片 %1。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/UVC/UVCCameraController.cc" line="468"/>
@@ -27722,9 +27718,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message numerus="yes">
       <location filename="../src/Vehicle/VehicleSetup/VehicleSummary.qml" line="143"/>
       <source>%n component(s) need setup</source>
-      <translation type="unfinished">
-        <numerusform>%n component(s) need setup</numerusform>
-      </translation>
+      <translation><numerusform>%n 个组件需要设置</numerusform></translation>
     </message>
     <message>
       <location filename="../src/Vehicle/VehicleSetup/VehicleSummary.qml" line="144"/>
@@ -27844,7 +27838,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Receiver/VideoBackend.cc" line="73"/>
       <source>Video streaming failed to initialize.</source>
-      <translation type="unfinished">Video streaming failed to initialize.</translation>
+      <translation>视频流初始化失败。</translation>
     </message>
   </context>
   <context>
@@ -27898,12 +27892,12 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/VideoManager.cc" line="431"/>
       <source>Unable to save the photo. The save path must be specified in Settings.</source>
-      <translation type="unfinished">Unable to save the photo. The save path must be specified in Settings.</translation>
+      <translation>无法保存照片。必须在设置中指定保存路径。</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/VideoManager.cc" line="451"/>
       <source>Unable to take a photo: no video is on display.</source>
-      <translation type="unfinished">Unable to take a photo: no video is on display.</translation>
+      <translation>无法拍照：当前没有显示视频。</translation>
     </message>
   </context>
   <context>
@@ -27921,7 +27915,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="174"/>
       <source>Unable to save the photo %1.</source>
-      <translation type="unfinished">Unable to save the photo %1.</translation>
+      <translation>无法保存照片 %1。</translation>
     </message>
   </context>
   <context>
@@ -27934,7 +27928,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Recording/VideoRecordingService.cc" line="160"/>
       <source>Video recording stopped: less than %1 MB free in %2</source>
-      <translation type="unfinished">Video recording stopped: less than %1 MB free in %2</translation>
+      <translation>视频录制已停止：%2 的可用空间不足 %1 MB</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Recording/VideoRecordingService.cc" line="192"/>
@@ -27954,7 +27948,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Recording/VideoRecordingService.cc" line="237"/>
       <source>Unable to record video: less than %1 MB free in %2</source>
-      <translation type="unfinished">Unable to record video: less than %1 MB free in %2</translation>
+      <translation>无法录制视频：%2 的可用空间不足 %1 MB</translation>
     </message>
   </context>
   <context>
@@ -28247,7 +28241,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="44"/>
       <source>Camera</source>
-      <translation type="unfinished">Camera</translation>
+      <translation>摄像头</translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="44"/>
@@ -28279,9 +28273,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="70"/>
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="114"/>
       <source>%n frame(s)</source>
-      <translation type="unfinished">
-        <numerusform>%n frame(s)</numerusform>
-      </translation>
+      <translation><numerusform>%n 帧</numerusform></translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="75"/>
@@ -28347,9 +28339,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message numerus="yes">
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="126"/>
       <source>%1% (%n packet(s))</source>
-      <translation type="unfinished">
-        <numerusform>%1% (%n packet(s))</numerusform>
-      </translation>
+      <translation><numerusform>%1%（%n 个数据包）</numerusform></translation>
     </message>
     <message>
       <location filename="../src/VideoManager/Qml/VideoStreamStatsGroup.qml" line="131"/>
@@ -28402,7 +28392,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Qml/VideoTile.qml" line="58"/>
       <source>VIDEO LOST - RECONNECTING</source>
-      <translation type="unfinished">VIDEO LOST - RECONNECTING</translation>
+      <translation>视频丢失 - 正在重新连接</translation>
     </message>
   </context>
   <context>
@@ -28415,7 +28405,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Qml/VideoView.qml" line="207"/>
       <source>Double-click to exit full screen</source>
-      <translation type="unfinished">Double-click to exit full screen</translation>
+      <translation>双击退出全屏</translation>
     </message>
   </context>
   <context>
