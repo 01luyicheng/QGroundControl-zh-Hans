@@ -104,9 +104,6 @@ const QList<SharedMapProvider> UrlFactory::_providers = {
 
     _provider<TianDiTuRoadProvider>(9),
     _provider<TianDiTuSatelliteProvider>(10),
-    // Fork-only providers: next unused permanent cache ids (upstream retired 40/41).
-    _provider<AMapRoadProvider>(43),
-    _provider<AMapSatelliteProvider>(44),
     _provider<StatkartTopoMapProvider>(11),
     _provider<StatkartBaseMapProvider>(12),
     _provider<SvalbardMapProvider>(13),
@@ -147,7 +144,11 @@ const QList<SharedMapProvider> UrlFactory::_providers = {
 
     _provider<CustomURLMapProvider>(39),
 
-    _provider<QGCTerrainElevationProvider>(42)};
+    _provider<QGCTerrainElevationProvider>(42),
+
+    // Fork-only providers stay at the end so upstream list-position map ids do not move.
+    _provider<AMapRoadProvider>(43),
+    _provider<AMapSatelliteProvider>(44)};
 // clang-format on
 
 QString UrlFactory::getImageFormat(int mapId, QByteArrayView image)
