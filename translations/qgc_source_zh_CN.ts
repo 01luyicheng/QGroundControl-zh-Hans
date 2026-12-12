@@ -7087,6 +7087,11 @@ Click Ok to start the auto-tuning process.
       <source>Restart application for changes to take effect.</source>
       <translation>重启应用程序以使更改生效。</translation>
     </message>
+    <message>
+      <location filename="../src/FactSystem/Fact.cc" line="362"/>
+      <source>No value selected</source>
+      <translation>未选择任何值</translation>
+    </message>
   </context>
   <context>
     <name>FactMetaData</name>
@@ -7600,6 +7605,21 @@ Click Ok to start the auto-tuning process.
       <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="435"/>
       <source>Firmware image size (%1 bytes) is not a multiple of 4</source>
       <translation>固件镜像大小（%1 字节）不是 4 的倍数</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="44"/>
+      <source>Unsupported file format</source>
+      <translation>不支持的文件格式</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="110"/>
+      <source>Incorrectly formatted .ihx file, line does not begin with :</source>
+      <translation>.ihx 文件格式错误，行首不是 :</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="352"/>
+      <source>Firmware file missing %1 key</source>
+      <translation>固件文件缺少 %1 键</translation>
     </message>
   </context>
   <context>
@@ -13503,6 +13523,12 @@ Switch to raw joystick mode and calibrate again?</source>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="521"/>
       <source>Telemetry save directory "%1" does not exist.</source>
       <translation>遥测保存目录“%1”不存在。</translation>
+    </message>
+    <message>
+      <location filename="../src/Comms/MAVLinkProtocol.cc" line="99"/>
+      <location filename="../src/Comms/MAVLinkProtocol.cc" line="268"/>
+      <source>MAVLink Logging failed. Could not write to file %1, logging disabled.</source>
+      <translation>MAVLink 日志记录失败，无法写入文件 %1，日志记录已禁用。</translation>
     </message>
   </context>
   <context>
@@ -21066,6 +21092,16 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
       <source>No valid parameters found in file. Check that the file is in QGC or Mission Planner format.</source>
       <translation>文件中未找到有效参数。请检查文件是否为 QGC 或 Mission Planner 格式。</translation>
     </message>
+    <message>
+      <location filename="../src/QmlControls/ParameterEditorController.cc" line="467"/>
+      <source>Not a whole number within the parameter's range</source>
+      <translation>不是参数范围内的整数</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/ParameterEditorController.cc" line="473"/>
+      <source>Out of range for the parameter's type</source>
+      <translation>超出该参数类型的取值范围</translation>
+    </message>
   </context>
   <context>
     <name>ParameterEditorDialog</name>
@@ -21671,6 +21707,16 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
       <location filename="../src/MissionManager/PlanMasterController.cc" line="607"/>
       <source>Plan Files (*.%1)</source>
       <translation>任务计划文件 (*.%1)</translation>
+    </message>
+    <message>
+      <location filename="../src/MissionManager/PlanMasterController.cc" line="599"/>
+      <source>Supported types</source>
+      <translation>支持的类型</translation>
+    </message>
+    <message>
+      <location filename="../src/MissionManager/PlanMasterController.cc" line="612"/>
+      <source>Plan Files</source>
+      <translation>计划文件</translation>
     </message>
   </context>
   <context>
@@ -22719,6 +22765,21 @@ Create them again to have terrain elevation without an internet connection.</sou
       <location filename="../src/QtLocationPlugin/QGCMapEngineManager.cc" line="651"/>
       <source>Failed to start import task</source>
       <translation>启动导入任务失败</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="345"/>
+      <source>Fetch Tile Set</source>
+      <translation>获取瓦片集合</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="348"/>
+      <source>Create Tile Set</source>
+      <translation>创建瓦片集合</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="351"/>
+      <source>Get Tile Download List</source>
+      <translation>获取瓦片下载列表</translation>
     </message>
   </context>
   <context>
@@ -25586,6 +25647,16 @@ Create them again to have terrain elevation without an internet connection.</sou
       <source>KML/SHP Files (*%1 *%2)</source>
       <translation>KML/SHP 文件 (*%1 *%2)</translation>
     </message>
+    <message>
+      <location filename="../src/Utilities/Geo/Formats/ShapeFileHelper.cc" line="111"/>
+      <source>KML Files</source>
+      <translation>KML 文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Geo/Formats/ShapeFileHelper.cc" line="118"/>
+      <source>KML/SHP Files</source>
+      <translation>KML/SHP 文件</translation>
+    </message>
   </context>
   <context>
     <name>SigningController</name>
@@ -27629,6 +27700,21 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/Vehicle/Vehicle.cc" line="2276"/>
       <source>Bootloader flash succeeded</source>
       <translation>Bootloader 刷写成功</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/Vehicle.cc" line="1947"/>
+      <source>New location is too far. Must be less than %1 %2.</source>
+      <translation>新位置距离过远，必须小于 %1 %2。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/Vehicle.cc" line="2412"/>
+      <source>Vehicle does not support rebooting into the ROM bootloader.</source>
+      <translation>载具不支持重启进入 ROM 引导程序。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/Vehicle.cc" line="2432"/>
+      <source>Disarm the vehicle before rebooting it into the ROM bootloader.</source>
+      <translation>重启进入 ROM 引导程序前，请先上锁载具。</translation>
     </message>
   </context>
   <context>
