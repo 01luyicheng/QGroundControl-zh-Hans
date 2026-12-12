@@ -31,8 +31,10 @@
 ### 5. 地图与坐标(中国大陆)
 
 - **免 Key 高德地图**:内置 AMap 街道图与卫星图,无需注册、无需 Token,中国大陆可直连。街道走 `webrd`、卫星走 `webst` 瓦片服务器,全部使用 HTTPS。
-- **GCJ-02 投影补偿**:高德瓦片是 GCJ-02(火星坐标),飞控上报 WGS-84。选中 AMap 时自动切换投影——飞行器、航点、围栏按 GCJ-02 绘制,地图点击反算回 WGS-84 再发给飞控;切回 Bing 等其他图源自动恢复 WGS-84。中国境外坐标不偏移。
-- **地区感知首屏**:首次启动且没有保存过地图位置时,按系统地区显示本国地图(中文系统显示中国全图),不再停在大西洋 (0, 0)。
+- **地区感知首屏**:首次启动且没有保存过地图位置时,按系统地区显示本国地图,不再停在大西洋 (0, 0)。
+- **首启语言选择**:首次启动的「偏好设置」中可直接选择界面语言,默认跟随系统;也可稍后在 General Settings 修改。
+
+> **已知限制:AMap 坐标偏移。** 高德瓦片使用 GCJ-02,而飞控与任务数据使用 WGS-84。上游改用自研 GeoMap 渲染器后,旧的 QtLocation 投影补偿已无法沿用;当前版本在 AMap 上叠加物与底图可能存在数百米偏移。需要精确测绘/作业时请使用 WGS-84 图源(如天地图、Bing),或等待后续在新渲染器中重新实现补偿。
 
 ## 使用方法
 
@@ -41,7 +43,7 @@
 | Windows x64 | `QGroundControl-installer-AMD64.exe` | 直接安装(未签名,SmartScreen 提示时选择「仍要运行」) |
 | Linux x64 | `QGroundControl-x86_64.AppImage` | `chmod +x` 后直接运行(glibc 2.38+) |
 
-首次启动界面默认为**简体中文**;如需其他语言,在 **应用设置 → General → Language** 切换(切换后需重启)。
+首次启动时界面语言**跟随系统**;中文系统自动显示简体中文,其他语言可在首启「偏好设置」或 **应用设置 → General → Language** 中切换。部分设置元数据的完整翻译需重启后生效。
 
 ### 中国大陆默认值(开箱即用,无需申请 API Key)
 
@@ -49,12 +51,12 @@
 | --- | --- | --- | --- |
 | 地图提供商 | Bing | **中国大陆默认高德 AMap** | 其他地区沿用 Bing;首次运行且无历史地图设置时生效 |
 | 地图类型 | Hybrid | **Road(街道图)** | 中国大陆默认;卫星图可在设置中切换 |
-| 界面语言 | 跟随系统 | **简体中文** | 首次启动默认中文,可在设置中切换 |
+| 界面语言 | 跟随系统 | 跟随系统(首启可选择) | 中文系统显示中文,不会把中文强加给其他语言用户 |
 | 首次地图位置 | (0, 0) 大西洋 | **按系统地区** | 中文系统显示中国全图,其他国家显示本国 |
 
 #### 默认值怎么来的
 
-- 界面语言在**全新安装**时默认简体中文;用户手动改过语言后不再覆盖。这是面向中文用户的汉化版,英文系统的用户也可在设置中切回英文。
+- 界面语言始终**跟随系统**,用户可在首启向导或设置中手动覆盖;不会因本 fork 把默认语言固定为中文。
 - 地图默认值仅在**用户从未保存过地图设置**时写入:系统地区为中国大陆时默认 `AMap Road`,其他地区保持上游 `Bing Hybrid`。用户手动改过之后不再自动覆盖。
 - 首次地图位置仅在**没有保存过地图位置**时按系统地区设置;已有历史位置的用户保持原视野。
 
@@ -64,7 +66,7 @@
 - **天地图 (TianDiTu)**:中国官方地图,但需要免费 API Token。如需使用,去 [天地图开放平台](https://lbs.tianditu.gov.cn) 申请免费 Key,填入 **General → Maps → TianDiTu Token**,然后将 Map Provider 切换为 TianDiTu。
 - **Bing / Google / Mapbox / Esri / VWorld 等**:在 **General → Maps → Map Provider** 下拉框切换即可,这些海外图源在国内可能访问受限。
 
-> 坐标说明:高德瓦片使用 GCJ-02(火星坐标),飞控上报 WGS-84。本版在选中 AMap 底图时自动启用 GCJ-02 投影补偿——飞行器、航点、围栏等叠加物按 GCJ-02 绘制,地图点击反算回 WGS-84 再发给飞控;切换回 Bing 等其他地图源时自动恢复 WGS-84 投影。中国境外坐标不做偏移。
+> 坐标说明:高德瓦片使用 GCJ-02(火星坐标),飞控上报 WGS-84。**当前版本尚未在新 GeoMap 渲染器中重新接入偏移补偿**,因此 AMap 上可能出现数百米偏差;精确作业请改用 WGS-84 图源。`QGCGeo` 中仍保留 WGS-84↔GCJ-02 转换函数,供后续实现使用。
 
 ## 与上游同步
 
@@ -73,9 +75,11 @@
 - `src/Settings/FlightMapSettings.cc`、`src/Settings/FlightMap.SettingsGroup.json`(地区自适应默认地图源)
 - `translations/qgc_source_zh_CN.ts`、`qgc_json_zh_CN.ts`(上游 Crowdin 会定期重写)
 - 做过 `qsTr()`/`tr()` 包裹改造的 `src` 源文件
-- `src/QtLocationPlugin/` 下的 AMap 图源与 GCJ-02 投影补偿
+- `src/MapTiles/Providers/AMapProvider.*`(AMap 图源;cacheId 43/44 为 fork 保留)
+- `src/MAVLink/StatusTextTranslator.*` 与 `statustext_*.json`(固件消息显示层翻译)
+- `tools/i18n/`(zh-CN 回归门禁与基线;上游大规模重构后可用 `gen_baseline.py` 重新基线)
 
-发布前执行 `git fetch origin && git rebase origin/master` 同步上游。ts 文件冲突时保留本地译文、再合并上游新增条目(可借助 `lupdate`)。界面语言在全新安装时默认 `QLocale::Chinese`;地图默认值仅在中国大陆首次运行且无历史设置时生效。
+发布前执行 `git fetch origin && git merge origin/master` 同步上游。ts 文件冲突时以最新上游目录结构为骨架,再按 context+source 合并本地译文。界面语言保持跟随系统;地图默认值仅在中国大陆首次运行且无历史设置时生效。
 
 ## 构建
 
