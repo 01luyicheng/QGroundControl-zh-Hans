@@ -91,10 +91,13 @@ jobs:
           - 本仓库在上游基础上完善 zh_CN 翻译,并提供中国大陆默认 AMap 图源、地区首屏、首启语言选择和固件消息显示层翻译;详见 README.zh-CN.md
           - 界面语言默认跟随系统;AMap 尚未在新 GeoMap 渲染器中重新接入 GCJ-02 补偿,精确作业请使用 WGS-84 图源
           - 旧版本的其他图源离线缓存如显示异常,请在 Offline Maps 中删除后重新下载
-          - Linux:下载 AppImage,chmod +x 后直接运行
+          - Linux:下载 QGroundControl-x86_64.AppImage,chmod +x 后直接运行
+          - Windows:下载 QGroundControl-installer-AMD64.exe 安装(未签名,SmartScreen 提示时选择保留即可)
+          - 校验(Linux):在下载目录执行 sha256sum -c QGroundControl-x86_64.AppImage.sha256
+          - 校验(Windows):执行 certutil -hashfile QGroundControl-installer-AMD64.exe SHA256,并与 .sha256 文件比对
           EOF
           appimage=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-*.AppImage' | head -n1)
-          sha256sum "$appimage" > "$appimage.sha256"
+          (cd "$(dirname "$appimage")" && sha256sum "$(basename "$appimage")" > "$(basename "$appimage").sha256")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$appimage" "$appimage.sha256" --clobber
           else
@@ -164,29 +167,16 @@ jobs:
           path: ${{ runner.temp }}/build/QGroundControl-installer-*.exe
           if-no-files-found: error
 
-      - name: Create GitHub Release
+      # Linux creates the release with the complete cross-platform notes.
+      # This job only adds Windows assets so it cannot overwrite those notes.
+      - name: Upload Windows assets to GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          notes="${RUNNER_TEMP}/release-notes.md"
-          cat > "$notes" <<EOF
-          QGroundControl 简体中文汉化版(非官方构建)
-
-          - 上游:https://github.com/mavlink/qgroundcontrol
-          - 本仓库在上游基础上完善 zh_CN 翻译,并提供中国大陆默认 AMap 图源、地区首屏、首启语言选择和固件消息显示层翻译;详见 README.zh-CN.md
-          - 界面语言默认跟随系统;AMap 尚未在新 GeoMap 渲染器中重新接入 GCJ-02 补偿,精确作业请使用 WGS-84 图源
-          - 旧版本的其他图源离线缓存如显示异常,请在 Offline Maps 中删除后重新下载
-          - Windows:下载 QGroundControl-installer-AMD64.exe 安装(未签名,SmartScreen 提示时选择保留即可)
-          EOF
           installer=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-installer-*.exe' | head -n1)
-          sha256sum "$installer" > "$installer.sha256"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$installer" "$installer.sha256" --clobber
-          else
-            gh release create "$TAG" --title "QGroundControl zh-Hans $TAG" \
-              --notes-file "$notes" \
-              "$installer" "$installer.sha256"
-          fi
+          test -n "$installer"
+          (cd "$(dirname "$installer")" && sha256sum "$(basename "$installer")" > "$(basename "$installer").sha256")
+          gh release upload "$TAG" "$installer" "$installer.sha256" --clobber

@@ -2308,7 +2308,7 @@
       <extracomment>.groups[Video Source].keywords[11]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>tile</source>
-      <translation type="unfinished">tile</translation>
+      <translation>小画面</translation>
     </message>
     <message>
       <extracomment>.groups[Connection].heading</extracomment>
@@ -2428,7 +2428,7 @@
       <extracomment>.groups[Settings].keywords[11]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>tiles</source>
-      <translation type="unfinished">tiles</translation>
+      <translation>小画面</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].heading</extracomment>
@@ -2452,7 +2452,7 @@
       <extracomment>.groups[Video Display].keywords[2]</extracomment>
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>osd</source>
-      <translation type="unfinished">osd</translation>
+      <translation>OSD 叠加</translation>
     </message>
     <message>
       <extracomment>.groups[Video Display].keywords[3]</extracomment>
@@ -5362,13 +5362,13 @@
       <extracomment>.mavCmdInfo[MAV_CMD_DO_SET_ACTUATOR].param5.label</extracomment>
       <location filename="../src/MissionManager/MavCmdInfoCommon.json"/>
       <source>Actuator 5</source>
-      <translation type="unfinished">Actuator 5</translation>
+      <translation>执行器 5</translation>
     </message>
     <message>
       <extracomment>.mavCmdInfo[MAV_CMD_DO_SET_ACTUATOR].param6.label</extracomment>
       <location filename="../src/MissionManager/MavCmdInfoCommon.json"/>
       <source>Actuator 6</source>
-      <translation type="unfinished">Actuator 6</translation>
+      <translation>执行器 6</translation>
     </message>
     <message>
       <extracomment>.mavCmdInfo[MAV_CMD_DO_FLIGHTTERMINATION].friendlyName</extracomment>
@@ -10038,7 +10038,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Auto,16:9,4:3,5:4,3:2,1:1</source>
-      <translation type="unfinished">Auto,16:9,4:3,5:4,3:2,1:1</translation>
+      <translation>自动,16:9,4:3,5:4,3:2,1:1</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].label</extracomment>
@@ -10377,7 +10377,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Default,Force software decoder,Force hardware decoder,Force NVIDIA decoder,Force VA-API decoder,Force Direct3D decoder,Force VideoToolbox decoder,Force Intel decoder</source>
-      <translation type="unfinished">Default,Force software decoder,Force hardware decoder,Force NVIDIA decoder,Force VA-API decoder,Force Direct3D decoder,Force VideoToolbox decoder,Force Intel decoder</translation>
+      <translation>默认,强制软件解码器,强制硬件解码器,强制 NVIDIA 解码器,强制 VA-API 解码器,强制 Direct3D 解码器,强制 VideoToolbox 解码器,强制 Intel 解码器</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[forceVideoDecoder].label</extracomment>
@@ -10773,7 +10773,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Very Low,Low,Normal,High,Very High</source>
-      <translation type="unfinished">Very Low,Low,Normal,High,Very High</translation>
+      <translation>极低,低,普通,高,极高</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].label</extracomment>
