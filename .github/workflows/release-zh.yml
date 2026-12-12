@@ -88,7 +88,9 @@ jobs:
           QGroundControl 简体中文汉化版(非官方构建)
 
           - 上游:https://github.com/mavlink/qgroundcontrol
-          - 本仓库在上游基础上完善 zh_CN 翻译,并为部分硬编码 UI 字符串补充了 qsTr()/tr() 包裹;详见 README.zh-CN.md
+          - 本仓库在上游基础上完善 zh_CN 翻译,并提供中国大陆默认 AMap 图源、地区首屏、首启语言选择和固件消息显示层翻译;详见 README.zh-CN.md
+          - 界面语言默认跟随系统;AMap 尚未在新 GeoMap 渲染器中重新接入 GCJ-02 补偿,精确作业请使用 WGS-84 图源
+          - 旧版本的其他图源离线缓存如显示异常,请在 Offline Maps 中删除后重新下载
           - Linux:下载 AppImage,chmod +x 后直接运行
           EOF
           appimage=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-*.AppImage' | head -n1)
@@ -174,7 +176,9 @@ jobs:
           QGroundControl 简体中文汉化版(非官方构建)
 
           - 上游:https://github.com/mavlink/qgroundcontrol
-          - 本仓库在上游基础上完善 zh_CN 翻译,并为部分硬编码 UI 字符串补充了 qsTr()/tr() 包裹;详见 README.zh-CN.md
+          - 本仓库在上游基础上完善 zh_CN 翻译,并提供中国大陆默认 AMap 图源、地区首屏、首启语言选择和固件消息显示层翻译;详见 README.zh-CN.md
+          - 界面语言默认跟随系统;AMap 尚未在新 GeoMap 渲染器中重新接入 GCJ-02 补偿,精确作业请使用 WGS-84 图源
+          - 旧版本的其他图源离线缓存如显示异常,请在 Offline Maps 中删除后重新下载
           - Windows:下载 QGroundControl-installer-AMD64.exe 安装(未签名,SmartScreen 提示时选择保留即可)
           EOF
           installer=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-installer-*.exe' | head -n1)
