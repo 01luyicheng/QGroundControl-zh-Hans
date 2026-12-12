@@ -1,8 +1,8 @@
 {
   "files": {
     "translations/qgc_source_zh_CN.ts": {
-      "total": 5296,
-      "unfinished": 185,
+      "total": 5297,
+      "unfinished": 31,
       "fake": [
         [
           "APMDataFlashLogParser",
@@ -376,7 +376,7 @@
     },
     "translations/qgc_json_zh_CN.ts": {
       "total": 1950,
-      "unfinished": 67,
+      "unfinished": 9,
       "fake": [
         [
           "ADSBVehicleManager.SettingsUI.json",
