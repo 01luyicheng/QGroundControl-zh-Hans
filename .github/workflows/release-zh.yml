@@ -96,8 +96,11 @@ jobs:
           - 校验(Linux):在下载目录执行 sha256sum -c QGroundControl-x86_64.AppImage.sha256
           - 校验(Windows):执行 certutil -hashfile QGroundControl-installer-AMD64.exe SHA256,并与 .sha256 文件比对
           EOF
-          appimage=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-*.AppImage' | head -n1)
-          test -n "$appimage" && test -f "$appimage"
+          appimage=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-*.AppImage' -print -quit)
+          if [ -z "$appimage" ] || [ ! -f "$appimage" ]; then
+            echo "::error::No AppImage was produced"
+            exit 1
+          fi
           (cd "$(dirname "$appimage")" && sha256sum "$(basename "$appimage")" > "$(basename "$appimage").sha256")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$appimage" "$appimage.sha256" --clobber
@@ -179,7 +182,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          installer=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-installer-*.exe' | head -n1)
-          test -n "$installer"
+          installer=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-installer-*.exe' -print -quit)
+          if [ -z "$installer" ] || [ ! -f "$installer" ]; then
+            echo "::error::No installer was produced"
+            exit 1
+          fi
           (cd "$(dirname "$installer")" && sha256sum "$(basename "$installer")" > "$(basename "$installer").sha256")
           gh release upload "$TAG" "$installer" "$installer.sha256" --clobber

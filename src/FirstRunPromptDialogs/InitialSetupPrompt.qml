@@ -42,7 +42,7 @@ FirstRunPrompt {
 
     onAccepted: {
         // Apply the language once when the dialog closes. Switching it live would
-        // retranslate this dialog and raise the restart-required message on every choice.
+        // retranslate this dialog on every choice.
         if (_pendingLanguageIndex >= 0) {
             const languageValue = _languageFact.enumValues[_pendingLanguageIndex]
             if (languageValue !== _languageFact.rawValue) {

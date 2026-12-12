@@ -147,6 +147,12 @@ Vehicle::Vehicle(LinkInterface* link, quint32 vehicleId, int defaultComponentId,
     _prearmErrorTimer.setInterval(_prearmErrorTimeoutMSecs);
     _prearmErrorTimer.setSingleShot(true);
 
+    // The stored PreArm text stays in English and is translated for display when read,
+    // so the visible banner has to be refreshed when the language changes.
+    connect(qgcApp(), &QGCApplication::languageChanged, this, [this]() {
+        emit prearmErrorChanged(prearmError());
+    });
+
     // Command queue timer is managed by MavCommandQueue itself.
 
     // MAV_TYPE_GENERIC is used by unit test for creating a vehicle which doesn't do the connect sequence. This
