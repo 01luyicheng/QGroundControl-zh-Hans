@@ -14673,22 +14673,22 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="43"/>
       <source>Enable proximity sensors</source>
-      <translation type="unfinished">Enable proximity sensors</translation>
+      <translation>启用近距传感器</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="47"/>
       <source>Enable ADS-B vehicles</source>
-      <translation type="unfinished">Enable ADS-B vehicles</translation>
+      <translation>启用 ADS-B 载具</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="51"/>
       <source>Start with fresh firmware parameters (setup required)</source>
-      <translation type="unfinished">Start with fresh firmware parameters (setup required)</translation>
+      <translation>使用全新固件参数启动（需要设置）</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="62"/>
       <source>Vehicle Type</source>
-      <translation type="unfinished">Vehicle Type</translation>
+      <translation>载具类型</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="69"/>
@@ -14723,32 +14723,32 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="87"/>
       <source>Home Location</source>
-      <translation type="unfinished">Home Location</translation>
+      <translation>Home 位置</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="90"/>
       <source>PX4 SITL Default</source>
-      <translation type="unfinished">PX4 SITL Default</translation>
+      <translation>PX4 SITL 默认</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="91"/>
       <source>ArduPilot SITL Default</source>
-      <translation type="unfinished">ArduPilot SITL Default</translation>
+      <translation>ArduPilot SITL 默认</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="92"/>
       <source>Terrain Test</source>
-      <translation type="unfinished">Terrain Test</translation>
+      <translation>地形测试</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="97"/>
       <source>Served Video Stream</source>
-      <translation type="unfinished">Served Video Stream</translation>
+      <translation>提供的视频流</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="101"/>
       <source>Disabled</source>
-      <translation type="unfinished">Disabled</translation>
+      <translation>禁用</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="102"/>
@@ -14778,7 +14778,7 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="110"/>
       <source>Start MockLink</source>
-      <translation type="unfinished">Start MockLink</translation>
+      <translation>启动 MockLink</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLink.qml" line="130"/>
@@ -14806,12 +14806,12 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="89"/>
       <source>Enable Proximity Sensors</source>
-      <translation type="unfinished">Enable Proximity Sensors</translation>
+      <translation>启用近距传感器</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="96"/>
       <source>Enable ADS-B Vehicles</source>
-      <translation type="unfinished">Enable ADS-B Vehicles</translation>
+      <translation>启用 ADS-B 载具</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="103"/>
@@ -14856,27 +14856,27 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="140"/>
       <source>Home Location</source>
-      <translation type="unfinished">Home Location</translation>
+      <translation>Home 位置</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="142"/>
       <source>PX4 SITL Default</source>
-      <translation type="unfinished">PX4 SITL Default</translation>
+      <translation>PX4 SITL 默认</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="143"/>
       <source>ArduPilot SITL Default</source>
-      <translation type="unfinished">ArduPilot SITL Default</translation>
+      <translation>ArduPilot SITL 默认</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="144"/>
       <source>Terrain Test</source>
-      <translation type="unfinished">Terrain Test</translation>
+      <translation>地形测试</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="151"/>
       <source>Start With Fresh Firmware Parameters (Setup Required)</source>
-      <translation type="unfinished">Start With Fresh Firmware Parameters (Setup Required)</translation>
+      <translation>使用全新固件参数启动（需要设置）</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="166"/>
@@ -14886,12 +14886,12 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="180"/>
       <source>Served Video Stream</source>
-      <translation type="unfinished">Served Video Stream</translation>
+      <translation>提供的视频流</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="183"/>
       <source>Disabled</source>
-      <translation type="unfinished">Disabled</translation>
+      <translation>禁用</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="184"/>

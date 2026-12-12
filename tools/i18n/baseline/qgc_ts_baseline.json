@@ -1,8 +1,8 @@
 {
   "files": {
     "translations/qgc_source_zh_CN.ts": {
-      "total": 5297,
-      "unfinished": 31,
+      "total": 5359,
+      "unfinished": 11,
       "fake": [
         [
           "APMDataFlashLogParser",
