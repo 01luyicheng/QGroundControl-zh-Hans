@@ -44,6 +44,10 @@ private slots:
     void _interpolatePath_test();
     void _interpolateAtDistance_test();
 
+    void _gcj02RoundTrip_test_data();
+    void _gcj02RoundTrip_test();
+    void _gcj02OutsideApproximationIsIdentity_test();
+
     // Property-based tests
     void _distanceProperties_test();
     void _nedRoundtripProperty_test();
