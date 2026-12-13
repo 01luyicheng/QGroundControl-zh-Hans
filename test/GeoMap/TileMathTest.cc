@@ -163,8 +163,10 @@ void TileMathTest::_isValidKey()
 
 void TileMathTest::_gcjOffset()
 {
-    const auto reset = qScopeGuard([] { setGcjOffsetEnabled(false); });
-    QVERIFY(!gcjOffsetEnabled());
+    // Another test may have left the global switch in either state; restore it on exit.
+    const bool initial = gcjOffsetEnabled();
+    const auto reset = qScopeGuard([initial] { setGcjOffsetEnabled(initial); });
+    setGcjOffsetEnabled(false);
 
     const QGeoCoordinate beijing(39.9042, 116.4074);
     const QPointF beijingWgs = geoToWorld(beijing);

@@ -221,6 +221,7 @@ private slots:
     void _tileImageReady(int requestId, const QImage& image);
     void _tileImageFailed(int requestId);
     void _statsTick();
+    void _updateDatum();
 
 private:
     void _rebuildSurfaceModel();
@@ -252,6 +253,7 @@ private:
     bool _terrain = false;
     bool _debugHills = false;
     QString _mapType;
+    bool _gcjDatum = false;                                     ///< datum the current geometry was built in (AMap drapes GCJ-02 tiles)
     TileImageSource* _tileSource = nullptr;
     QNetworkAccessManager* _tileImageNetworkManager = nullptr;  ///< test injection seam
     QHash<TileMath::TileKey, QImage> _tileImages;               ///< delivered images: live patches + retired fallbacks

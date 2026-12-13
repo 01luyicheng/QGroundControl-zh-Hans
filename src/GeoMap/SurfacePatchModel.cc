@@ -19,11 +19,13 @@
 #include <android/log.h>
 #endif
 
+#include "FlightMapSettings.h"
 #include "GeoMapCamera.h"
 #include "GeoScene.h"
 #include "HeightField.h"
 #include "HeightSource.h"
 #include "QGCLoggingCategory.h"
+#include "SettingsManager.h"
 #include "SurfaceAnalysis.h"
 #include "SurfaceModel.h"
 #include "TerrariumTileFetcher.h"
@@ -34,7 +36,12 @@ QGC_LOGGING_CATEGORY(GeoMapSurfacePatchModelVerboseLog, "GeoMap.SurfacePatchMode
 
 SurfacePatchModel::SurfacePatchModel(QObject* parent)
     : QAbstractListModel(parent)
-{}
+{
+    auto* const flightMapSettings = SettingsManager::instance()->flightMapSettings();
+    _gcjDatum = flightMapSettings->mapProvider()->rawValue().toString() == QStringLiteral("AMap");
+    TileMath::setGcjOffsetEnabled(_gcjDatum);
+    (void) connect(flightMapSettings->mapProvider(), &Fact::rawValueChanged, this, &SurfacePatchModel::_updateDatum);
+}
 
 SurfacePatchModel::~SurfacePatchModel() = default;
 
@@ -110,6 +117,27 @@ void SurfacePatchModel::setDebugHills(bool debugHills)
     _debugHills = debugHills;
     emit debugHillsChanged();
     _rebuildSurfaceModel();
+}
+
+void SurfacePatchModel::_updateDatum()
+{
+    const bool gcj = SettingsManager::instance()->flightMapSettings()->mapProvider()->rawValue().toString() == QStringLiteral("AMap");
+    if (gcj == _gcjDatum) {
+        return;
+    }
+    _gcjDatum = gcj;
+
+    // The whole engine tessellates in the imagery datum: re-project the camera into
+    // the new one, then rebuild the patch geometry, which was built in the old one.
+    GeoMapCamera* const camera = _camera();
+    const QGeoCoordinate center = camera ? camera->center() : QGeoCoordinate();
+    TileMath::setGcjOffsetEnabled(gcj);
+    if (camera && center.isValid()) {
+        camera->setCenter(center);
+    }
+    if (_scene) {
+        _rebuildSurfaceModel();
+    }
 }
 
 void SurfacePatchModel::setMapType(const QString& mapType)
