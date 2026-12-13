@@ -74,6 +74,14 @@ double wrapWorldX(double worldX);
 /// World x of the copy of worldX that is nearest to referenceX
 double unwrapWorldX(double worldX, double referenceX);
 
+/// Datum of the imagery the map is showing. Chinese providers (AMap, ...) drape
+/// GCJ-02 tiles, which are offset from WGS-84 by a few hundred metres; when enabled,
+/// geoToWorld() converts WGS-84 to GCJ-02 before projecting and worldToGeo() converts
+/// back, so items, the camera and picking all agree with the tiles. Disabled by
+/// default, where both functions work in plain WGS-84.
+void setGcjOffsetEnabled(bool enabled);
+bool gcjOffsetEnabled();
+
 /// Geo -> world meters. Latitude is clamped to +/-kMaxLatitude.
 QPointF geoToWorld(const QGeoCoordinate& coord);
 

@@ -1,5 +1,7 @@
 #include "TileMathTest.h"
 
+#include <QtCore/QLineF>
+#include <QtCore/QScopeGuard>
 #include <QtCore/QtMath>
 
 #include "TileMath.h"
@@ -157,6 +159,31 @@ void TileMathTest::_isValidKey()
     QVERIFY(!isValidKey(TileKey{8, 0, 3}));
     QVERIFY(!isValidKey(TileKey{0, -1, 3}));
     QVERIFY(!isValidKey(TileKey{0, 8, 3}));
+}
+
+void TileMathTest::_gcjOffset()
+{
+    const auto reset = qScopeGuard([] { setGcjOffsetEnabled(false); });
+    QVERIFY(!gcjOffsetEnabled());
+
+    const QGeoCoordinate beijing(39.9042, 116.4074);
+    const QPointF beijingWgs = geoToWorld(beijing);
+    const QGeoCoordinate newYork(40.7128, -74.0060);
+    const QPointF newYorkWgs = geoToWorld(newYork);
+
+    setGcjOffsetEnabled(true);
+    QVERIFY(gcjOffsetEnabled());
+
+    // Inside China the datum shift is visible (hundreds of metres on the ground).
+    const QPointF beijingGcj = geoToWorld(beijing);
+    QVERIFY2(QLineF(beijingWgs, beijingGcj).length() > 10.0, qPrintable(QStringLiteral("GCJ offset not applied: %1").arg(QLineF(beijingWgs, beijingGcj).length())));
+
+    // worldToGeo() converts back to the WGS-84 coordinate the caller passed in.
+    const QGeoCoordinate back = worldToGeo(beijingGcj);
+    QVERIFY2(back.distanceTo(beijing) < 1.0, qPrintable(QStringLiteral("round trip error %1 m").arg(back.distanceTo(beijing))));
+
+    // Outside mainland China the datum is untouched.
+    QCOMPARE_LT(QLineF(newYorkWgs, geoToWorld(newYork)).length(), 1e-6);
 }
 
 UT_REGISTER_TEST_LIGHTWEIGHT(TileMathTest, TestLabel::Unit)
