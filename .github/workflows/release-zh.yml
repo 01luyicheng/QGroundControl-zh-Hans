@@ -57,6 +57,9 @@ jobs:
         uses: ./.github/actions/cmake-configure
         with:
           preset: Linux
+          # workflow_dispatch keeps GITHUB_REF_TYPE=branch even when checking out a tag,
+          # so cmake_helper would leave QGC_STABLE_BUILD=OFF (daily config dir/dev version).
+          extra-args: -DQGC_STABLE_BUILD=ON
 
       # i18n regression gate: fails the release if zh-CN coverage regressed
       - name: i18n regression gate
@@ -147,6 +150,7 @@ jobs:
         with:
           preset: Windows
           extra-args: >-
+            -DQGC_STABLE_BUILD=ON
             -DQGC_BUILD_PORTABLE_TESTS=OFF
             -DQGC_ENABLE_GST_VIDEOSTREAMING=ON
             -DQGC_CPACK_GENERATOR=NSIS
