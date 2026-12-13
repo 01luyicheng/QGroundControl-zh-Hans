@@ -77,9 +77,9 @@ Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`
 - **Bing / Google / Mapbox / Esri / VWorld 等**:在 **General → Maps → Map Provider** 下拉框切换即可,这些海外图源在国内可能访问受限。
 
 > 坐标说明:高德瓦片使用 GCJ-02(火星坐标),飞控上报 WGS-84。本版在 AMap 激活时让 GeoMap 渲染器整体按 GCJ-02 工作——飞行器、航点、围栏与底图对齐,地图点击反算回 WGS-84 再发给飞控;切换到 Bing 等其他图源自动恢复 WGS-84。中国境外坐标不做偏移。
-
+>
 > 升级注意:v5.2.0.15 起发布包按**正式版**(`QGC_STABLE_BUILD=ON`)构建,使用 `QGroundControl` 配置目录;此前的汉化包是 Daily 构建,使用独立的 `QGroundControl Daily` 目录。从旧版升级后若设置、航线或离线地图看似重置,旧数据仍保留在 Daily 配置目录中,并不会被自动迁移;可切回旧版导出,或在新版重新设置/下载。
-
+>
 > 缓存注意:本次同步重构了瓦片缓存的 provider 编号(改为永久 cacheId)。旧版中插入在 AMap 之后的其他图源,其历史离线缓存可能无法正确对应;如遇离线地图不显示或内容不符,请在 **应用设置 → Offline Maps** 删除旧集合后重新下载。新下载的缓存使用永久编号,后续升级不会再因图源列表顺序变化而错位。
 
 ## 与上游同步
