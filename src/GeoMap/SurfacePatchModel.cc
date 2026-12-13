@@ -112,27 +112,6 @@ void SurfacePatchModel::setDebugHills(bool debugHills)
     _rebuildSurfaceModel();
 }
 
-void SurfacePatchModel::setGcjOffsetEnabled(bool enabled)
-{
-    if (enabled == _gcjOffsetEnabled) {
-        return;
-    }
-    _gcjOffsetEnabled = enabled;
-    emit gcjOffsetEnabledChanged();
-
-    // The whole engine tessellates in the imagery datum: re-project the camera into
-    // the new one, then rebuild the patch geometry, which was built in the old one.
-    GeoMapCamera* const camera = _camera();
-    const QGeoCoordinate center = camera ? camera->center() : QGeoCoordinate();
-    TileMath::setGcjOffsetEnabled(enabled);
-    if (camera && center.isValid()) {
-        camera->setCenter(center);
-    }
-    if (_scene) {
-        _rebuildSurfaceModel();
-    }
-}
-
 void SurfacePatchModel::setMapType(const QString& mapType)
 {
     if (mapType == _mapType) {

@@ -231,10 +231,6 @@ Item {
         terrain: root.terrain
         statsEnabled: root.renderStats
         mapType: root.mapType
-        // AMap drapes GCJ-02 tiles: tessellate, project and pick in that datum.
-        // Read the global provider (not this view's mapType) so every GeoMap in the
-        // app shares one datum even where imagery is disabled.
-        gcjOffsetEnabled: QGroundControl.settingsManager.flightMapSettings.mapProvider.rawValue === "AMap"
     }
 
     MapPositionTracker {

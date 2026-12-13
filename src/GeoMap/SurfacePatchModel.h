@@ -55,7 +55,6 @@ class SurfacePatchModel : public QAbstractListModel
     Q_PROPERTY(bool      terrain      READ terrain      WRITE setTerrain      NOTIFY terrainChanged)
     Q_PROPERTY(bool      debugHills   READ debugHills   WRITE setDebugHills   NOTIFY debugHillsChanged)
     Q_PROPERTY(QString   mapType      READ mapType      WRITE setMapType      NOTIFY mapTypeChanged)
-    Q_PROPERTY(bool      gcjOffsetEnabled READ gcjOffsetEnabled WRITE setGcjOffsetEnabled NOTIFY gcjOffsetEnabledChanged)
     Q_PROPERTY(int       patchCount   READ patchCount                         NOTIFY statsChanged)
     Q_PROPERTY(int       pendingCount READ pendingCount                       NOTIFY statsChanged)
     Q_PROPERTY(int       maxZoomLevel READ maxZoomLevel                       NOTIFY statsChanged)
@@ -99,12 +98,10 @@ public:
     void setDebugHills(bool debugHills);
 
     QString mapType() const { return _mapType; }
-    bool gcjOffsetEnabled() const { return _gcjOffsetEnabled; }
 
     /// Provider type string for tile imagery (see TileImageSource). Empty
     /// disables imagery: TileImageRole stays a null QImage for every patch.
     void setMapType(const QString& mapType);
-    void setGcjOffsetEnabled(bool enabled);
 
     int gridSize() const;
 
@@ -206,7 +203,6 @@ signals:
     void terrainChanged();
     void debugHillsChanged();
     void mapTypeChanged();
-    void gcjOffsetEnabledChanged();
     void statsChanged();
     void statsEnabledChanged();
     void statsTextChanged();
@@ -256,7 +252,6 @@ private:
     bool _terrain = false;
     bool _debugHills = false;
     QString _mapType;
-    bool _gcjOffsetEnabled = false;                             ///< geometry tessellates in GCJ-02 (AMap tiles)
     TileImageSource* _tileSource = nullptr;
     QNetworkAccessManager* _tileImageNetworkManager = nullptr;  ///< test injection seam
     QHash<TileMath::TileKey, QImage> _tileImages;               ///< delivered images: live patches + retired fallbacks

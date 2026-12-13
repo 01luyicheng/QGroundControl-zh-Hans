@@ -1,31 +1,12 @@
 #include "TileMath.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 
 #include <QtCore/QDebug>
 #include <QtCore/QtMath>
 
-#include "QGCGeo.h"
-
 namespace TileMath {
-
-namespace {
-
-std::atomic<bool> s_gcjOffsetEnabled{false};
-
-}  // namespace
-
-void setGcjOffsetEnabled(bool enabled)
-{
-    s_gcjOffsetEnabled.store(enabled, std::memory_order_relaxed);
-}
-
-bool gcjOffsetEnabled()
-{
-    return s_gcjOffsetEnabled.load(std::memory_order_relaxed);
-}
 
 QDebug operator<<(QDebug debug, const TileKey& key)
 {
@@ -41,11 +22,8 @@ double worldSize()
 
 QPointF geoToWorld(const QGeoCoordinate& coord)
 {
-    // GCJ-02 imagery is offset from WGS-84: project into the tiles' datum. Outside
-    // mainland China the conversion is a no-op.
-    const QGeoCoordinate projected = gcjOffsetEnabled() ? QGCGeo::wgs84ToGcj02(coord) : coord;
-    const double lat = std::clamp(projected.latitude(), -kMaxLatitude, kMaxLatitude);
-    const double x = qDegreesToRadians(projected.longitude()) * kEarthRadius;
+    const double lat = std::clamp(coord.latitude(), -kMaxLatitude, kMaxLatitude);
+    const double x = qDegreesToRadians(coord.longitude()) * kEarthRadius;
     const double y = std::log(std::tan(M_PI_4 + qDegreesToRadians(lat) / 2.0)) * kEarthRadius;
     return QPointF(x, y);
 }
@@ -54,8 +32,7 @@ QGeoCoordinate worldToGeo(const QPointF& world)
 {
     const double lon = (wrapWorldX(world.x()) / worldSize()) * 360.0;
     const double lat = qRadiansToDegrees(2.0 * std::atan(std::exp(world.y() / kEarthRadius)) - M_PI_2);
-    const QGeoCoordinate geo(lat, lon, 0);
-    return gcjOffsetEnabled() ? QGCGeo::gcj02ToWgs84(geo) : geo;
+    return QGeoCoordinate(lat, lon, 0);
 }
 
 double mercatorScale(double latitude)
