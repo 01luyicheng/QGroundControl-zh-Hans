@@ -13,9 +13,7 @@
 class TestableMapProvider : public MapProvider
 {
 public:
-    explicit TestableMapProvider(const QString& name = QStringLiteral("TestProvider"),
-                                 const QString& imageFormat = QStringLiteral("png"),
-                                 quint32 avgSize = QGC_AVERAGE_TILE_SIZE)
+    explicit TestableMapProvider(const QString& name = QStringLiteral("TestProvider"), const QString& imageFormat = QStringLiteral("png"), quint32 avgSize = QGC_AVERAGE_TILE_SIZE)
         : MapProvider(name, QString(), imageFormat, avgSize, MapProvider::CustomMap)
     {}
 
@@ -45,9 +43,8 @@ void MapProviderTest::_testProviderLayerUrls()
     QFETCH(int, provider);
     QFETCH(QString, expectedPath);
     const std::array<std::shared_ptr<MapProvider>, 6> providers = {
-        std::make_shared<JapanStdMapProvider>(),     std::make_shared<JapanSeamlessMapProvider>(),
-        std::make_shared<StatkartTopoMapProvider>(), std::make_shared<StatkartBaseMapProvider>(),
-        std::make_shared<MapQuestMapMapProvider>(),  std::make_shared<VWorldStreetMapProvider>()};
+        std::make_shared<JapanStdMapProvider>(),     std::make_shared<JapanSeamlessMapProvider>(), std::make_shared<StatkartTopoMapProvider>(),
+        std::make_shared<StatkartBaseMapProvider>(), std::make_shared<MapQuestMapMapProvider>(),   std::make_shared<VWorldStreetMapProvider>()};
     QVERIFY(providers[provider]->getTileURL(53, 23, 6).path().endsWith(expectedPath));
 }
 

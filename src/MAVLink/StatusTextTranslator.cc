@@ -1,6 +1,6 @@
 #include "StatusTextTranslator.h"
-#include <QGCLoggingCategory.h>
 
+#include <QGCLoggingCategory.h>
 #include <QtCore/QFile>
 #include <QtCore/QHash>
 #include <QtCore/QJsonArray>
@@ -24,7 +24,8 @@ typedef QPair<QRegularExpression, QString> RegexEntry_t;
 
 // One corpus per firmware family, loaded lazily once; the tables are read-only
 // afterwards and fully independent - a corpus load failure disables only its own table.
-struct TranslationTables {
+struct TranslationTables
+{
     QMutex mutex;
     bool loaded = false;
     bool valid = false;
@@ -32,26 +33,26 @@ struct TranslationTables {
     QList<RegexEntry_t> regexes;  // corpus order
 };
 
-TranslationTables *arduPilotTables()
+TranslationTables* arduPilotTables()
 {
     static TranslationTables tables;
     return &tables;
 }
 
-TranslationTables *px4Tables()
+TranslationTables* px4Tables()
 {
     static TranslationTables tables;
     return &tables;
 }
 
 // Application ui locale, installed by QGCApplication::setLanguage().
-QLocale &appLocale()
+QLocale& appLocale()
 {
     static QLocale locale;  // default-constructed: follows the system locale until setLanguage() runs
     return locale;
 }
 
-void loadTables(TranslationTables &tables, const QString &resourcePath)
+void loadTables(TranslationTables& tables, const QString& resourcePath)
 {
     QFile file(resourcePath);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -68,7 +69,7 @@ void loadTables(TranslationTables &tables, const QString &resourcePath)
     bool valid = true;
 
     const QJsonArray entries = doc.array();
-    for (const QJsonValueConstRef &entryValue : entries) {
+    for (const QJsonValueConstRef& entryValue : entries) {
         const QJsonObject entry = entryValue.toObject();
         const QJsonObject match = entry.value(QStringLiteral("match")).toObject();
         const QString type = match.value(QStringLiteral("type")).toString();
@@ -83,8 +84,7 @@ void loadTables(TranslationTables &tables, const QString &resourcePath)
         } else if (type == QStringLiteral("regex")) {
             const QRegularExpression regex(matchValue);
             if (!regex.isValid()) {
-                qCWarning(StatusTextTranslatorLog) << "Invalid regex in STATUSTEXT corpus, translation disabled:"
-                                                   << matchValue << regex.errorString();
+                qCWarning(StatusTextTranslatorLog) << "Invalid regex in STATUSTEXT corpus, translation disabled:" << matchValue << regex.errorString();
                 valid = false;
                 break;
             }
@@ -100,11 +100,10 @@ void loadTables(TranslationTables &tables, const QString &resourcePath)
     }
 
     tables.valid = true;
-    qCDebug(StatusTextTranslatorLog) << "STATUSTEXT translation table loaded:" << tables.exact.count() << "exact,"
-                                     << tables.regexes.count() << "regex";
+    qCDebug(StatusTextTranslatorLog) << "STATUSTEXT translation table loaded:" << tables.exact.count() << "exact," << tables.regexes.count() << "regex";
 }
 
-const TranslationTables *ensureLoaded(TranslationTables *tables, const QString &resourcePath)
+const TranslationTables* ensureLoaded(TranslationTables* tables, const QString& resourcePath)
 {
     const QMutexLocker locker(&tables->mutex);
     if (!tables->loaded) {
@@ -115,7 +114,7 @@ const TranslationTables *ensureLoaded(TranslationTables *tables, const QString &
 }
 
 // the corpus template references capture groups as {0} for group 1, {1} for group 2...
-QString replacePlaceholders(const QString &templateText, const QRegularExpressionMatch &match)
+QString replacePlaceholders(const QString& templateText, const QRegularExpressionMatch& match)
 {
     // {N} placeholders inside the corpus templates
     static const QRegularExpression kPlaceholderRegex(QStringLiteral("\\{(\\d+)\\}"));
@@ -146,14 +145,14 @@ QString replacePlaceholders(const QString &templateText, const QRegularExpressio
 }
 
 // the corpus regexes are all anchored (^...$), so a match() search is a full match here
-QString lookup(const TranslationTables &tables, const QString &text)
+QString lookup(const TranslationTables& tables, const QString& text)
 {
     const auto it = tables.exact.constFind(text);
     if (it != tables.exact.cend()) {
         return it.value();
     }
 
-    for (const RegexEntry_t &entry : tables.regexes) {
+    for (const RegexEntry_t& entry : tables.regexes) {
         const QRegularExpressionMatch match = entry.first.match(text);
         if (match.hasMatch()) {
             return replacePlaceholders(entry.second, match);
@@ -165,17 +164,17 @@ QString lookup(const TranslationTables &tables, const QString &text)
 
 }  // namespace
 
-void StatusTextTranslator::setLocale(const QLocale &locale)
+void StatusTextTranslator::setLocale(const QLocale& locale)
 {
     appLocale() = locale;
 }
 
-QString StatusTextTranslator::translate(const QString &raw)
+QString StatusTextTranslator::translate(const QString& raw)
 {
     return translate(raw, false);
 }
 
-QString StatusTextTranslator::translate(const QString &raw, bool isPx4)
+QString StatusTextTranslator::translate(const QString& raw, bool isPx4)
 {
     // AP_Arming sends the same check failure as "PreArm: X" / "Pre-Arm: X" / "Arm: X".
     // PX4 arming denials have no such prefix variants, so the swap is only ever applied
@@ -198,9 +197,8 @@ QString StatusTextTranslator::translate(const QString &raw, bool isPx4)
         return raw;
     }
 
-    TranslationTables *const tables = isPx4 ? px4Tables() : arduPilotTables();
-    const TranslationTables *const t = ensureLoaded(tables, isPx4 ? QStringLiteral(":/Mavlink/statustext_px4.json")
-                                                                  : QStringLiteral(":/Mavlink/statustext_zhHans.json"));
+    TranslationTables* const tables = isPx4 ? px4Tables() : arduPilotTables();
+    const TranslationTables* const t = ensureLoaded(tables, isPx4 ? QStringLiteral(":/Mavlink/statustext_px4.json") : QStringLiteral(":/Mavlink/statustext_zhHans.json"));
     if (!t->valid) {
         return raw;
     }
@@ -219,13 +217,13 @@ QString StatusTextTranslator::translate(const QString &raw, bool isPx4)
 
     // The same arming check failure is sent with different prefix tokens:
     // retry the other prefixes and put the raw prefix back into the display form.
-    for (const QString &prefix : kArmingPrefixes) {
+    for (const QString& prefix : kArmingPrefixes) {
         if (!raw.startsWith(prefix)) {
             continue;
         }
 
         const QString body = raw.mid(prefix.length());
-        for (const QString &other : kArmingPrefixes) {
+        for (const QString& other : kArmingPrefixes) {
             if (other == prefix) {
                 continue;
             }
@@ -235,7 +233,7 @@ QString StatusTextTranslator::translate(const QString &raw, bool isPx4)
                 continue;
             }
 
-            for (const QString &token : kArmingPrefixes) {
+            for (const QString& token : kArmingPrefixes) {
                 if (swappedHit.startsWith(token)) {
                     return prefix + swappedHit.mid(token.length());
                 }

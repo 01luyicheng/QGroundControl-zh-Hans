@@ -125,8 +125,7 @@ void UrlFactoryTest::_testCacheIdsArePermanent()
         const int cacheId = UrlFactory::cacheIdFromProviderType(type);
         QCOMPARE(cacheId, permanentIds.value(type));
         // The tile cache deletes the tiles of a retired id every time it opens
-        QVERIFY2(std::ranges::find(UrlFactory::kRetiredCacheIds, cacheId) == UrlFactory::kRetiredCacheIds.end(),
-                 qPrintable(type));
+        QVERIFY2(std::ranges::find(UrlFactory::kRetiredCacheIds, cacheId) == UrlFactory::kRetiredCacheIds.end(), qPrintable(type));
     }
 }
 
@@ -145,16 +144,14 @@ void UrlFactoryTest::_testCacheIdFromInvalidType()
 {
     QCOMPARE(UrlFactory::cacheIdFromProviderType(QString()), -1);
 
-    expectLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg,
-                     QRegularExpression("provider not found for type:"));
+    expectLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg, QRegularExpression("provider not found for type:"));
     QCOMPARE(UrlFactory::cacheIdFromProviderType(QStringLiteral("Nonexistent")), -1);
     verifyExpectedLogMessage();
 }
 
 void UrlFactoryTest::_testProviderTypeFromInvalidCacheId()
 {
-    expectLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg,
-                     QRegularExpression("provider not found from cache id:"));
+    expectLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg, QRegularExpression("provider not found from cache id:"));
     QVERIFY(UrlFactory::providerTypeFromCacheId(0).isEmpty());
     verifyExpectedLogMessage();
 
@@ -210,8 +207,7 @@ void UrlFactoryTest::_testTileHashToTypeRoundtrip()
 
 void UrlFactoryTest::_testTileHashToTypeInvalid()
 {
-    expectLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg,
-                     QRegularExpression("provider not found from cache id:"));
+    expectLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg, QRegularExpression("provider not found from cache id:"));
     QVERIFY(UrlFactory::tileHashToType(QStringLiteral("garbage")).isEmpty());
     verifyExpectedLogMessage();
 }
@@ -326,8 +322,7 @@ void UrlFactoryTest::_testQGCTerrainProvider()
     QVERIFY(provider != nullptr);
     QVERIFY(provider->isElevationProvider());
 
-    QCOMPARE(UrlFactory::getTileURL(kQGCTerrain, 1308, 2865, 13).toString(),
-             QStringLiteral("https://terrain.assets.qgroundcontrol.com/terrarium/13/1308/2865.png"));
+    QCOMPARE(UrlFactory::getTileURL(kQGCTerrain, 1308, 2865, 13).toString(), QStringLiteral("https://terrain.assets.qgroundcontrol.com/terrarium/13/1308/2865.png"));
 }
 
 // --- getTileCount ---

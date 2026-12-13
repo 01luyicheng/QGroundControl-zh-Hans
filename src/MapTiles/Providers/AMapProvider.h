@@ -17,8 +17,8 @@ static constexpr const quint32 AVERAGE_AMAP_SAT_MAP = QGC_AVERAGE_TILE_SIZE;
 class AMapProvider : public MapProvider
 {
 protected:
-    AMapProvider(const QString& mapName, const QString& referrer, const QString& imageFormat, quint32 averageSize,
-                 MapProvider::MapStyle mapStyle, const QString& serverPrefix, const QString& styleCode)
+    AMapProvider(const QString& mapName, const QString& referrer, const QString& imageFormat, quint32 averageSize, MapProvider::MapStyle mapStyle, const QString& serverPrefix,
+                 const QString& styleCode)
         : MapProvider(mapName, referrer, imageFormat, averageSize, mapStyle)
         , _serverPrefix(serverPrefix)
         , _styleCode(styleCode)
