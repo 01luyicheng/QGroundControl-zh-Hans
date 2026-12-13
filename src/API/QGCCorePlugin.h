@@ -202,20 +202,18 @@ public:
     }
 
     /// Returns the url to download the stable version check file. Return QString() to indicate no version check should be performed.
-    /// Default QGC mainline implemenentation returns QGC Stable file location. Default QGC custom build code returns QString().
-    /// Custom builds can override to turn on and provide their own location.
-    /// The contents of this file should be a single line in the form:
+    /// The file contents should be a single line in the form:
     ///     v3.4.4
     /// This indicates the latest stable version number.
-#ifdef QGC_CUSTOM_BUILD
+    // zh-Hans fork: upstream's stable file only tracks three version components, so it cannot
+    // represent this fork's fourth release component. Checking it would also send users to the
+    // English upstream download. Release announcements are handled in the fork's own repository.
+    // Returning an empty URL disables the automatic version check for both normal and custom builds.
     virtual QString stableVersionCheckFileUrl() const { return QString(); }
-#else
-    virtual QString stableVersionCheckFileUrl() const { return QStringLiteral("https://s3-us-west-2.amazonaws.com/qgroundcontrol/latest/QGC.version.txt"); }
-#endif
 
     /// Returns the full URL (including scheme) opened by the Update button and the new version dialog link.
     /// Custom builds must override to provide their own location.
-    virtual QString stableDownloadUrl() const { return QStringLiteral("https://qgroundcontrol.com"); }
+    virtual QString stableDownloadUrl() const { return QStringLiteral("https://github.com/01luyicheng/QGroundControl-zh-Hans/releases/latest"); }
 
     /// Returns the complex mission items to display in the Plan UI.
     /// Each entry in the list is a QVariantMap with keys:
