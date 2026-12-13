@@ -1,6 +1,6 @@
 name: Release zh-Hans
 
-# Build Linux AppImage + Windows installer for an existing zh-v* tag and publish a zh-Hans release.
+# Build Linux AppImage + Windows installer + macOS universal DMG for an existing zh-v* tag and publish a zh-Hans release.
 # Releases are started by hand so that this fork keeps the upstream rule that tag-triggered
 # workflows must share one tag filter and check a Stable* branch first:
 #   gh workflow run release-zh.yml -f tag=zh-v5.2.0.14
@@ -97,8 +97,10 @@ jobs:
           - 旧版本的其他图源离线缓存如显示异常,请在 Offline Maps 中删除后重新下载
           - Linux:下载 QGroundControl-x86_64.AppImage,chmod +x 后直接运行
           - Windows:下载 QGroundControl-installer-AMD64.exe 安装(未签名,SmartScreen 提示时选择保留即可)
+          - macOS:下载 QGroundControl.dmg(universal,支持 Apple Silicon 与 Intel;需 macOS 14.4 或更高版本)。未公证,首次打开若被拦截,请在“系统设置 → 隐私与安全性”中选择“仍要打开”
           - 校验(Linux):在下载目录执行 sha256sum -c QGroundControl-x86_64.AppImage.sha256
           - 校验(Windows):执行 certutil -hashfile QGroundControl-installer-AMD64.exe SHA256,并与 .sha256 文件比对
+          - 校验(macOS):在下载目录执行 shasum -a 256 -c QGroundControl.dmg.sha256
           EOF
           appimage=$(find "$RUNNER_TEMP/build" -name 'QGroundControl-*.AppImage' -print -quit)
           if [ -z "$appimage" ] || [ ! -f "$appimage" ]; then
@@ -194,3 +196,79 @@ jobs:
           fi
           (cd "$(dirname "$installer")" && sha256sum "$(basename "$installer")" > "$(basename "$installer").sha256")
           gh release upload "$TAG" "$installer" "$installer.sha256" --clobber
+
+  macos:
+    name: macOS Universal DMG
+    needs: windows            # serialize asset uploads after Linux creates the release
+    runs-on: macos-15
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0     # package version comes from git describe and requires reachable tags
+          persist-credentials: false
+
+      - name: Build Setup
+        uses: ./.github/actions/build-setup
+        with:
+          qt-host: mac
+          qt-arch: clang_64
+          build-type: Release
+
+      - name: Install Dependencies
+        uses: ./.github/actions/install-dependencies
+
+      - name: Configure
+        uses: ./.github/actions/cmake-configure
+        with:
+          preset: macOS
+          extra-args: >-
+            -DQGC_STABLE_BUILD=ON
+            -DQGC_MACOS_SIGN_WITH_IDENTITY=OFF
+            -DQGC_MACOS_UNIVERSAL_BUILD=ON
+
+      # i18n regression gate: fails the release if zh-CN coverage regressed
+      - name: i18n regression gate
+        run: python3 tools/i18n/check_zhcn.py
+
+      - name: Build
+        uses: ./.github/actions/cmake-build
+
+      # Same as upstream macos.yml's Create app bundle step; OFF selects ad-hoc signing in Install.cmake.
+      - name: Create DMG
+        working-directory: ${{ runner.temp }}/build
+        run: cmake --install . --config Release
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: QGroundControl-macOS-universal
+          path: ${{ runner.temp }}/build/QGroundControl.dmg
+          if-no-files-found: error
+
+      # Linux creates the release with the complete cross-platform notes.
+      # This job only adds macOS assets so it cannot overwrite those notes.
+      - name: Upload macOS assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          dmg="$RUNNER_TEMP/build/QGroundControl.dmg"
+          if [ ! -f "$dmg" ]; then
+            echo "::error::No DMG was produced"
+            exit 1
+          fi
+          (cd "$(dirname "$dmg")" && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
+          gh release upload "$TAG" "$dmg" "$dmg.sha256" --clobber
