@@ -14013,6 +14013,11 @@ Switch to raw joystick mode and calibrate again?</source>
       <source>Type</source>
       <translation>类型</translation>
     </message>
+    <message>
+      <location filename="../src/AppSettings/MapProviderSettings.qml" line="51"/>
+      <source>AMap uses GCJ-02 coordinates while vehicle and mission data use WGS-84. Overlays may be offset by hundreds of meters. Use a WGS-84 provider for precision mapping or surveying.</source>
+      <translation>高德地图使用 GCJ-02 坐标，而载具与任务数据使用 WGS-84，叠加物可能偏移数百米。精确测绘或作业请使用 WGS-84 图源。</translation>
+    </message>
   </context>
   <context>
     <name>MapScale</name>

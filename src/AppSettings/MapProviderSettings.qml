@@ -41,4 +41,13 @@ QGCGroupBox {
             comboBox.currentIndex = index
         }
     }
+
+    // Appended at the end so existing qsTr locations stay stable for the i18n baseline.
+    QGCLabel {
+        Layout.fillWidth: true
+        visible: _mapProviderFact.rawValue === "AMap"
+        wrapMode: Text.WordWrap
+        color: qgcPal.warningText
+        text: qsTr("AMap uses GCJ-02 coordinates while vehicle and mission data use WGS-84. Overlays may be offset by hundreds of meters. Use a WGS-84 provider for precision mapping or surveying.")
+    }
 }
