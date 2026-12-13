@@ -78,7 +78,9 @@ Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`
 
 > 坐标说明:高德瓦片使用 GCJ-02(火星坐标),飞控上报 WGS-84。**当前版本尚未在新 GeoMap 渲染器中重新接入偏移补偿**,因此 AMap 上可能出现数百米偏差;精确作业请改用 WGS-84 图源。`QGCGeo` 中仍保留 WGS-84↔GCJ-02 转换函数,供后续实现使用。
 
-> 升级注意:本次同步重构了瓦片缓存的 provider 编号(改为永久 cacheId)。旧版中插入在 AMap 之后的其他图源,其历史离线缓存可能无法正确对应;如遇离线地图不显示或内容不符,请在 **应用设置 → Offline Maps** 删除旧集合后重新下载。新下载的缓存使用永久编号,后续升级不会再因图源列表顺序变化而错位。
+> 升级注意:v5.2.0.15 起发布包按**正式版**(`QGC_STABLE_BUILD=ON`)构建,使用 `QGroundControl` 配置目录;此前的汉化包是 Daily 构建,使用独立的 `QGroundControl Daily` 目录。从旧版升级后若设置、航线或离线地图看似重置,旧数据仍保留在 Daily 配置目录中,并不会被自动迁移;可切回旧版导出,或在新版重新设置/下载。
+
+> 缓存注意:本次同步重构了瓦片缓存的 provider 编号(改为永久 cacheId)。旧版中插入在 AMap 之后的其他图源,其历史离线缓存可能无法正确对应;如遇离线地图不显示或内容不符,请在 **应用设置 → Offline Maps** 删除旧集合后重新下载。新下载的缓存使用永久编号,后续升级不会再因图源列表顺序变化而错位。
 
 ## 与上游同步
 
@@ -95,7 +97,7 @@ Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`
 
 ## 构建
 
-本仓库使用上游自带的 composite actions 构建(Qt 6.12)。发布由手动触发 `release-zh.yml` 完成:先推送 `zh-v*` 格式的 tag,再执行 `gh workflow run release-zh.yml -f tag=<tag>`,即可构建 Linux AppImage 与 Windows 安装包并发布 Release。发布只走 `workflow_dispatch`,是为了让本仓库继续满足上游“所有 tag 触发的工作流必须共用同一 tag 过滤器、并先校验 Stable* 分支”的 CI 契约。
+本仓库使用上游自带的 composite actions 构建(Qt 6.12)。发布由手动触发 `release-zh.yml` 完成:先推送 `zh-v*` 格式的 tag,再执行 `gh workflow run release-zh.yml -f tag=<tag>`,即可构建 Linux AppImage 与 Windows 安装包并发布 Release。发布只走 `workflow_dispatch`,是为了让本仓库继续满足上游“所有 tag 触发的工作流必须共用同一 tag 过滤器、并先校验 Stable* 分支”的 CI 契约。由于手动触发时 `GITHUB_REF_TYPE=branch`,workflow 在 Linux/Windows 的 configure 步骤显式传入 `-DQGC_STABLE_BUILD=ON`,避免产物被编成 Daily(独立配置目录、关闭更新检查)。
 
 ```bash
 cmake -B build --preset Linux
