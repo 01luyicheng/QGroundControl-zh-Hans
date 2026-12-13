@@ -586,18 +586,17 @@ void GeoTest::_gcj02RoundTrip_test()
     QVERIFY(wgs84.distanceTo(gcj02) > 1.0);
 
     const QGeoCoordinate roundTrip = QGCGeo::gcj02ToWgs84(gcj02);
-    QVERIFY2(wgs84.distanceTo(roundTrip) < 1.0,
-             qPrintable(QStringLiteral("round-trip error: %1 m").arg(wgs84.distanceTo(roundTrip))));
+    QVERIFY2(wgs84.distanceTo(roundTrip) < 1.0, qPrintable(QStringLiteral("round-trip error: %1 m").arg(wgs84.distanceTo(roundTrip))));
     QCOMPARE(roundTrip.altitude(), wgs84.altitude());
 }
 
 void GeoTest::_gcj02OutsideApproximationIsIdentity_test()
 {
     const QList<QGeoCoordinate> outside{
-        QGeoCoordinate(37.5665, 126.9780),   // Seoul: covered by the old bounding rectangle
-        QGeoCoordinate(35.6762, 139.6503),   // Tokyo
-        QGeoCoordinate(15.0, 115.0),         // South China Sea, outside the distortion polygon
-        QGeoCoordinate(48.0, 16.0),          // Vienna
+        QGeoCoordinate(37.5665, 126.9780),  // Seoul: covered by the old bounding rectangle
+        QGeoCoordinate(35.6762, 139.6503),  // Tokyo
+        QGeoCoordinate(15.0, 115.0),        // South China Sea, outside the distortion polygon
+        QGeoCoordinate(48.0, 16.0),         // Vienna
     };
 
     for (const QGeoCoordinate& coordinate : outside) {
