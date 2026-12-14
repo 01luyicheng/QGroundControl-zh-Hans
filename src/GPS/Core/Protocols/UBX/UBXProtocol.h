@@ -125,6 +125,7 @@ private:
     struct LegacyRTCMProgress
     {
         size_t next = 0;
+        unsigned stalled = 0;
         bool stationPosition = false;
         bool observations = false;
     };
@@ -153,7 +154,8 @@ private:
     bool _restartSurveyIn(GPSCommandChannel& channel);
     bool _restartLegacySurveyIn(GPSCommandChannel& channel);
     bool _disableTimeMode(GPSCommandChannel& channel);
-    bool _waitForSurveyStop(GPSCommandChannel& channel);
+    bool _verifyLegacyTimeMode(GPSCommandChannel& channel, uint8_t expected);
+    bool _restartNavigationForSurvey(GPSCommandChannel& channel);
     RTCMActivation _activateRTCMOutput(GPSCommandChannel& channel);
     RTCMActivation _activateLegacyRTCMOutput(GPSCommandChannel& channel);
     void _disableUnexpectedMessage(GPSCommandChannel& channel, uint16_t message);

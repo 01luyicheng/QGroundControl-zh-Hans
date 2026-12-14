@@ -26,16 +26,14 @@ Item {
     readonly property string _receiverDetail: _receiver.summaryLabel
     property int    _correctionState: QGroundControl.gpsManager.corrections.state
     readonly property bool _showRtk: _correctionState !== GPSCorrectionManager.Inactive
+    readonly property bool _correctionsBlocked: control._correctionState === GPSCorrectionManager.Fresh
+                                                && (control._activeVehicle?.vehicleLinkManager?.primaryLinkConfiguration?.highLatency ?? false)
     // The icons show the worse of the two receivers.
     readonly property VehicleGPSFactGroup _authenticationSource:
         _gps2 && (!_gps || _gps2.authenticationSeverity > _gps.authenticationSeverity) ? _gps2 : _gps
     readonly property int _authenticationState: _authenticationSource && _authenticationSource.authenticationReported
                                                 ? _authenticationSource.authenticationState.value : 0
-    readonly property int _interferenceState: {
-        const first = control._gps ? control._gps.interferenceState : 0
-        const second = control._gps2 ? control._gps2.interferenceState : 0
-        return control._interferenceSeverity(second) > control._interferenceSeverity(first) ? second : first
-    }
+    readonly property int _interferenceState: Math.max(_gps?.interferenceState ?? 0, _gps2?.interferenceState ?? 0)
     readonly property color _authenticationColor: {
         switch (_authenticationState) {
         case VehicleGPSFactGroup.AuthenticationState.Initializing: return qgcPal.colorYellow
@@ -49,15 +47,6 @@ Item {
         case VehicleGPSFactGroup.InterferenceState.NotDetected: return qgcPal.colorGreen
         case VehicleGPSFactGroup.InterferenceState.Mitigated: return qgcPal.colorOrange
         default: return qgcPal.colorRed
-        }
-    }
-
-    function _interferenceSeverity(state) {
-        switch (state) {
-        case VehicleGPSFactGroup.InterferenceState.NotDetected: return 1
-        case VehicleGPSFactGroup.InterferenceState.Mitigated: return 2
-        case VehicleGPSFactGroup.InterferenceState.Detected: return 3
-        default: return 0
         }
     }
 
@@ -79,7 +68,7 @@ Item {
                 objectName:             "gpsCorrectionsLabel"
                 rotation:               90
                 text:                   control._showRtk ? qsTr("RTK") : qsTr("GNSS")
-                color:                  control._receiverWarning || control._correctionState === GPSCorrectionManager.Waiting
+                color:                  control._receiverWarning || control._correctionsBlocked || control._correctionState === GPSCorrectionManager.Waiting
                                         ? qgcPal.colorOrange : qgcPal.textPrimary
                 anchors.verticalCenter: parent.verticalCenter
                 visible:                control._receiverConnected || control._showRtk

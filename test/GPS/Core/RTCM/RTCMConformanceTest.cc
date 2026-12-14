@@ -1,15 +1,16 @@
 #include "RTCMConformanceTest.h"
 
+#include <cmath>
 #include <optional>
 #include <span>
 
 #include <QtCore/QByteArray>
-#include <QtCore/QEvent>
 #include <QtCore/QList>
 
 #include "Checksums.h"
 #include "Protocols/Support/ProtocolTestPackets.h"
 #include "RTCMFramer.h"
+#include "RTCMStationPosition.h"
 
 namespace {
 
@@ -162,7 +163,6 @@ void RTCMConformanceTest::_sharedCorpus()
             int resultCount = 0;
             for (auto decoded = decoder.addByte(byte, 1000 + chunkIndex * chunkIntervalMs); decoded; decoded = decoder.nextFrame()) {
                 QVERIFY(++resultCount <= RTCMFramer::MAX_FRAME_SIZE);
-                QVERIFY(!decoded->filtered);
                 if (decoded->valid) {
                     decodedFrames.append(decoded->data);
                     decodedIds.append(decoded->messageId);
@@ -254,42 +254,51 @@ void RTCMConformanceTest::_frameFields()
     QVERIFY(!framer.valid());
 }
 
-void RTCMConformanceTest::_fragmentReceiptAndFiltering()
+void RTCMConformanceTest::_stationPosition_data()
 {
-    RTCMFrameDecoder decoder;
-    decoder.setWhitelist({1077, 1077});
-    QVERIFY(!decoder.addByte(RTCMFramer::PREAMBLE, 500));
-    const auto rejected = decoder.addByte(0x04, 500);
-    QVERIFY(rejected && !rejected->valid && !rejected->filtered);
-    QVERIFY(!decoder.nextFrame());
-    for (const char byte : SHORT_FRAME.first(4)) {
-        QVERIFY(!decoder.addByte(static_cast<uint8_t>(byte), 1000));
+    QTest::addColumn<QByteArray>("frame");
+    QTest::addColumn<double>("latitude");
+    QTest::addColumn<double>("longitude");
+    QTest::addColumn<double>("height");
+    QTest::addColumn<double>("antennaHeight");
+
+    QTest::newRow("1005-recorded") << GPSTest::rtcmStation1005() << 32.0658325449 << 34.7738190354 << 72.1342 << qQNaN();
+    // Independently encoded WGS84 positions with the neighbouring indicator bits set.
+    QTest::newRow("1005") << GPSTest::rtcmBytes(QByteArray::fromHex("3edfffffc9f59e882ac17f1e1b6acae0d462bd")) << 47.3977419 << 8.5455938 << 488.2 << qQNaN();
+    QTest::newRow("1005-negative-y-z") << GPSTest::rtcmBytes(QByteArray::fromHex("3edfffffc41b2b4f31f44b7c611ff7dc44f313")) << -33.4488897 << -70.6692655 << 570.0 << qQNaN();
+    QTest::newRow("1006-negative-x-z") << GPSTest::rtcmStation1006() << -33.8688197 << 151.2092955 << 58.5 << 3.2769;
+    QTest::newRow("1006-zero-height") << GPSTest::rtcmBytes(QByteArray::fromHex("3eefffffced9aa7890c000000000c0000000000000")) << 0.0 << 0.0 << 0.0 << 0.0;
+}
+
+void RTCMConformanceTest::_stationPosition()
+{
+    QFETCH(QByteArray, frame);
+    QFETCH(double, latitude);
+    QFETCH(double, longitude);
+    QFETCH(double, height);
+    QFETCH(double, antennaHeight);
+    const auto station = RTCMStationPosition::fromFrame(frame);
+    QVERIFY(station);
+    QVERIFY(std::abs(station->position.latitudeDegrees - latitude) < 1e-8);
+    QVERIFY(std::abs(station->position.longitudeDegrees - longitude) < 1e-8);
+    QVERIFY(std::abs(station->position.altitudeMeters - height) < 0.001);
+    QCOMPARE(station->antennaHeightMeters.has_value(), !std::isnan(antennaHeight));
+    if (station->antennaHeightMeters) {
+        QCOMPARE(*station->antennaHeightMeters, antennaHeight);
     }
-    std::optional<RTCMDecodedFrame> decoded;
-    for (const char byte : SHORT_FRAME.sliced(4)) {
-        decoded = decoder.addByte(static_cast<uint8_t>(byte), 8000);
-    }
-    QVERIFY(decoded && decoded->valid && decoded->filtered);
-    QCOMPARE(decoded->messageId, 1005);
-    QCOMPARE(decoded->receivedAtMs, qint64(1000));
-    QCOMPARE(decoded->data, SHORT_FRAME);
-    for (const char byte : LONG_FRAME) {
-        decoded = decoder.addByte(static_cast<uint8_t>(byte), 8500);
-    }
-    QVERIFY(decoded && decoded->valid && !decoded->filtered);
-    QCOMPARE(decoded->messageId, 1077);
-    decoder.reset();
-    for (const char byte : SHORT_FRAME) {
-        decoded = decoder.addByte(static_cast<uint8_t>(byte), 9000);
-    }
-    QVERIFY(decoded && decoded->valid && decoded->filtered);
-    QCOMPARE(decoded->receivedAtMs, qint64(9000));
-    decoder.setWhitelist({});
-    for (const char byte : SHORT_FRAME) {
-        decoded = decoder.addByte(static_cast<uint8_t>(byte), 10000);
-    }
-    QVERIFY(decoded && decoded->valid && !decoded->filtered);
-    QCOMPARE(decoded->receivedAtMs, qint64(10000));
+}
+
+void RTCMConformanceTest::_invalidStationPosition()
+{
+    const auto payload = QByteArray::fromHex("3edfffffc9f59e882ac17f1e1b6acae0d462bd");
+    auto badCrc = GPSTest::rtcmBytes(payload);
+    badCrc.back() ^= 1;
+    QVERIFY(!RTCMStationPosition::fromFrame(badCrc));
+    QVERIFY(!RTCMStationPosition::fromFrame({}));
+    QVERIFY(!RTCMStationPosition::fromFrame(GPSTest::rtcmBytes(payload + QByteArray(2, '\0'))));
+    QVERIFY(!RTCMStationPosition::fromFrame(GPSTest::rtcmBytes(QByteArray::fromHex("3ee0") + payload.sliced(2))));
+    QVERIFY(!RTCMStationPosition::fromFrame(GPSTest::rtcmBytes(QByteArray::fromHex("3ed0") + QByteArray(17, '\0'))));
+    QVERIFY(!RTCMStationPosition::fromFrame(GPSTest::rtcmBytes(QByteArray::fromHex("3ef0") + payload.sliced(2))));
 }
 
 void RTCMConformanceTest::_repeatedMalformedPreambles()
@@ -302,7 +311,6 @@ void RTCMConformanceTest::_repeatedMalformedPreambles()
         } else {
             QVERIFY(result);
             QVERIFY(!result->valid);
-            QVERIFY(!result->filtered);
             QCOMPARE(result->data, QByteArray::fromHex("d3d3"));
             QCOMPARE(result->receivedAtMs, index + 999);
         }
@@ -315,22 +323,6 @@ void RTCMConformanceTest::_repeatedMalformedPreambles()
     }
     QVERIFY(result && result->valid);
     QCOMPARE(result->receivedAtMs, qint64(9000));
-}
-
-void RTCMConformanceTest::_queuedResultDelivery()
-{
-    QObject receiver;
-    std::optional<RTCMDecodedFrame> received;
-    connect(this, &RTCMConformanceTest::decoded, &receiver, [&received](const RTCMDecodedFrame& result) { received = result; }, Qt::QueuedConnection);
-    emit decoded({SHORT_FRAME, 1005, 1234, true, true});
-    QVERIFY(!received);
-    QCoreApplication::sendPostedEvents(&receiver, QEvent::MetaCall);
-    QVERIFY(received);
-    QCOMPARE(received->data, SHORT_FRAME);
-    QCOMPARE(received->messageId, 1005);
-    QCOMPARE(received->receivedAtMs, qint64(1234));
-    QVERIFY(received->valid);
-    QVERIFY(received->filtered);
 }
 
 UT_REGISTER_TEST_LIGHTWEIGHT(RTCMConformanceTest, TestLabel::Unit)

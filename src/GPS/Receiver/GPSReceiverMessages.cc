@@ -114,22 +114,22 @@ QString inputProblem(GPSInputProblem problem, std::optional<GPSType> detected, c
     return {};
 }
 
-QString outputOverflow(RTKSettings::ReceiverRole role, bool compactObservations)
+QString outputOverflow(bool correctionsEnabled, bool compactObservations)
 {
-    if (role == RTKSettings::Passive) {
+    if (!correctionsEnabled) {
         return GPSReceiver::tr(
-            "The receiver produces more output than the connection carries, so data is being lost. Use a "
-            "higher baud rate or reduce the receiver's output.");
+            "The receiver reported an output buffer overflow. Some data may have been lost. "
+            "If this continues, try a higher baud rate or reduce the receiver's output.");
     }
     if (compactObservations) {
         return GPSReceiver::tr(
-            "The receiver produces more output than the connection carries, so corrections are being lost. "
-            "Use a higher baud rate.");
+            "The receiver reported an output buffer overflow. Some corrections may have been lost. "
+            "If this continues, try a higher baud rate.");
     }
     //: "Compact RTCM corrections (MSM4)" is the label of the base receiver setting
     return GPSReceiver::tr(
-        "The receiver produces more output than the connection carries, so corrections are being lost. "
-        "Use a higher baud rate or turn on Compact RTCM corrections (MSM4).");
+        "The receiver reported an output buffer overflow. Some corrections may have been lost. "
+        "If this continues, try a higher baud rate or turn on Compact RTCM corrections (MSM4).");
 }
 
 QString fixLabel(GPSFixQuality fixType)
@@ -166,6 +166,15 @@ QString receiverStatus(const ReceiverStatus& status)
     }
     if (status.role == RTKSettings::Passive) {
         return status.forwardingCorrections ? GPSReceiver::tr("Passive receiver connected; forwarding its RTCM") : GPSReceiver::tr("Passive receiver connected; position only");
+    }
+    if (status.correctionsWithheld) {
+        if (status.surveyActive && status.baseMode == static_cast<int>(Mode::BaseSurveyIn)) {
+            return GPSReceiver::tr("Survey-In active. Corrections are on hold.");
+        }
+        if (status.surveyActive && status.baseMode == static_cast<int>(Mode::BaseReceiverAveraging)) {
+            return GPSReceiver::tr("Receiver-managed averaging active. Corrections are on hold.");
+        }
+        return GPSReceiver::tr("Waiting for a valid base position before forwarding corrections.");
     }
     if (status.baseMode == static_cast<int>(Mode::BaseReceiverAveraging)) {
         return GPSReceiver::tr("Receiver-managed averaging — no accuracy guarantee");

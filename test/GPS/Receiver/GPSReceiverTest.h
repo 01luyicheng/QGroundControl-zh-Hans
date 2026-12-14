@@ -9,16 +9,21 @@ class GPSReceiverTest : public UnitTest
 private slots:
     void _retiredWorkerCannotUpdateReplacement();
     void _receiverPublishesGcsPosition();
+    void _delayedEpochKeepsPositionReceipt();
     void _fixedBasePositionIsGcsPosition();
     void _surveyedBasePositionIsGcsPosition();
     void _workerCanOutliveManager();
     void _shutdownJoinsRetiredWorkers_data();
     void _shutdownJoinsRetiredWorkers();
+    void _scriptedWorkerLifetime_data();
+    void _scriptedWorkerLifetime();
     void _notificationsFollowCompletedConnection();
     void _receiverFramesAreValidated_data();
     void _receiverFramesAreValidated();
     void _logsFixTransitionsWithoutCoordinates();
     void _automaticConnection();
+    void _baseCorrectionStatus_data();
+    void _baseCorrectionStatus();
     void _udpPositionOnlyReceiver();
     void _passiveForwardingRegistersCorrections_data();
     void _passiveForwardingRegistersCorrections();
@@ -27,6 +32,7 @@ private slots:
     void _openFailureNamesCause();
     void _outputOverflowWarning_data();
     void _outputOverflowWarning();
+    void _outputOverflowAcrossSurveyCompletion();
 #ifndef QGC_NO_SERIAL_LINK
     void _serialPortEntries();
     void _serialPortEntryValue_data();

@@ -160,28 +160,30 @@ GPSPositionSourceRegistration PositionManager::registerReceiver(GPSSourceHealth*
     if (!producer) {
         return {};
     }
-    _setReceiver(producer, sessionId);
+    const quint64 token = _setReceiver(producer, sessionId);
     // The handle points at this manager only so that it tests true; releasing it retires this binding alone.
-    return GPSPositionSourceRegistration(this, [manager = QPointer<PositionManager>(this), token = _receiverToken](const void*) {
+    return GPSPositionSourceRegistration(this, [manager = QPointer<PositionManager>(this), token](const void*) {
         if (manager) {
             manager->_retireReceiver(token);
         }
     });
 }
 
-void PositionManager::_setReceiver(GPSSourceHealth* producer, quint64 sessionId)
+quint64 PositionManager::_setReceiver(GPSSourceHealth* producer, quint64 sessionId)
 {
     if (_receiver) {
         _receiver->disconnect(this);
     }
     _receiver = producer;
     _receiverSession = sessionId;
-    ++_receiverToken;
+    // A selectionChanged observer can register another receiver before this call returns.
+    const quint64 token = ++_receiverToken;
     if (producer) {
         connect(producer, &GPSSourceHealth::positionChanged, this, [this]() { _update(SelectedSource::Receiver); });
         connect(producer, &QObject::destroyed, this, [this]() { _setReceiver(nullptr, 0); });
     }
     _bindingChanged(SelectedSource::Receiver);
+    return token;
 }
 
 void PositionManager::_retireReceiver(quint64 token)
@@ -288,11 +290,15 @@ void PositionManager::_update(SelectedSource reporter)
         _gcsPositioningError = QGeoPositionInfoSource::NoError;
         republish = _configuration.sourceMode == SourceMode::Automatic;
     }
+    const QGeoCoordinate previousMarker = _published.markerPosition;
     // Standby deadlines can run before the selected source's deadline.
     if (republish || (_published.position.isValid() && !_accepted(_selectedKind))) {
         _republish();
     }
     _updateStatus();
+    // A stationary device can go silent after its first fix. Only the marker may outlive that fix's freshness.
+    const bool keepMarker = _selectedSource == SelectedSource::Internal && _sourceStatus == SourceStatus::Stale;
+    _published.markerPosition = keepMarker ? previousMarker : _published.position;
     _emitChanges();
 }
 
@@ -403,6 +409,10 @@ void PositionManager::_emitChanges()
     const QGeoCoordinate position = _published.position;
     if (std::exchange(_notified.publication.position, position) != position) {
         emit gcsPositionChanged(position);
+    }
+    const QGeoCoordinate markerPosition = _published.markerPosition;
+    if (std::exchange(_notified.publication.markerPosition, markerPosition) != markerPosition) {
+        emit gcsMarkerPositionChanged(markerPosition);
     }
 }
 

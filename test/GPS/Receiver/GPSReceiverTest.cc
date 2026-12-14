@@ -116,26 +116,29 @@ void GPSReceiverTest::_outputOverflowWarning_data()
 {
     QTest::addColumn<int>("manufacturer");
     QTest::addColumn<bool>("compact");
+    QTest::addColumn<bool>("validBase");
     QTest::addColumn<QString>("warning");
     const int ublox = gpsReceiverManufacturerForType(GPSType::ublox);
-    QTest::newRow("base") << ublox << false
+    const QString dataWarning = QStringLiteral(
+        "The receiver reported an output buffer overflow. Some data may have been lost. "
+        "If this continues, try a higher baud rate or reduce the receiver's output.");
+    QTest::newRow("survey-in") << ublox << false << false << dataWarning;
+    QTest::newRow("base") << ublox << false << true
                           << QStringLiteral(
-                                 "The receiver produces more output than the connection carries, so corrections are "
-                                 "being lost. Use a higher baud rate or turn on Compact RTCM corrections (MSM4).");
-    QTest::newRow("compact-base") << ublox << true
+                                 "The receiver reported an output buffer overflow. Some corrections may have been lost. "
+                                 "If this continues, try a higher baud rate or turn on Compact RTCM corrections (MSM4).");
+    QTest::newRow("compact-base") << ublox << true << true
                                   << QStringLiteral(
-                                         "The receiver produces more output than the connection carries, so "
-                                         "corrections are being lost. Use a higher baud rate.");
-    QTest::newRow("passive") << kPassiveManufacturer << false
-                             << QStringLiteral(
-                                    "The receiver produces more output than the connection carries, so data is being "
-                                    "lost. Use a higher baud rate or reduce the receiver's output.");
+                                         "The receiver reported an output buffer overflow. Some corrections may have been lost. "
+                                         "If this continues, try a higher baud rate.");
+    QTest::newRow("passive") << kPassiveManufacturer << false << false << dataWarning;
 }
 
 void GPSReceiverTest::_outputOverflowWarning()
 {
     QFETCH(int, manufacturer);
     QFETCH(bool, compact);
+    QFETCH(bool, validBase);
     QFETCH(QString, warning);
     ManualScheduler scheduler;
     ScriptedGPSReceiver harness(&scheduler);
@@ -147,7 +150,13 @@ void GPSReceiverTest::_outputOverflowWarning()
     QVERIFY(receiver.connectReceiver());
     auto* worker = harness.workers.current();
     QVERIFY(worker);
-    worker->ready();
+    const auto start = [&] {
+        worker->ready();
+        if (manufacturer != kPassiveManufacturer) {
+            worker->survey({.valid = validBase, .active = !validBase});
+        }
+    };
+    start();
     QSignalSpy errors(&receiver, &GPSReceiver::errorMessageChanged);
     auto report = fixReport(GPSFixQuality::Fix3D);
     worker->position(report);
@@ -185,7 +194,7 @@ void GPSReceiverTest::_outputOverflowWarning()
     QVERIFY(receiver.connectReceiver());
     worker = harness.workers.current();
     QVERIFY(worker);
-    worker->ready();
+    start();
     errors.clear();
     report.integrity.outputOverflowUs = 0;
     worker->position(report);
@@ -195,6 +204,35 @@ void GPSReceiverTest::_outputOverflowWarning()
     report.integrity.outputOverflowUs = 300;
     worker->position(report);
     QCOMPARE(receiver.errorMessage(), warning);
+}
+
+void GPSReceiverTest::_outputOverflowAcrossSurveyCompletion()
+{
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver harness(&scheduler);
+    GPSReceiver& receiver = harness.receiver;
+    QVERIFY(connectOverTcp(receiver));
+    auto* worker = harness.workers.current();
+    worker->ready();
+    worker->survey({.active = true});
+    auto report = fixReport(GPSFixQuality::Fix3D);
+    report.integrity.outputOverflowUs = 100;
+    worker->position(report);
+    const QString surveyWarning = receiver.errorMessage();
+    QVERIFY(surveyWarning.contains(QStringLiteral("Some data may have been lost")));
+
+    QVERIFY(scheduler.advanceBy(GPSReceiver::OUTPUT_OVERFLOW_WARNING_DURATION - 1s));
+    worker->survey({.valid = true});
+    worker->position(report);
+    QCOMPARE(receiver.errorMessage(), surveyWarning);
+    QVERIFY(scheduler.advanceBy(1s));
+    QVERIFY(receiver.errorMessage().isEmpty());
+
+    report.integrity.outputOverflowUs = 200;
+    worker->position(report);
+    QVERIFY(receiver.errorMessage().contains(QStringLiteral("Some corrections may have been lost")));
+    QVERIFY(scheduler.advanceBy(GPSReceiver::OUTPUT_OVERFLOW_WARNING_DURATION));
+    QVERIFY(receiver.errorMessage().isEmpty());
 }
 
 void GPSReceiverTest::_automaticConnection()
@@ -246,6 +284,48 @@ void GPSReceiverTest::_automaticConnection()
     QCOMPARE(receiver._activeManufacturer(), ublox);
     QCOMPARE(settings.baseReceiverManufacturers()->rawValue().toInt(), ublox);
     receiver.disconnectReceiver();
+}
+
+void GPSReceiverTest::_baseCorrectionStatus_data()
+{
+    QTest::addColumn<GPSType>("family");
+    QTest::addColumn<bool>("automatic");
+    QTest::newRow("ublox") << GPSType::ublox << false;
+    QTest::newRow("detected-ublox") << GPSType::ublox << true;
+    QTest::newRow("septentrio") << GPSType::septentrio << false;
+    QTest::newRow("detected-septentrio") << GPSType::septentrio << true;
+}
+
+void GPSReceiverTest::_baseCorrectionStatus()
+{
+    QFETCH(GPSType, family);
+    QFETCH(bool, automatic);
+    ScriptedGPSReceiver harness;
+    GPSReceiver& receiver = harness.receiver;
+    QVERIFY(connectOverTcp(receiver, receiverConfiguration(automatic ? GPS_AUTOMATIC_MANUFACTURER : gpsReceiverManufacturerForType(family))));
+    auto* const worker = harness.workers.current();
+    if (automatic) {
+        worker->detected(family);
+    }
+    const QString connected = GPSReceiver::tr("Receiver connected");
+    const QString waiting = family == GPSType::septentrio ? connected : GPSReceiver::tr("Waiting for a valid base position before forwarding corrections.");
+    const QString active = family == GPSType::septentrio ? GPSReceiver::tr("Survey-In active") : GPSReceiver::tr("Survey-In active. Corrections are on hold.");
+    QStringList changes;
+    QObject observer;
+    connect(&receiver, &GPSReceiver::statusTextChanged, &observer, [&] { changes.append(receiver.statusText()); });
+    worker->ready();
+    QCOMPARE(receiver.statusText(), waiting);
+    worker->survey({.active = true});
+    QCOMPARE(receiver.statusText(), active);
+    worker->survey({.valid = true});
+    QCOMPARE(receiver.statusText(), connected);
+    worker->survey({});
+    QCOMPARE(receiver.statusText(), waiting);
+    QStringList expected{waiting, active, connected};
+    if (family != GPSType::septentrio) {
+        expected.append(waiting);
+    }
+    QCOMPARE(changes, expected);
 }
 
 void GPSReceiverTest::_notificationsFollowCompletedConnection()
@@ -318,6 +398,27 @@ void GPSReceiverTest::_receiverPublishesGcsPosition()
     QVERIFY(!receiver.acceptedPositionObservation(GPSObservation::PositionUse::Gga));
 }
 
+void GPSReceiverTest::_delayedEpochKeepsPositionReceipt()
+{
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver harness(&scheduler);
+    auto& receiver = harness.receiver;
+    QVERIFY(connectOverTcp(receiver, receiverConfiguration(kPassiveManufacturer)));
+    auto* worker = harness.workers.current();
+    QVERIFY(worker);
+    worker->ready();
+    auto report = fixReport(GPSFixQuality::Fix3D);
+    report.navigation.latitudeDegrees = 47.25;
+    report.navigation.longitudeDegrees = 8.5;
+    report.navigation.timestampUs = scheduler.nowUs();
+    QVERIFY(scheduler.advanceBy(6s));
+    worker->position(report);
+    QVERIFY(!receiver.acceptedPositionObservation(GPSObservation::PositionUse::Gga));
+    report.navigation.timestampUs = scheduler.nowUs();
+    worker->position(report);
+    QVERIFY(receiver.acceptedPositionObservation(GPSObservation::PositionUse::Gga));
+}
+
 void GPSReceiverTest::_fixedBasePositionIsGcsPosition()
 {
     PositionManager positions;
@@ -329,6 +430,7 @@ void GPSReceiverTest::_fixedBasePositionIsGcsPosition()
     auto* worker = harness.workers.current();
     QVERIFY(worker);
     worker->ready();
+    QCOMPARE(receiver.statusText(), GPSReceiver::tr("Waiting for a valid base position before forwarding corrections."));
     // Fixed-mode receivers report only a time fix.
     worker->position(fixReport(GPSFixQuality::NoFix));
     QCOMPARE(positions.selectedSource(), PositionManager::SelectedSource::Receiver);
@@ -342,6 +444,8 @@ void GPSReceiverTest::_fixedBasePositionIsGcsPosition()
     QVERIFY(gga);
     QVERIFY(gga->altitudeDatum != GPSAltitudeDatum::MeanSeaLevel);
     QCOMPARE(gpsFixQualityFromValue(receiver.facts()->fixType()->rawValue().toInt()), GPSFixQuality::NoFix);
+    worker->survey({.valid = true});
+    QCOMPARE(receiver.statusText(), GPSReceiver::tr("Fixed position"));
     receiver.disconnectReceiver();
     QVERIFY(!positions.gcsPosition().isValid());
 }
@@ -409,7 +513,6 @@ void GPSReceiverTest::_retiredWorkerCannotUpdateReplacement()
     emit first->receiverReady();
     GPSSurveyReport survey{};
     survey.valid = true;
-    survey.active = true;
     survey.position = {.latitudeDegrees = 47, .longitudeDegrees = 8, .altitudeMeters = 500};
     survey.duration = std::chrono::seconds(4294967295LL);
     survey.meanAccuracyMeters = 1.5;
@@ -421,8 +524,7 @@ void GPSReceiverTest::_retiredWorkerCannotUpdateReplacement()
     emit first->satelliteInfoUpdated(satellites);
     QTRY_VERIFY_WITH_TIMEOUT(receiver.facts()->telemetryAvailable(), TestTimeout::shortMs());
     QVERIFY(facts.valid()->rawValue().toBool());
-    QCOMPARE(facts.currentBasePosition(), std::optional(GPSBaseStationConfig::Fixed{.position = survey.position, .accuracyMeters = 1.5f}));
-    QCOMPARE(facts.currentAccuracy()->rawValue().toDouble(), 1.5);
+    QVERIFY(facts.canSaveCurrentBasePosition());
     QCOMPARE(facts.currentDuration()->rawValue().toLongLong(), 4294967295LL);
     QCOMPARE(solution(facts), (Solution{.inView = 2, .used = 7}));
     const auto frame = GPSTest::rtcmMessage(1005);
@@ -559,6 +661,37 @@ void GPSReceiverTest::_shutdownJoinsRetiredWorkers()
     QTRY_VERIFY_WITH_TIMEOUT(active.isNull(), TestTimeout::mediumMs());
 }
 
+void GPSReceiverTest::_scriptedWorkerLifetime_data()
+{
+    QTest::addColumn<bool>("receiverFirst");
+    QTest::newRow("receiver-first") << true;
+    QTest::newRow("factory-first") << false;
+}
+
+void GPSReceiverTest::_scriptedWorkerLifetime()
+{
+    QFETCH(bool, receiverFirst);
+    auto factory = std::make_unique<ScriptedReceiverWorkerFactory>();
+    auto receiver = std::make_unique<GPSReceiver>();
+    receiver->setWorkerFactory(factory->workerFactory());
+    QVERIFY(connectOverTcp(*receiver));
+    QPointer<ScriptedReceiverWorker> retired = factory->current();
+    receiver->disconnectReceiver();
+    QVERIFY(receiver->connectReceiver());
+    QPointer<ScriptedReceiverWorker> active = factory->current();
+    QVERIFY(retired && active && retired != active);
+    if (receiverFirst) {
+        receiver.reset();
+        factory.reset();
+    } else {
+        factory.reset();
+        QVERIFY(retired && active);
+        receiver.reset();
+    }
+    QVERIFY(retired.isNull());
+    QVERIFY(active.isNull());
+}
+
 void GPSReceiverTest::_receiverFramesAreValidated_data()
 {
     // The receiver's stream demultiplexer drops frames that fail their CRC; RTCMConformanceTest covers that.
@@ -665,6 +798,7 @@ void GPSReceiverTest::_passiveForwardingRegistersCorrections()
     auto* worker = harness.workers.current();
     QVERIFY(worker);
     worker->ready();
+    QCOMPARE(receiver.statusText(), forward ? GPSReceiver::tr("Passive receiver connected; forwarding its RTCM") : GPSReceiver::tr("Passive receiver connected; position only"));
     worker->rtcm(GPSTest::rtcmMessage(1005, 20), GPSTest::nowMs());
     deliverQueuedCalls();
     QCOMPARE(routed.isEmpty(), !forward);

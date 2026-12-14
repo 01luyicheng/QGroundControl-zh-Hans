@@ -1,10 +1,12 @@
 #include "GPSIndicatorTest.h"
 
+#include <chrono>
 #include <initializer_list>
 #include <memory>
 #include <tuple>
 
 #include <QtGui/QColor>
+#include <QtPositioning/QGeoCoordinate>
 #include <QtQuick/QQuickItem>
 #include <QtQuickTest/quicktest.h>
 
@@ -15,7 +17,9 @@
 #include "GPSReceiver.h"
 #include "GPSReceiverFactGroup.h"
 #include "MAVLinkLib.h"
+#include "ManualScheduler.h"
 #include "NTRIPSettings.h"
+#include "Protocols/Support/ProtocolTestPackets.h"
 #include "QGCPalette.h"
 #include "Qml/Support/GPSPanelFixtures.h"
 #include "RTKSettings.h"
@@ -27,7 +31,6 @@
 #include "UnitsSettings.h"
 #include "Vehicle.h"
 #include "VehicleGPSFactGroup.h"
-#include "development/mavlink_msg_gnss_integrity.h"
 
 using namespace GPSTest;
 
@@ -151,6 +154,65 @@ void GPSIndicatorTest::_pageFitsWidth()
     QVERIFY(panel->mapRectToItem(item, panel->boundingRect()).right() <= width + 1);
 }
 
+void GPSIndicatorTest::_pageCorrectionsFitWidth_data()
+{
+    _pageFitsWidth_data();
+}
+
+void GPSIndicatorTest::_pageCorrectionsFitWidth()
+{
+    QFETCH(int, width);
+    ManualScheduler scheduler;
+    GPSCorrectionManager corrections(nullptr, &scheduler);
+    const auto source = corrections.openSource(GPSCorrectionSettings::Ntrip, QStringLiteral("caster/MOUNT"));
+    source->submit(rtcmStation1005(), scheduler.nowMs());
+    QVERIFY(scheduler.advanceBy(std::chrono::milliseconds(100)));
+    QVERIFY(corrections.basePosition().isValid());
+
+    GPSTest::QmlWindowFixture window(width, 800);
+    GPSTest::QmlEngine engine;
+    auto page = createIndicatorPage(engine, window, nullptr, {{QStringLiteral("availableWidth"), width}});
+    QVERIFY2(page, qPrintable(engine.lastError()));
+    auto* status = page->findChild<QQuickItem*>(QStringLiteral("gpsIndicatorCorrections"));
+    QVERIFY(status);
+    QVERIFY(status->setProperty("corrections", QVariant::fromValue(&corrections)));
+    QVERIFY(status->setProperty("gcsPosition", QVariant::fromValue(corrections.basePosition().atDistanceAndAzimuth(25000, 90))));
+    auto* chips = status->findChild<QQuickItem*>(QStringLiteral("correctionsMessageChips"));
+    QVERIFY(chips);
+    // Exercise a long-running stream without routing millions of frames through the test.
+    const QList<RTCMMessageCount> counts{{1005, 1234567, 10.0}, {1077, 12345678, 0.2}, {1087, 12345678, 0.2}};
+    QVERIFY(chips->setProperty("messageCounts", QVariant::fromValue(counts)));
+    QVERIFY(window.show());
+    QVERIFY(QQuickTest::qWaitForPolish(window.window(), TestTimeout::mediumMs()));
+    QVERIFY(status->isVisible());
+    const auto bounds = status->mapRectToItem(window.contentItem(), status->boundingRect());
+    QVERIFY(bounds.left() >= 0 && bounds.right() <= width + 1);
+
+    const auto labels = GPSTest::findItems(chips, [](QQuickItem* item) { return item->objectName() == QStringLiteral("rtcmMessageLabel"); });
+    QCOMPARE(labels.size(), counts.size());
+    QCOMPARE(labels.first()->property("text").toString(), QStringLiteral(u"1005 \u00d7 1234567, every 10 s"));
+    QCOMPARE(labels.last()->property("text").toString(), QStringLiteral(u"1087 \u00d7 12345678, 5 Hz"));
+    if (width == 320) {
+        QVERIFY(labels.last()->mapToItem(chips, QPointF()).y() > labels.first()->mapToItem(chips, QPointF()).y());
+    }
+    for (auto* label : labels) {
+        QVERIFY(label->isVisible());
+        auto* chip = label->parentItem();
+        QVERIFY(chip);
+        const auto chipBounds = chip->mapRectToItem(chips, chip->boundingRect());
+        QVERIFY(chipBounds.left() >= 0 && chipBounds.right() <= chips->width() + 1);
+    }
+
+    auto* distance = status->findChild<QQuickItem*>(QStringLiteral("correctionsBaseDistance"));
+    auto* latitude = status->findChild<QQuickItem*>(QStringLiteral("correctionsBaseLatitude"));
+    auto* longitude = status->findChild<QQuickItem*>(QStringLiteral("correctionsBaseLongitude"));
+    QVERIFY(distance && latitude && longitude);
+    QVERIFY(distance->isVisible() && !distance->property("labelText").toString().isEmpty());
+    QVERIFY(distance->implicitWidth() <= distance->width() + 1);
+    QVERIFY(distance->mapRectToItem(status, distance->boundingRect()).right() <= status->width() + 1);
+    QVERIFY(!latitude->isVisible() && !longitude->isVisible());
+}
+
 void GPSIndicatorTest::_pageOffersNtripConnect()
 {
     TestFixtures::SettingsFixture saved;
@@ -222,6 +284,39 @@ void GPSIndicatorTest::_pageVehicleMeasurements()
     QVERIFY(!vertical->property("visible").toBool());
 }
 
+void GPSIndicatorTest::_pageFixLabelsFit_data()
+{
+    QTest::addColumn<int>("width");
+    QTest::newRow("wide") << 640;
+    QTest::newRow("narrow") << 200;
+}
+
+void GPSIndicatorTest::_pageFixLabelsFit()
+{
+    QFETCH(int, width);
+    RTKSettingsFixture settings(gpsReceiverManufacturerForType(GPSType::ublox));
+    AppReceiver base;
+    QVERIFY(base.connect());
+    settings.saved.setFactValue(base.facts()->fixType(), static_cast<int>(GPSFixQuality::RTKFloat));
+    Vehicle vehicle(MAV_AUTOPILOT_PX4, MAV_TYPE_QUADROTOR);
+    auto* gps = vehicle.gpsFactGroup();
+    QVERIFY(gps);
+    gps->setLiveUpdates(true);
+    gps->handleMessage(&vehicle, GPSTest::gpsRawMessage({.fixType = GPS_FIX_TYPE_RTK_FIXED, .satellitesVisible = 20}));
+
+    GPSTest::QmlWindowFixture window(width, 800);
+    GPSTest::QmlEngine engine;
+    auto page = createIndicatorPage(engine, window, &vehicle, {{QStringLiteral("availableWidth"), width}});
+    QVERIFY2(page, qPrintable(engine.lastError()));
+    QVERIFY(window.show());
+    QVERIFY(QQuickTest::qWaitForPolish(window.window(), TestTimeout::mediumMs()));
+    auto* item = qobject_cast<QQuickItem*>(page.get());
+    QVERIFY(item);
+    const qreal statusWidth = qMin(static_cast<qreal>(width), page->property("_preferredStatusWidth").toReal());
+    verifyLabelFits(item, gps->lock()->enumStringValue(), statusWidth, width == 200);
+    verifyLabelFits(item, base.facts()->fixType()->enumStringValue(), statusWidth, width == 200);
+}
+
 void GPSIndicatorTest::_pageResilienceGroups()
 {
     Vehicle vehicle(MAV_AUTOPILOT_PX4, MAV_TYPE_QUADROTOR);
@@ -231,16 +326,6 @@ void GPSIndicatorTest::_pageResilienceGroups()
     for (FactGroup* group : std::initializer_list<FactGroup*>{gps1, gps2}) {
         group->setLiveUpdates(true);
     }
-    const auto integrity = [&vehicle](VehicleGPSFactGroup* gps, uint8_t id, uint8_t spoofing, uint8_t jamming) {
-        mavlink_gnss_integrity_t report{};
-        report.id = id;
-        report.spoofing_state = spoofing;
-        report.jamming_state = jamming;
-        report.authentication_state = 0;
-        mavlink_message_t message{};
-        mavlink_msg_gnss_integrity_encode(1, 1, &message, &report);
-        gps->handleMessage(&vehicle, message);
-    };
     GPSTest::QmlWindowFixture window;
     GPSTest::QmlEngine engine;
     std::unique_ptr<QObject> page = createIndicatorPage(engine, window, &vehicle);
@@ -251,17 +336,55 @@ void GPSIndicatorTest::_pageResilienceGroups()
     QVERIFY(!first->property("visible").toBool());
     QVERIFY(!second->property("visible").toBool());
 
-    // One reporting receiver is the vehicle's resilience status; with two, each is named.
-    integrity(gps1, 0, 1, 3);
+    // A primary receiver reporting alone uses the generic heading.
+    gps1->handleMessage(&vehicle, gnssIntegrityMessage({.jamming = 3, .spoofing = 1}));
     QTRY_VERIFY_WITH_TIMEOUT(first->property("visible").toBool(), TestTimeout::shortMs());
     QVERIFY(!second->property("visible").toBool());
     QCOMPARE(first->property("heading").toString(), QStringLiteral("GPS Resilience Status"));
 
-    integrity(gps2, 1, 2, 1);
+    gps2->handleMessage(&vehicle, gnssIntegrityMessage({.id = 1, .jamming = 1, .spoofing = 2}));
     QTRY_VERIFY_WITH_TIMEOUT(second->property("visible").toBool(), TestTimeout::shortMs());
     QVERIFY(first->property("visible").toBool());
     QCOMPARE(first->property("heading").toString(), QStringLiteral("GPS 1 Resilience"));
     QCOMPARE(second->property("heading").toString(), QStringLiteral("GPS 2 Resilience"));
+}
+
+void GPSIndicatorTest::_pageResilienceErrors()
+{
+    using Auth = VehicleGPSFactGroup::AuthenticationState;
+    Vehicle vehicle(MAV_AUTOPILOT_PX4, MAV_TYPE_QUADROTOR);
+    auto* gps1 = vehicle.gpsFactGroup();
+    auto* gps2 = vehicle.gps2FactGroup();
+    QVERIFY(gps1 && gps2);
+    gps1->setLiveUpdates(true);
+    gps2->setLiveUpdates(true);
+    gps2->handleMessage(&vehicle, gnssIntegrityMessage({.id = 1, .systemErrors = 0x7f}));
+
+    constexpr int width = 200;
+    GPSTest::QmlWindowFixture window(width, 900);
+    GPSTest::QmlEngine engine;
+    auto page = createIndicatorPage(engine, window, &vehicle, {{QStringLiteral("availableWidth"), width}});
+    QVERIFY2(page, qPrintable(engine.lastError()));
+    QVERIFY(window.show());
+    auto* first = page->findChild<QQuickItem*>(QStringLiteral("gps1Resilience"));
+    auto* second = page->findChild<QQuickItem*>(QStringLiteral("gps2Resilience"));
+    QVERIFY(first && second);
+    QVERIFY(!first->isVisible());
+    QVERIFY(second->isVisible());
+    QCOMPARE(second->property("heading").toString(), QStringLiteral("GPS 2 Resilience"));
+
+    gps1->handleMessage(&vehicle, gnssIntegrityMessage({.authentication = static_cast<uint8_t>(Auth::Initializing), .systemErrors = 8}));
+    QVERIFY(first->isVisible());
+    QVERIFY(QQuickTest::qWaitForPolish(window.window(), TestTimeout::mediumMs()));
+    verifyLabelFits(first, gps1->systemErrorText(), width);
+    verifyLabelFits(first, gps1->authenticationState()->enumStringValue(), width);
+    verifyLabelFits(second, gps2->systemErrorText(), width, true);
+
+    gps2->handleMessage(&vehicle, gnssIntegrityMessage({.id = 1}));
+    QVERIFY(!second->isVisible());
+    QVERIFY(first->isVisible());
+    gps1->handleMessage(&vehicle, gnssIntegrityMessage({}));
+    QVERIFY(!first->isVisible());
 }
 
 void GPSIndicatorTest::_resilienceIcon_data()
@@ -279,6 +402,14 @@ void GPSIndicatorTest::_resilienceIcon_data()
     QTest::newRow("second-receiver-only") << NONE << 2 << NONE << int(Auth::Initializing) << QByteArrayLiteral("colorOrange") << QByteArrayLiteral("colorYellow");
     QTest::newRow("worse-first") << 3 << 1 << int(Auth::Error) << int(Auth::Ok) << QByteArrayLiteral("colorRed") << QByteArrayLiteral("colorRed");
     QTest::newRow("worse-second") << 1 << 2 << int(Auth::Ok) << int(Auth::Error) << QByteArrayLiteral("colorOrange") << QByteArrayLiteral("colorRed");
+    QTest::newRow("initializing-first") << NONE << NONE << int(Auth::Initializing) << int(Auth::Ok) << QByteArray() << QByteArrayLiteral("colorYellow");
+    QTest::newRow("initializing-second") << NONE << NONE << int(Auth::Ok) << int(Auth::Initializing) << QByteArray() << QByteArrayLiteral("colorYellow");
+    QTest::newRow("disabled-with-ok") << NONE << NONE << int(Auth::Disabled) << int(Auth::Ok) << QByteArray() << QByteArrayLiteral("colorGreen");
+    QTest::newRow("unrecognized-auth-first") << NONE << NONE << 5 << NONE << QByteArray() << QByteArrayLiteral("colorGrey");
+    QTest::newRow("unrecognized-auth-second") << NONE << NONE << NONE << 5 << QByteArray() << QByteArrayLiteral("colorGrey");
+    QTest::newRow("unrecognized-auth-with-ok") << NONE << NONE << 5 << int(Auth::Ok) << QByteArray() << QByteArrayLiteral("colorGreen");
+    QTest::newRow("undefined-first") << 4 << 1 << NONE << NONE << QByteArrayLiteral("colorRed") << QByteArray();
+    QTest::newRow("undefined-second") << 1 << 4 << NONE << NONE << QByteArrayLiteral("colorRed") << QByteArray();
 }
 
 void GPSIndicatorTest::_resilienceIcon()
@@ -319,23 +450,53 @@ void GPSIndicatorTest::_resilienceIcon()
     verifyIcon("gpsAuthenticationIcon", QByteArray());
 }
 
+void GPSIndicatorTest::_authenticationExpiry()
+{
+    using Auth = VehicleGPSFactGroup::AuthenticationState;
+    using namespace std::chrono_literals;
+    ManualScheduler scheduler;
+    VehicleGPSFactGroup gps1(nullptr, &scheduler);
+    VehicleGPSFactGroup gps2(nullptr, &scheduler, VehicleGPSFactGroup::ReceiverIndex::Secondary);
+    gps2.handleMessage(nullptr, gnssIntegrityMessage({.id = 1, .authentication = static_cast<uint8_t>(Auth::Initializing)}));
+    QVERIFY(scheduler.advanceBy(1s));
+    gps1.handleMessage(nullptr, gnssIntegrityMessage({.authentication = static_cast<uint8_t>(Auth::Ok)}));
+
+    GPSTest::QmlWindowFixture window;
+    GPSTest::QmlEngine engine;
+    auto indicator = createIndicator(engine, window, {{QStringLiteral("_gps"), QVariant::fromValue(&gps1)}, {QStringLiteral("_gps2"), QVariant::fromValue(&gps2)}});
+    QVERIFY2(indicator, qPrintable(engine.lastError()));
+    auto* icon = indicator->findChild<QQuickItem*>(QStringLiteral("gpsAuthenticationIcon"));
+    QVERIFY(icon && icon->isVisible());
+    const QGCPalette palette;
+    QCOMPARE(colorOf(icon), palette.colorYellow());
+
+    QVERIFY(scheduler.advanceBy(VehicleGPSFactGroup::GNSS_INTEGRITY_TIMEOUT - 1s));
+    QVERIFY(icon->isVisible());
+    QCOMPARE(colorOf(icon), palette.colorGreen());
+    QVERIFY(scheduler.advanceBy(1s));
+    QVERIFY(!icon->isVisible());
+}
+
 void GPSIndicatorTest::_showsReceiverWithoutVehicleGPS_data()
 {
     using State = GPSCorrectionManager::State;
     QTest::addColumn<int>("role");
     QTest::addColumn<int>("fixType");
     QTest::addColumn<bool>("surveying");
+    QTest::addColumn<bool>("valid");
     QTest::addColumn<int>("correctionState");
     QTest::addColumn<QString>("label");
     QTest::addColumn<QString>("detail");
-    QTest::newRow("passive-position-only") << int(RTKSettings::Passive) << 3 << false << int(State::Inactive) << "GNSS"
+    QTest::newRow("passive-position-only") << int(RTKSettings::Passive) << 3 << false << false << int(State::Inactive) << "GNSS"
                                            << "3D";
-    QTest::newRow("passive-float") << int(RTKSettings::Passive) << 5 << false << int(State::Waiting) << "RTK"
+    QTest::newRow("passive-float") << int(RTKSettings::Passive) << 5 << false << false << int(State::Waiting) << "RTK"
                                    << "Float";
-    QTest::newRow("base-surveying") << int(RTKSettings::ConfiguredBase) << 0 << true << int(State::Waiting) << "RTK"
+    QTest::newRow("base-surveying") << int(RTKSettings::ConfiguredBase) << 0 << true << false << int(State::Waiting) << "RTK"
                                     << "Survey";
-    QTest::newRow("base-fixed") << int(RTKSettings::ConfiguredBase) << 0 << false << int(State::Fresh) << "RTK"
+    QTest::newRow("base-fixed") << int(RTKSettings::ConfiguredBase) << 0 << false << true << int(State::Fresh) << "RTK"
                                 << "Base";
+    QTest::newRow("base-awaiting-position") << int(RTKSettings::ConfiguredBase) << 0 << false << false << int(State::Waiting) << "RTK"
+                                            << "Waiting";
 }
 
 void GPSIndicatorTest::_showsReceiverWithoutVehicleGPS()
@@ -343,6 +504,7 @@ void GPSIndicatorTest::_showsReceiverWithoutVehicleGPS()
     QFETCH(int, role);
     QFETCH(int, fixType);
     QFETCH(bool, surveying);
+    QFETCH(bool, valid);
     QFETCH(int, correctionState);
     QFETCH(QString, label);
     QFETCH(QString, detail);
@@ -370,10 +532,11 @@ void GPSIndicatorTest::_showsReceiverWithoutVehicleGPS()
     QCOMPARE(rtkLabel->property("visible").toBool(), correctionState != int(GPSCorrectionManager::State::Inactive));
     QVERIFY(!satellites->property("visible").toBool());
 
-    workers.current()->ready();
-    facts.fixType()->setRawValue(fixType);
-    facts.numSatellitesUsed()->setRawValue(9);
-    facts.active()->setRawValue(surveying);
+    auto* const worker = workers.current();
+    worker->ready();
+    worker->position(fixReport(gpsFixQualityFromValue(fixType)));
+    worker->satellites({.used = 9});
+    worker->survey({.valid = valid, .active = surveying});
     QVERIFY(rtkLabel->property("visible").toBool());
     QCOMPARE(rtkLabel->property("text").toString(), label);
     QVERIFY(satellites->property("visible").toBool());
@@ -389,11 +552,8 @@ void GPSIndicatorTest::_receiverAntennaWarning()
     facts.setLiveUpdates(true);
     GPSTest::QmlWindowFixture window;
     GPSTest::QmlEngine engine;
-    auto status = engine.create(
-        GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/GPSReceiverStatus.qml")),
-        {{QStringLiteral("parent"), QVariant::fromValue(window.contentItem())},
-         {QStringLiteral("receiver"), QVariant::fromValue(&receiver)},
-         {QStringLiteral("facts"), QVariant::fromValue(&facts)}});
+    auto status = engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/GPSReceiverStatus.qml")),
+                                {{QStringLiteral("parent"), QVariant::fromValue(window.contentItem())}, {QStringLiteral("receiver"), QVariant::fromValue(&receiver)}});
     QVERIFY2(status, qPrintable(engine.lastError()));
     std::unique_ptr<QObject> indicator = createIndicator(
         engine, window, {{QStringLiteral("_receiver"), QVariant::fromValue(&receiver)}, {QStringLiteral("_correctionState"), int(GPSCorrectionManager::State::Inactive)}});

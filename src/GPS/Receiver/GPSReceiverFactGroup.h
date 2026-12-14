@@ -60,8 +60,7 @@ public:
 
     Fact* antennaState() { return &_antennaStateFact; }
 
-    /// The receiver's valid base position with a known accuracy, which a fixed-position base can start from; empty
-    /// otherwise. A valid receiver status alone does not establish usable coordinates or accuracy.
+    /// A completed survey with usable coordinates and a known accuracy. Active surveys cannot be saved.
     std::optional<GPSBaseStationConfig::Fixed> currentBasePosition() const { return _currentBasePosition; }
 
     bool canSaveCurrentBasePosition() const { return _currentBasePosition.has_value(); }
@@ -90,15 +89,16 @@ private:
 
     void _setConfigured(bool configured) { _setTelemetryAvailable(configured); }
 
-    static void _update(Fact& fact, const QVariant& value);
-    static void _restoreDefaults(std::initializer_list<Fact*> facts);
+    void _update(quint64 generation, Fact& fact, const QVariant& value);
+    void _restoreDefaults(std::initializer_list<Fact*> facts);
     void _setCurrentBasePosition(const std::optional<GPSBaseStationConfig::Fixed>& base);
-    void _setCurrentBasePositionSaved(bool saved);
+    void _markBasePositionSaved(const GPSBaseStationConfig::Fixed& position);
     void _updateReceiverWarning();
 
     std::optional<GPSBaseStationConfig::Fixed> _currentBasePosition;
     bool _currentBasePositionSaved = false;
     bool _receiverWarning = false;
+    quint64 _generation = 0;
 
     Fact _currentDurationFact = Fact(0, QStringLiteral("currentDuration"), FactMetaData::valueTypeDouble);
     Fact _currentAccuracyFact = Fact(0, QStringLiteral("currentAccuracy"), FactMetaData::valueTypeDouble);

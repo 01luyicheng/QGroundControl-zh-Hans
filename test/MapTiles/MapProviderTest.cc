@@ -9,6 +9,7 @@
 #include "GenericMapProvider.h"
 #include "MapProvider.h"
 #include "QGCTileSet.h"
+#include "TianDiTuProvider.h"
 
 class TestableMapProvider : public MapProvider
 {
@@ -260,6 +261,22 @@ void MapProviderTest::_testAMapSatelliteTileUrl()
     // Satellite tiles are served by webst, not webrd.
     QVERIFY2(url.startsWith(QStringLiteral("https://webst0")), qPrintable(url));
     QVERIFY2(url.contains(QStringLiteral("style=6")), qPrintable(url));
+}
+
+// --- Provider zoom limit ---
+
+void MapProviderTest::_testTianDiTuMaximumZoom()
+{
+    TianDiTuSatelliteProvider provider;
+    // img_w / cia_w have no imagery past level 18: the server answers 200 with a placeholder image
+    QCOMPARE(provider.maximumZoom(), 18);
+    QVERIFY(provider.getTileCount(18, 119.3, 29.2, 119.5, 29.0).tileCount > 0);
+    QCOMPARE(provider.getTileCount(19, 119.3, 29.2, 119.5, 29.0).tileCount, quint64(0));
+
+    // Other providers are unaffected
+    TestableMapProvider other;
+    QCOMPARE(other.maximumZoom(), QGC_MAX_MAP_ZOOM);
+    QVERIFY(other.getTileCount(19, 119.3, 29.2, 119.5, 29.0).tileCount > 0);
 }
 
 UT_REGISTER_TEST(MapProviderTest, TestLabel::Unit)
