@@ -30,6 +30,16 @@ install(
     BUNDLE DESTINATION .
 )
 
+if(MACOS)
+    set(_qgc_geo_notice_dir "${CMAKE_PROJECT_NAME}.app/Contents/Resources/licenses/qgroundcontrol")
+elseif(NOT ANDROID AND NOT IOS)
+    set(_qgc_geo_notice_dir "${CMAKE_INSTALL_DATADIR}/licenses/qgroundcontrol")
+endif()
+if(_qgc_geo_notice_dir)
+    install(FILES "${CMAKE_SOURCE_DIR}/src/Utilities/Geo/PRCoords-NOTICE.txt" DESTINATION "${_qgc_geo_notice_dir}")
+    unset(_qgc_geo_notice_dir)
+endif()
+
 # ----------------------------------------------------------------------------
 # Qt Deployment Script Generation
 # ----------------------------------------------------------------------------
