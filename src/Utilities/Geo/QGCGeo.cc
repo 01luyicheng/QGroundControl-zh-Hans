@@ -10,6 +10,7 @@
 #include "QGCGeo.h"
 
 #include <cmath>
+#include <iterator>
 
 #include <GeographicLib/Geocentric.hpp>
 #include <GeographicLib/Geodesic.hpp>
@@ -494,19 +495,71 @@ double gcj02TransformLon(double x, double y)
 
 bool gcj02OutOfChina(double lat, double lon)
 {
-    return lon < 72.004 || lon > 137.8347 || lat < 0.8293 || lat > 55.8271;
+    // Approximate extent of the GCJ-02 distortion, not a political boundary. The rectangle
+    // formerly used here also covered Seoul and large areas outside mainland China. This
+    // 69-point approximation is PRCoords' isInGoogle() polygon (CC0; pnpoly is BSD-3,
+    // see the copyright and permission notice below). Lon/lat pairs.
+    //
+    // PRCoords is dedicated to the public domain under CC0 except for pnpoly:
+    // Copyright (c) 1970-2003, Wm. Randolph Franklin
+    //
+    // Permission is hereby granted, free of charge, to any person obtaining a copy of this
+    // software and associated documentation files (the "Software"), to deal in the Software
+    // without restriction, including without limitation the rights to use, copy, modify,
+    // merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+    // permit persons to whom the Software is furnished to do so, subject to the following
+    // conditions:
+    //
+    // 1. Redistributions of source code must retain the above copyright notice, this list
+    //    of conditions and the following disclaimer.
+    // 2. Redistributions in binary form must reproduce the above copyright notice, this
+    //    list of conditions and the following disclaimer in the documentation and/or other
+    //    materials provided with the distribution.
+    // 3. The name of W. Randolph Franklin may not be used to endorse or promote products
+    //    derived from this Software without specific prior written permission.
+    //
+    // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+    // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+    // PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+    // HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+    // CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
+    // OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+    static constexpr double kPolygon[][2] = {
+        {114.433722, 22.064310}, {114.009458, 22.182105}, {113.599275, 22.121763}, {113.583463, 22.176002}, {113.530900, 22.175318}, {113.529542, 22.210608},
+        {113.613377, 22.227435}, {113.938514, 22.483714}, {114.043449, 22.500274}, {114.138506, 22.550640}, {114.222984, 22.550960}, {114.366803, 22.524255},
+        {115.254019, 20.235733}, {121.456316, 26.504442}, {123.417261, 30.355685}, {124.289197, 39.761103}, {126.880509, 41.774504}, {127.887261, 41.370015},
+        {128.214602, 41.965359}, {129.698745, 42.452788}, {130.766139, 42.668534}, {131.282487, 45.037051}, {133.142361, 44.842986}, {134.882453, 48.370596},
+        {132.235531, 47.785403}, {130.980075, 47.804860}, {130.659026, 48.968383}, {127.860252, 50.043973}, {125.284310, 53.667091}, {120.619316, 53.100485},
+        {119.403751, 50.105903}, {117.070862, 49.690388}, {115.586019, 47.995542}, {118.599613, 47.927785}, {118.260771, 46.707335}, {113.534759, 44.735134},
+        {112.093739, 45.001999}, {111.431259, 43.489381}, {105.206324, 41.809510}, {96.485703, 42.778692},  {94.167961, 44.991668},  {91.130430, 45.192938},
+        {90.694601, 47.754437},  {87.356293, 49.232005},  {85.375791, 48.263928},  {85.876055, 47.109272},  {82.935423, 47.285727},  {81.929808, 45.506317},
+        {79.919457, 45.108122},  {79.841455, 42.178752},  {73.334917, 40.076332},  {73.241805, 39.062331},  {79.031902, 34.206413},  {78.738395, 31.578004},
+        {80.715812, 30.453822},  {81.821692, 30.585965},  {85.501663, 28.208463},  {92.096061, 27.754241},  {94.699781, 29.357171},  {96.079442, 29.429559},
+        {98.910308, 27.140660},  {97.404057, 24.494701},  {99.400021, 23.168966},  {100.697449, 21.475914}, {102.976870, 22.616482}, {105.476997, 23.244292},
+        {108.565621, 20.907735}, {107.730505, 18.193406}, {110.669856, 17.754550},
+    };
+
+    if (lat <= 17.75455) {
+        return true;
+    }
+
+    bool inside = false;
+    for (size_t i = 0, j = std::size(kPolygon) - 1; i < std::size(kPolygon); j = i++) {
+        const double lonI = kPolygon[i][0];
+        const double latI = kPolygon[i][1];
+        const double lonJ = kPolygon[j][0];
+        const double latJ = kPolygon[j][1];
+        if (((latI > lat) != (latJ > lat)) && (lon < (lonJ - lonI) * (lat - latI) / (latJ - latI) + lonI)) {
+            inside = !inside;
+        }
+    }
+    return !inside;
 }
 
-}  // namespace
-
-QGeoCoordinate wgs84ToGcj02(const QGeoCoordinate& wgs84)
+QGeoCoordinate wgs84ToGcj02Unchecked(const QGeoCoordinate& wgs84)
 {
     const double lat = wgs84.latitude();
     const double lon = wgs84.longitude();
-    if (gcj02OutOfChina(lat, lon)) {
-        return wgs84;
-    }
-
     const double dLat = gcj02TransformLat(lon - 105.0, lat - 35.0);
     const double dLon = gcj02TransformLon(lon - 105.0, lat - 35.0);
 
@@ -521,18 +574,52 @@ QGeoCoordinate wgs84ToGcj02(const QGeoCoordinate& wgs84)
     return QGeoCoordinate(lat + dLatDeg, lon + dLonDeg, wgs84.altitude());
 }
 
+}  // namespace
+
+QGeoCoordinate wgs84ToGcj02(const QGeoCoordinate& wgs84)
+{
+    if (!wgs84.isValid() || gcj02OutOfChina(wgs84.latitude(), wgs84.longitude())) {
+        return wgs84;
+    }
+    return wgs84ToGcj02Unchecked(wgs84);
+}
+
 QGeoCoordinate gcj02ToWgs84(const QGeoCoordinate& gcj02)
 {
-    // Approximate inverse: iterate from the GCJ-02 point toward WGS-84.
+    if (!gcj02.isValid()) {
+        return gcj02;
+    }
+
+    // Cheap rejection for points that cannot be near the distortion region. Do not apply
+    // the exact WGS polygon to the input here: a WGS point just inside the boundary can map
+    // to a GCJ point outside the same polygon, which would stop the inverse before it starts.
+    const double lat = gcj02.latitude();
+    const double lon = gcj02.longitude();
+    if (lat < 0.0 || lat > 60.0 || lon < 70.0 || lon > 140.0) {
+        return gcj02;
+    }
+
+    // Iterate with the unchecked forward transform: using the public WGS->GCJ function
+    // here can return its input unchanged when an intermediate point crosses the polygon
+    // boundary, causing a false early stop.
     QGeoCoordinate wgs = gcj02;
-    for (int i = 0; i < 10; ++i) {
-        const QGeoCoordinate delta = wgs84ToGcj02(wgs);
-        const double dLat = gcj02.latitude() - delta.latitude();
-        const double dLon = gcj02.longitude() - delta.longitude();
+    bool converged = false;
+    for (int i = 0; i < 20; ++i) {
+        const QGeoCoordinate transformed = wgs84ToGcj02Unchecked(wgs);
+        const double dLat = gcj02.latitude() - transformed.latitude();
+        const double dLon = gcj02.longitude() - transformed.longitude();
         wgs = QGeoCoordinate(wgs.latitude() + dLat, wgs.longitude() + dLon, gcj02.altitude());
-        if (std::fabs(dLat) < 1e-9 && std::fabs(dLon) < 1e-9) {
+        if (std::fabs(dLat) < 1e-10 && std::fabs(dLon) < 1e-10) {
+            converged = true;
             break;
         }
+    }
+
+    // The polygon applies to WGS inputs. Use the inverted result for the region test so
+    // clearly out-of-region points (for example Seoul) remain unchanged. If the inverse
+    // did not converge, prefer the original coordinate over an unreliable estimate.
+    if (!converged || gcj02OutOfChina(wgs.latitude(), wgs.longitude())) {
+        return gcj02;
     }
     return wgs;
 }

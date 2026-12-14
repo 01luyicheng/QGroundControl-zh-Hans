@@ -564,4 +564,56 @@ void GeoTest::_qbenchmarkGeodesicDistance()
     QVERIFY(dist > 0);
 }
 
+void GeoTest::_gcj02RoundTrip_test_data()
+{
+    QTest::addColumn<QGeoCoordinate>("wgs84");
+
+    QTest::newRow("beijing") << QGeoCoordinate(39.9042, 116.4074, 55.0);
+    QTest::newRow("shanghai") << QGeoCoordinate(31.2304, 121.4737, 12.0);
+    QTest::newRow("urumqi") << QGeoCoordinate(43.8256, 87.6168, 900.0);
+    QTest::newRow("west-near-boundary") << QGeoCoordinate(40.0750, 73.3400, 3000.0);
+    QTest::newRow("south-interior") << QGeoCoordinate(21.0, 109.5, 10.0);
+    // The forward-mapped GCJ point of this coastal point falls outside the same polygon.
+    // The inverse must not reject its input with an early polygon check.
+    QTest::newRow("coastal-boundary") << QGeoCoordinate(22.210493, 113.526544, 20.0);
+}
+
+void GeoTest::_gcj02RoundTrip_test()
+{
+    QFETCH(QGeoCoordinate, wgs84);
+
+    const QGeoCoordinate gcj02 = QGCGeo::wgs84ToGcj02(wgs84);
+    QVERIFY(gcj02.isValid());
+    QCOMPARE(gcj02.altitude(), wgs84.altitude());
+    QVERIFY(wgs84.distanceTo(gcj02) > 1.0);
+
+    const QGeoCoordinate roundTrip = QGCGeo::gcj02ToWgs84(gcj02);
+    QVERIFY2(wgs84.distanceTo(roundTrip) < 1.0, qPrintable(QStringLiteral("round-trip error: %1 m").arg(wgs84.distanceTo(roundTrip))));
+    QCOMPARE(roundTrip.altitude(), wgs84.altitude());
+}
+
+void GeoTest::_gcj02OutsideApproximationIsIdentity_test()
+{
+    const QList<QGeoCoordinate> outside{
+        QGeoCoordinate(37.5665, 126.9780),  // Seoul: covered by the old bounding rectangle
+        QGeoCoordinate(35.6762, 139.6503),  // Tokyo
+        QGeoCoordinate(22.3193, 114.1694),  // Hong Kong is excluded by the reference polygon
+        QGeoCoordinate(15.0, 115.0),        // South China Sea, outside the distortion polygon
+        QGeoCoordinate(48.0, 16.0),         // Vienna
+    };
+
+    for (const QGeoCoordinate& coordinate : outside) {
+        const QGeoCoordinate forwarded = QGCGeo::wgs84ToGcj02(coordinate);
+        const QGeoCoordinate inverted = QGCGeo::gcj02ToWgs84(coordinate);
+        QCOMPARE(forwarded.latitude(), coordinate.latitude());
+        QCOMPARE(forwarded.longitude(), coordinate.longitude());
+        QCOMPARE(inverted.latitude(), coordinate.latitude());
+        QCOMPARE(inverted.longitude(), coordinate.longitude());
+    }
+
+    const QGeoCoordinate invalid;
+    QVERIFY(!QGCGeo::wgs84ToGcj02(invalid).isValid());
+    QVERIFY(!QGCGeo::gcj02ToWgs84(invalid).isValid());
+}
+
 QGC_REGISTER_PORTABLE_TEST(GeoTest, TestLabel::Unit, TestLabel::Utilities)
