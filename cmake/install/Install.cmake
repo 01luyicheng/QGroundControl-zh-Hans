@@ -30,15 +30,29 @@ install(
     BUNDLE DESTINATION .
 )
 
-if(MACOS)
-    set(_qgc_geo_notice_dir "${CMAKE_PROJECT_NAME}.app/Contents/Resources/licenses/qgroundcontrol")
-elseif(NOT ANDROID AND NOT IOS)
-    set(_qgc_geo_notice_dir "${CMAKE_INSTALL_DATADIR}/licenses/qgroundcontrol")
+set(_qgc_geo_notice_file "${CMAKE_SOURCE_DIR}/src/Utilities/Geo/PRCoords-NOTICE.txt")
+if(ANDROID)
+    if(NOT QGC_ANDROID_EXTRA_ASSETS_DIR)
+        set(QGC_ANDROID_EXTRA_ASSETS_DIR "${CMAKE_BINARY_DIR}/extra_assets")
+    endif()
+    file(COPY "${_qgc_geo_notice_file}" DESTINATION "${QGC_ANDROID_EXTRA_ASSETS_DIR}/licenses/qgroundcontrol")
+elseif(IOS)
+    target_sources(
+        ${CMAKE_PROJECT_NAME}
+        PRIVATE
+            "${_qgc_geo_notice_file}"
+    )
+    set_source_files_properties(
+        "${_qgc_geo_notice_file}"
+        PROPERTIES
+            MACOSX_PACKAGE_LOCATION "Resources/licenses/qgroundcontrol"
+    )
+elseif(MACOS)
+    install(FILES "${_qgc_geo_notice_file}" DESTINATION "${CMAKE_PROJECT_NAME}.app/Contents/Resources/licenses/qgroundcontrol")
+else()
+    install(FILES "${_qgc_geo_notice_file}" DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/qgroundcontrol")
 endif()
-if(_qgc_geo_notice_dir)
-    install(FILES "${CMAKE_SOURCE_DIR}/src/Utilities/Geo/PRCoords-NOTICE.txt" DESTINATION "${_qgc_geo_notice_dir}")
-    unset(_qgc_geo_notice_dir)
-endif()
+unset(_qgc_geo_notice_file)
 
 # ----------------------------------------------------------------------------
 # Qt Deployment Script Generation
