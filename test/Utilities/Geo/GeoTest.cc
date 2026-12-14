@@ -571,9 +571,11 @@ void GeoTest::_gcj02RoundTrip_test_data()
     QTest::newRow("beijing") << QGeoCoordinate(39.9042, 116.4074, 55.0);
     QTest::newRow("shanghai") << QGeoCoordinate(31.2304, 121.4737, 12.0);
     QTest::newRow("urumqi") << QGeoCoordinate(43.8256, 87.6168, 900.0);
-    QTest::newRow("west-boundary") << QGeoCoordinate(40.076332, 73.334917, 3000.0);
-    QTest::newRow("hong-kong") << QGeoCoordinate(22.3193, 114.1694, 20.0);
-    QTest::newRow("south-boundary") << QGeoCoordinate(21.5, 109.0, 10.0);
+    QTest::newRow("west-near-boundary") << QGeoCoordinate(40.0750, 73.3400, 3000.0);
+    QTest::newRow("south-interior") << QGeoCoordinate(21.0, 109.5, 10.0);
+    // The forward-mapped GCJ point of this coastal point falls outside the same polygon.
+    // The inverse must not reject its input with an early polygon check.
+    QTest::newRow("coastal-boundary") << QGeoCoordinate(22.210493, 113.526544, 20.0);
 }
 
 void GeoTest::_gcj02RoundTrip_test()
@@ -595,6 +597,7 @@ void GeoTest::_gcj02OutsideApproximationIsIdentity_test()
     const QList<QGeoCoordinate> outside{
         QGeoCoordinate(37.5665, 126.9780),  // Seoul: covered by the old bounding rectangle
         QGeoCoordinate(35.6762, 139.6503),  // Tokyo
+        QGeoCoordinate(22.3193, 114.1694),  // Hong Kong is excluded by the reference polygon
         QGeoCoordinate(15.0, 115.0),        // South China Sea, outside the distortion polygon
         QGeoCoordinate(48.0, 16.0),         // Vienna
     };

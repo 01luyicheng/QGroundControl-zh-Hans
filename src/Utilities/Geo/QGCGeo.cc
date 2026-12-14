@@ -497,8 +497,33 @@ bool gcj02OutOfChina(double lat, double lon)
 {
     // Approximate extent of the GCJ-02 distortion, not a political boundary. The rectangle
     // formerly used here also covered Seoul and large areas outside mainland China. This
-    // 70-point approximation is PRCoords' isInGoogle() polygon (CC0; pnpoly is BSD-3).
-    // Lon/lat pairs.
+    // 69-point approximation is PRCoords' isInGoogle() polygon (CC0; pnpoly is BSD-3,
+    // see the copyright and permission notice below). Lon/lat pairs.
+    //
+    // PRCoords is dedicated to the public domain under CC0 except for pnpoly:
+    // Copyright (c) 1970-2003, Wm. Randolph Franklin
+    //
+    // Permission is hereby granted, free of charge, to any person obtaining a copy of this
+    // software and associated documentation files (the "Software"), to deal in the Software
+    // without restriction, including without limitation the rights to use, copy, modify,
+    // merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+    // permit persons to whom the Software is furnished to do so, subject to the following
+    // conditions:
+    //
+    // 1. Redistributions of source code must retain the above copyright notice, this list
+    //    of conditions and the following disclaimer.
+    // 2. Redistributions in binary form must reproduce the above copyright notice, this
+    //    list of conditions and the following disclaimer in the documentation and/or other
+    //    materials provided with the distribution.
+    // 3. The name of W. Randolph Franklin may not be used to endorse or promote products
+    //    derived from this Software without specific prior written permission.
+    //
+    // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+    // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+    // PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+    // HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+    // CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
+    // OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     static constexpr double kPolygon[][2] = {
         {114.433722, 22.064310}, {114.009458, 22.182105}, {113.599275, 22.121763}, {113.583463, 22.176002}, {113.530900, 22.175318}, {113.529542, 22.210608},
         {113.613377, 22.227435}, {113.938514, 22.483714}, {114.043449, 22.500274}, {114.138506, 22.550640}, {114.222984, 22.550960}, {114.366803, 22.524255},
@@ -561,7 +586,16 @@ QGeoCoordinate wgs84ToGcj02(const QGeoCoordinate& wgs84)
 
 QGeoCoordinate gcj02ToWgs84(const QGeoCoordinate& gcj02)
 {
-    if (!gcj02.isValid() || gcj02OutOfChina(gcj02.latitude(), gcj02.longitude())) {
+    if (!gcj02.isValid()) {
+        return gcj02;
+    }
+
+    // Cheap rejection for points that cannot be near the distortion region. Do not apply
+    // the exact WGS polygon to the input here: a WGS point just inside the boundary can map
+    // to a GCJ point outside the same polygon, which would stop the inverse before it starts.
+    const double lat = gcj02.latitude();
+    const double lon = gcj02.longitude();
+    if (lat < 0.0 || lat > 60.0 || lon < 70.0 || lon > 140.0) {
         return gcj02;
     }
 
@@ -569,14 +603,23 @@ QGeoCoordinate gcj02ToWgs84(const QGeoCoordinate& gcj02)
     // here can return its input unchanged when an intermediate point crosses the polygon
     // boundary, causing a false early stop.
     QGeoCoordinate wgs = gcj02;
+    bool converged = false;
     for (int i = 0; i < 20; ++i) {
         const QGeoCoordinate transformed = wgs84ToGcj02Unchecked(wgs);
         const double dLat = gcj02.latitude() - transformed.latitude();
         const double dLon = gcj02.longitude() - transformed.longitude();
         wgs = QGeoCoordinate(wgs.latitude() + dLat, wgs.longitude() + dLon, gcj02.altitude());
         if (std::fabs(dLat) < 1e-10 && std::fabs(dLon) < 1e-10) {
+            converged = true;
             break;
         }
+    }
+
+    // The polygon applies to WGS inputs. Use the inverted result for the region test so
+    // clearly out-of-region points (for example Seoul) remain unchanged. If the inverse
+    // did not converge, prefer the original coordinate over an unreliable estimate.
+    if (!converged || gcj02OutOfChina(wgs.latitude(), wgs.longitude())) {
+        return gcj02;
     }
     return wgs;
 }
