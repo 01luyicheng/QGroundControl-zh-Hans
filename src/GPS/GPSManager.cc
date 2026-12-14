@@ -1,13 +1,11 @@
 #include "GPSManager.h"
 
-#include <algorithm>
+#include <optional>
 
 #include <QtCore/QApplicationStatic>
 #include <QtCore/QPointer>
 #include <QtCore/QScopedValueRollback>
-#include <QtCore/QVariant>
 
-#include "Fact.h"
 #include "GPSCorrectionManager.h"
 #include "GPSReceiver.h"
 #include "GPSReceiverFactGroup.h"
@@ -17,6 +15,7 @@
 #include "NTRIPManager.h"
 #include "NTRIPVehicleGgaSource.h"
 #include "PositionManager.h"
+#include "PositionReceiverSettings.h"
 #include "QGCCorePlugin.h"
 #include "QGCLoggingCategory.h"
 #include "QGCNetworkAvailabilityMonitor.h"
@@ -33,27 +32,31 @@ Q_APPLICATION_STATIC(GPSManager, _gpsManager);
 
 namespace {
 
-GPSReceiver::Dependencies receiverDependencies(GPSCorrectionManager* corrections, PositionManager* positions)
+GPSReceiver::Dependencies receiverDependencies(GPSReceiver::Dependencies dependencies, SerialPortManager* serialPorts)
 {
-    GPSReceiver::Dependencies dependencies{.corrections = corrections, .positions = positions};
 #ifndef QGC_NO_SERIAL_LINK
-    dependencies.serialPorts = SerialPortManager::instance();
+    dependencies.serialPorts = serialPorts ? serialPorts : SerialPortManager::instance();
+#else
+    Q_UNUSED(serialPorts)
 #endif
     return dependencies;
 }
 
 }  // namespace
 
-GPSManager::GPSManager(QObject* parent, RuntimeScheduler* scheduler)
+GPSManager::GPSManager(QObject* parent, RuntimeScheduler* scheduler, SerialPortManager* serialPorts)
     : QObject(parent)
     , _scheduler(RuntimeScheduler::orDefault(scheduler, nullptr))
     , _corrections(new GPSCorrectionManager(this, _scheduler))
     , _positionManager(new PositionManager(this, _scheduler))
-    , _receiver(new GPSReceiver(this, _scheduler, receiverDependencies(_corrections, _positionManager)))
+    , _positionReceiver(new GPSReceiver(this, _scheduler, receiverDependencies({.positions = _positionManager, .positionOnly = true}, serialPorts)))
+    , _receiver(new GPSReceiver(this, _scheduler, receiverDependencies({.corrections = _corrections, .positions = _positionManager}, serialPorts)))
     , _ntripManager(new NTRIPManager(this, _scheduler, {.corrections = _corrections, .network = new QGCNetworkAvailabilityMonitor(this)}))
     , _vehicleGga(new NTRIPVehicleGgaSource(_scheduler, this))
 {
     qCDebug(GPSManagerLog) << this;
+    _receiver->setOtherReceiver(_positionReceiver);
+    _positionReceiver->setOtherReceiver(_receiver);
     _positionManager->setPlatformSourceFactory([](QObject* sourceParent) { return QGCCorePlugin::instance()->createPositionSource(sourceParent); });
     if (!scheduler) {
         // The last child, so the services it runs are destroyed before it.
@@ -72,39 +75,25 @@ GPSManager* GPSManager::instance()
     return _gpsManager();
 }
 
-bool GPSManager::saveCurrentBasePosition()
+bool GPSManager::saveCurrentBasePosition(const QString& siteName)
 {
-    // A copy: a settings observer may reconfigure the receiver, which rewrites the receiver Facts.
-    const std::optional<GPSBaseStationConfig::Fixed> base = _receiver->facts()->currentBasePosition();
+    auto* const facts = _receiver->facts();
+    const auto base = facts->currentBasePosition();
     if (!base || _savingBasePosition) {
         return false;
     }
     const QScopedValueRollback saving(_savingBasePosition, true);
+    // A settings observer can restart the survey and get the same coordinates and accuracy again.
+    const quint64 revision = facts->_basePositionRevision;
     RTKSettings* settings = SettingsManager::instance()->rtkSettings();
-    struct Field
-    {
-        Fact* fact;
-        QVariant value;
-        QVariant previous = fact->rawValue();
-    };
-    const Field fields[] = {
-        {settings->fixedBasePositionLatitude(), base->position.latitudeDegrees},
-        {settings->fixedBasePositionLongitude(), base->position.longitudeDegrees},
-        {settings->fixedBasePositionAltitude(), static_cast<float>(base->position.altitudeMeters)},
-        {settings->fixedBasePositionAccuracy(), base->accuracyMeters},
-    };
-    for (const auto& field : fields) {
-        field.fact->setRawValue(field.value);
-    }
-    // A settings observer can change an earlier field. Avoid leaving a mix of two positions.
-    if (std::ranges::any_of(fields, [](const Field& field) { return field.fact->rawValue() != field.value; })) {
-        for (const auto& field : fields) {
-            field.fact->setRawValue(field.previous);
-        }
-        return false;
-    }
-    _receiver->facts()->_markBasePositionSaved(*base);
-    return true;
+    const bool saved = settings->setFixedBasePosition(
+        {.name = siteName,
+         .latitude = base->position.latitudeDegrees,
+         .longitude = base->position.longitudeDegrees,
+         .altitude = base->position.altitudeMeters,
+         .accuracy = base->accuracyMeters});
+    facts->_setBasePositionSaveResult(revision, saved);
+    return saved;
 }
 
 void GPSManager::init()
@@ -113,14 +102,18 @@ void GPSManager::init()
         return;
     }
     _initialized = true;
-    GPSSettingsBindings::bindPosition(SettingsManager::instance()->rtkSettings(), _positionManager);
+    SettingsManager* const settings = SettingsManager::instance();
+    GPSSettingsBindings::bindPosition(settings->rtkSettings(), settings->positionReceiverSettings(), _positionManager);
     _positionManager->init();
     _initGgaSources();
-    GPSSettingsBindings::bindReceiver(SettingsManager::instance()->rtkSettings(), _receiver);
-    GPSSettingsBindings::bindCorrections(SettingsManager::instance()->gpsCorrectionSettings(), _corrections);
-    GPSSettingsBindings::bindNtrip(SettingsManager::instance()->ntripSettings(), _ntripManager);
+    GPSSettingsBindings::bindReceiver(settings->rtkSettings(), _receiver);
+    GPSSettingsBindings::bindPositionReceiver(settings->positionReceiverSettings(), _positionReceiver);
+    GPSSettingsBindings::bindCorrections(settings->gpsCorrectionSettings(), _corrections);
+    GPSSettingsBindings::bindNtrip(settings->ntripSettings(), _ntripManager);
     _ntripManager->init();
-    _receiver->startConnectionPolling([] { return LinkManager::instance()->connectionsSuspended(); });
+    const auto suspended = [] { return LinkManager::instance()->connectionsSuspended(); };
+    _receiver->startConnectionPolling(suspended);
+    _positionReceiver->startConnectionPolling(suspended);
 }
 
 void GPSManager::shutdown()
@@ -131,6 +124,7 @@ void GPSManager::shutdown()
     _shutdown = true;
     qCDebug(GPSManagerLog) << "Shutting down GPS sources and correction outputs";
     _receiver->shutdown();
+    _positionReceiver->shutdown();
     _ntripManager->shutdown();
     _corrections->shutdown();
     _positionManager->shutdown();

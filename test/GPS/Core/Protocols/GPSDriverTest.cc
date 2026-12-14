@@ -22,6 +22,8 @@
 #include "Protocols/Support/SBFReceiverModel.h"
 #include "Protocols/Support/ScriptedReceiver.h"
 #include "Protocols/Support/UBXReceiverModel.h"
+#include "UBX/UBXMessageSchema.h"
+#include "UBX/UBXPlan.h"
 
 using namespace std::chrono_literals;
 using namespace GPSTest;
@@ -327,6 +329,113 @@ void GPSDriverTest::_passiveCorrectionsWithoutBase()
     QCOMPARE(forwarded, GoldenScenario::rtcm1005());
 }
 
+void GPSDriverTest::_passiveFirstReports()
+{
+    GPSTestClock clock(GPSTestClock::START_US);
+    ScriptedReceiver link(neverStop);
+    link.setClock(&clock);
+    const auto correction = GoldenScenario::rtcm1005();
+    const auto position = nmeaBytes("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,");
+    send(link, correction + position);
+    QList<GPSPositionReport> fixes;
+    QList<GPSSatelliteReport> counts;
+    QList<QByteArray> frames;
+    GPSDriverSinks sinks;
+    sinks.onPosition = [&](const auto& fix) { fixes.append(fix); };
+    sinks.onSatelliteInfo = [&](const auto& report) { counts.append(report); };
+    sinks.onRTCM = [&](const auto& frame) { frames.append(frame); };
+    int decoded = 0;
+    GPSDriverObserver observer;
+    observer.decoded = [&](const auto&) { ++decoded; };
+    GPSDriver driver(GPSType::passive, link, {}, std::move(sinks), clock.source(), std::move(observer));
+    QVERIFY(driver.configure());
+    const int duringScan = decoded;
+    QVERIFY(duringScan > 0);
+    QVERIFY(fixes.isEmpty() && counts.isEmpty() && frames.isEmpty());
+    // A single read identified the rate. The receiver may send nothing else.
+    const auto reads = link.reads();
+    const auto initial = driver.receiveOutcome(1s);
+    QCOMPARE(initial.liveness, GPSReceiveLiveness::Data);
+    QVERIFY(initial.updates.testFlag(GPSReceiveUpdate::Position));
+    QVERIFY(initial.updates.testFlag(GPSReceiveUpdate::Satellites));
+    QCOMPARE(decoded, duringScan);
+    QCOMPARE(link.reads(), reads);
+    QCOMPARE(fixes.size(), 1);
+    QCOMPARE(fixes.first().navigation.fixType, GPSFixQuality::Fix3D);
+    QCOMPARE(counts.size(), 1);
+    QCOMPARE(counts.first().used, std::optional<int>{8});
+    QCOMPARE(frames, QList<QByteArray>{correction});
+    QCOMPARE(driver.receiveOutcome(1ms).liveness, GPSReceiveLiveness::Idle);
+    QCOMPARE(fixes.size(), 1);
+    QCOMPARE(counts.size(), 1);
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(link.writes(), 0);
+}
+
+void GPSDriverTest::_passiveSwitchClearsSatellites()
+{
+    GPSTestClock clock(GPSTestClock::START_US);
+    ModelReceiver<ScriptedReceiver::Model> link(clock);
+    QList<GPSSatelliteReport> counts;
+    GPSDriverSinks sinks;
+    sinks.onSatelliteInfo = [&](const auto& report) { counts.append(report); };
+    GPSDriver driver(GPSType::passive, link, {.baudRate = 115200}, std::move(sinks), clock.source());
+    QVERIFY(driver.configure());
+    const auto gga = nmeaBytes("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,");
+    send(link, gga);
+    QCOMPARE(driver.receiveOutcome(0ms).liveness, GPSReceiveLiveness::Data);
+    QCOMPARE(counts.size(), 1);
+    QCOMPARE(counts.first().used, std::optional<int>{8});
+
+    // NAV-PVT takes over before the NMEA counts expire. It sends no NAV-SAT view.
+    clock.advanceBy(std::chrono::microseconds(Passive::SOURCE_TIMEOUT).count());
+    send(link, toByteArray(ubxNavigationEpoch(ubxFix3D(), 1000)));
+    QCOMPARE(driver.receiveOutcome(0ms).liveness, GPSReceiveLiveness::Data);
+    QCOMPARE(counts.size(), 2);
+    QVERIFY(!counts.last().used && !counts.last().inView);
+    QCOMPARE(driver.receiveOutcome(GPSDecodedData::SatelliteCounts::FRESHNESS_TIMEOUT).liveness, GPSReceiveLiveness::Idle);
+    QCOMPARE(counts.size(), 2);
+}
+
+void GPSDriverTest::_passiveSwitchClearsIntegrity()
+{
+    GPSTestClock clock(GPSTestClock::START_US);
+    ModelReceiver<ScriptedReceiver::Model> link(clock);
+    QList<GPSIntegrityReport> reports;
+    GPSDriverSinks sinks;
+    sinks.onPosition = [&](const auto& fix) { reports.append(fix.integrity); };
+    GPSDriver driver(GPSType::passive, link, {.baudRate = 115200}, std::move(sinks), clock.source());
+    QVERIFY(driver.configure());
+
+    QByteArray rf(UBX::WIRE_SIZE<UBX::MonRf>, '\0');
+    rf[1] = 1;
+    rf[5] = 3;
+    rf[6] = 4;
+    QByteArray status(UBX::WIRE_SIZE<UBX::NavStatus>, '\0');
+    status[7] = 2 << 3;
+    expectLogMessage("GPS.Protocols.UBX", QtWarningMsg, QRegularExpression(QStringLiteral("txbuf alloc")));
+    send(link, ubxBytes(UBX::Msg::MON_RF.value(), rf) + ubxBytes(UBX::Msg::NAV_STATUS.value(), status) + ubxBytes(UBX::Msg::INF_WARNING.value(), "txbuf alloc"));
+    QCOMPARE(driver.receiveOutcome(0ms).liveness, GPSReceiveLiveness::Activity);
+    verifyExpectedLogMessage();
+    send(link, toByteArray(ubxNavigationEpoch(ubxFix3D(), 1000)));
+    QCOMPARE(driver.receiveOutcome(0ms).liveness, GPSReceiveLiveness::Data);
+    QCOMPARE(reports.size(), 1);
+    QCOMPARE(reports.first().jamming.state, GPSIntegrityReport::JammingState::Critical);
+    QCOMPARE(reports.first().spoofing.state, GPSIntegrityReport::SpoofingState::Indicated);
+    QCOMPARE(reports.first().antenna.state, GPSIntegrityReport::AntennaState::Open);
+    QVERIFY(reports.first().outputOverflowUs > 0);
+
+    // The UBX diagnostics are still fresh when NMEA takes over.
+    clock.advanceBy(std::chrono::microseconds(Passive::SOURCE_TIMEOUT).count());
+    send(link, nmeaBytes("GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,"));
+    QCOMPARE(driver.receiveOutcome(0ms).liveness, GPSReceiveLiveness::Data);
+    QCOMPARE(reports.size(), 2);
+    QCOMPARE(reports.last().jamming.state, GPSIntegrityReport::JammingState::Unknown);
+    QCOMPARE(reports.last().spoofing.state, GPSIntegrityReport::SpoofingState::Unknown);
+    QCOMPARE(reports.last().antenna.state, GPSIntegrityReport::AntennaState::Unknown);
+    QCOMPARE(reports.last().outputOverflowUs, 0);
+}
+
 void GPSDriverTest::_fixedTrimbleCorrectionsDuringActivation()
 {
     GPSTestClock clock(GPSTestClock::START_US);
@@ -475,7 +584,9 @@ void GPSDriverTest::_ubloxRoleTransition()
         QCOMPARE(corrections, fixed ? 1 : 0);
         if (fixed) {
             QCOMPARE(receiver.fixedAccuracy, 0u);
-            QVERIFY(!receiver.gnssRestartedAt);
+            QVERIFY(receiver.gnssRestartedAt);
+            QVERIFY(status.fixedCheck);
+            QCOMPARE(status.fixedCheck->result, GPSFixedBaseCheck::Result::Unchecked);
         } else {
             QCOMPARE(receiver.retainedSurveyDuration, 0u);
         }
@@ -485,6 +596,56 @@ void GPSDriverTest::_ubloxRoleTransition()
     QCOMPARE(receiver.navigationModel, 2u);
     QCOMPARE(receiver.resetCommands, 0);
     QVERIFY(receiver.wireValid);
+}
+
+void GPSDriverTest::_cancelFixedBaseCheck_data()
+{
+    QTest::addColumn<UBXReceiverModel::Receiver>("model");
+    QTest::newRow("M8P") << UBXReceiverModel::Receiver::M8PBase;
+    QTest::newRow("F9P") << UBXReceiverModel::Receiver::F9P;
+}
+
+void GPSDriverTest::_cancelFixedBaseCheck()
+{
+    QFETCH(UBXReceiverModel::Receiver, model);
+    GPSTestClock clock(GPSTestClock::START_US);
+    ModelReceiver<UBXReceiverModel> transport(clock, model);
+    auto& receiver = transport.model;
+    receiver.timeMode = 2;
+    bool sentCorrection = false;
+    int writesAtCancel = -1;
+    // Let a correction arrive during the independent fix wait, then disconnect on the next read.
+    transport.setReadHandler([&](uint8_t*, int, std::chrono::milliseconds) -> std::optional<GPSReadResult> {
+        if (receiver.gnssRestartedAt && std::chrono::microseconds(clock.nowUs() - *receiver.gnssRestartedAt) >= UBX::Plan::GNSS_RESTART_SETTLE) {
+            if (!sentCorrection) {
+                transport.queueReply(GoldenScenario::rtcm1005());
+                sentCorrection = true;
+            } else if (!transport.hasQueuedReadData()) {
+                writesAtCancel = transport.writes();
+                transport.cancel();
+            }
+        }
+        return std::nullopt;
+    });
+    GPSDriverSinks sinks;
+    GPSSurveyReport status;
+    int corrections = 0;
+    sinks.onSurveyIn = [&](const auto& report) { status = report; };
+    sinks.onRTCM = [&](const auto&) { ++corrections; };
+    GPSDriver driver(GPSType::ublox, transport, {.base = fixedBaseAt(47, 8, 500, 1)}, sinks, clock.source());
+    expectLogMessage("GPS.GPSDriver", QtWarningMsg, QRegularExpression("Driver configuration failed"));
+    QVERIFY(!driver.configure());
+    verifyExpectedLogMessage();
+    QVERIFY(!driver.configurationEvidence().empty());
+    const auto& wait = driver.configurationEvidence().back();
+    QCOMPARE(wait.command, QByteArray("UBX-NAV-PVT own position"));
+    QCOMPARE(wait.outcome, GPSCommandOutcome::Cancelled);
+    QVERIFY(status.fixedCheck && status.fixedCheck->result == GPSFixedBaseCheck::Result::Waiting);
+    QVERIFY(!status.isComplete());
+    QCOMPARE(transport.writes(), writesAtCancel);
+    QCOMPARE(receiver.timeMode, 0u);
+    QCOMPARE(receiver.rtcmEnables, 0u);
+    QCOMPARE(corrections, 0);
 }
 
 void GPSDriverTest::_invalidConfiguration_data()
@@ -519,8 +680,7 @@ void GPSDriverTest::_nativeConfigurationRejectedBeforeIo_data()
     QTest::addColumn<unsigned>("fixedBaud");
     QTest::addColumn<QString>("message");
     QTest::newRow("unknown-receiver") << 255 << GPSReceiverConfig{} << 0u << QStringLiteral("Unsupported GPS receiver type");
-    QTest::newRow("passive-missing-baud") << int(GPSType::passive) << GPSReceiverConfig{} << 0u
-                                          << QStringLiteral("Select a valid serial baud rate; passive input requires an explicit rate");
+    QTest::newRow("passive-invalid-baud") << int(GPSType::passive) << GPSReceiverConfig{.baudRate = 1} << 0u << QStringLiteral("Select a valid serial baud rate");
     QTest::newRow("fixed-baud-mismatch") << int(GPSType::ublox) << GPSReceiverConfig{.base = surveyInBase(2, 180s), .baudRate = 38400} << 115200u
                                          << QStringLiteral("Selected baud rate differs from the transport's fixed baud rate");
 }
@@ -781,6 +941,7 @@ void GPSDriverTest::_satelliteExpiry()
     QVERIFY(!latest.inView);
     QCOMPARE(result.liveness, traffic);
     if (!positionTraffic) {
+        QVERIFY(!latest.used);
         QCOMPARE(result.updates, GPSReceiveUpdates{});
     }
     std::optional<GPSReadResult> readFailure;

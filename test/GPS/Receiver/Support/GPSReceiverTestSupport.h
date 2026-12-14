@@ -10,6 +10,7 @@
 #include "GPSReceiverFactGroup.h"
 #include "Protocols/Support/GPSBaseStationConfigs.h"
 #include "Receiver/Support/ScriptedReceiverWorker.h"
+#include "Support/RTKTestSites.h"
 #ifndef QGC_NO_SERIAL_LINK
 #include "SerialPortManager.h"
 #endif

@@ -32,8 +32,10 @@ struct GPSReceiverDependencies
 {
     /// Receives a forwarding receiver's RTCM output as the local correction source.
     GPSCorrectionManager* corrections = nullptr;
-    /// Ready receivers publish their solution here as the GCS "RTK receiver" position source.
+    /// Ready receivers publish their solution here.
     PositionManager* positions = nullptr;
+    /// This receiver only supplies the operator's position and never configures a base.
+    bool positionOnly = false;
 #ifndef QGC_NO_SERIAL_LINK
     /// The serial devices a receiver may connect or discover, and their claims; without it none is available. A
     /// session holds its claim until its worker has stopped, and ends unplugged when a scan no longer lists its device.
@@ -64,7 +66,7 @@ public:
 
 /// Runs the local GPS receiver session and publishes its status Facts, corrections, and position.
 /// Public methods and report handlers update state first and emit each changed signal once at their end. The status
-/// Facts update their raw values as the receiver writes them, and notify QML of new values at most once a second.
+/// Facts notify QML of survey changes with each report and other telemetry at most once a second.
 /// Observers may stop or replace the receiver from a signal, and delete it only with deleteLater().
 class GPSReceiver : public QObject, private GPSReceiverConnector
 {
@@ -98,6 +100,8 @@ class GPSReceiver : public QObject, private GPSReceiverConnector
     Q_PROPERTY(QString                     summaryLabel             READ summaryLabel                                               NOTIFY summaryLabelChanged             FINAL)
     /// What the receiver is doing, as a sentence; empty when no receiver is connected or being connected.
     Q_PROPERTY(QString                     statusText               READ statusText                                                 NOTIFY statusTextChanged               FINAL)
+    Q_PROPERTY(bool                        surveyOverdue            READ surveyOverdue                                              NOTIFY statusTextChanged               FINAL)
+    Q_PROPERTY(bool                        fixedBaseMismatch        READ fixedBaseMismatch                                          NOTIFY receiverChanged                 FINAL)
     /// The configured receiver supports the selected base mode; a passive receiver has none to support.
     Q_PROPERTY(bool                        baseModeSupported        READ baseModeSupported                                          NOTIFY configurationChanged            FINAL)
     /// Connect may start the configured receiver: a selected receiver type, base mode and connection it supports.
@@ -125,6 +129,8 @@ public:
     ~GPSReceiver();
 
     void setConfiguration(const Configuration& configuration);
+    /// Prevent the two receivers from opening the same device or network endpoint.
+    void setOtherReceiver(GPSReceiver* receiver) { _otherReceiver = receiver; }
     /// Inject before connecting; an empty factory restores the real worker.
     void setWorkerFactory(WorkerFactory factory);
 
@@ -187,6 +193,10 @@ public:
 
     QString statusText() const;
 
+    /// The active survey still exceeds its position accuracy limit after the minimum duration and grace period.
+    bool surveyOverdue() const;
+    bool fixedBaseMismatch() const;
+
     /// The saved receiver is being connected automatically, at startup or after its connection was lost.
     bool reconnecting() const;
 
@@ -247,6 +257,7 @@ private:
         GPSReceiverPresentation presentation;
         RTKSettings::ReceiverRole role = RTKSettings::ConfiguredBase;
         bool forwardingCorrections = false;
+        bool fixedBaseMismatch = false;
         bool operator==(const ReceiverState&) const = default;
     };
 
@@ -262,6 +273,7 @@ private:
     };
 
     int _activeManufacturer() const;
+    bool _otherReceiverUses(const QString& serialDevice, const QString& sourceInstance = {}) const;
 
     void setConnectionError(const QString& message) override { _setError(message); }
 
@@ -284,12 +296,12 @@ private:
     QString _serialLocation(const QString& device) const;
     /// Asks the settings to save the port by its persistent name, if the receiver is connected on the saved device
     /// and that names the port by another.
-    void _usePersistentSerialDevice();
+    void _usePersistentSerialDevice(const QString& usbPathDirectory = QStringLiteral("/dev/serial/by-path"));
     void _scanSerialPorts();
 #endif
 
     bool _connectReceiver(GPSType type, GPSReceiverWorker::TransportFactory transportFactory, const QString& sourceInstance, uint32_t baudRate, bool allowPersistentChanges,
-                          const QString& serialDevice = {}, const QString& endpoint = {});
+                          const QString& endpoint, const QString& serialAlias = {});
     void _endSession(GPSConnectionError error, const QString& detail, bool portRemoved);
     /// The retired session is deleted later, so it may be retired from inside its own signals.
     void _retireSession();
@@ -302,6 +314,7 @@ private:
     void _updateOutputOverflow(uint64_t receiptUs);
     void _setPersistentChangesAllowed(bool allowed);
     void _resetStatus();
+    void _clearOutputOverflowWarning();
     bool _correctionsWithheld() const;
     /// Clears the receiver's fix, satellites, and integrity once it stops reporting position.
     void _clearStaleSolution();
@@ -315,6 +328,8 @@ private:
     QList<QPointer<GPSReceiverWorker>> _retiredWorkers;
     const QPointer<GPSCorrectionManager> _correctionManager;
     const QPointer<PositionManager> _positionManager;
+    const bool _positionOnly;
+    QPointer<GPSReceiver> _otherReceiver;
     RuntimeScheduler* const _scheduler;
     GPSSourceHealth* const _positionHealth;
     ScheduledTask _outputOverflowTask;

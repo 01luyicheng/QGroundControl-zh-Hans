@@ -1,9 +1,29 @@
 #include "GPSReceiverMessages.h"
 
+#include <cmath>
+
+#include "FactMetaData.h"
 #include "GPSReceiver.h"
 #include "GPSReceiverDescriptor.h"
 
 namespace {
+
+QString fixedBaseDistance(const GPSFixedBaseCheck& check)
+{
+    constexpr double limit = GPSFixedBaseCheck::PLAUSIBLE_DISTANCE_METERS;
+    const int decimals = std::abs(check.distanceMeters - limit) <= 0.05 ? 2 : 1;
+    const auto format = [decimals](double meters) {
+        return QStringLiteral("%L1 %2")
+            .arg(FactMetaData::metersToAppSettingsHorizontalDistanceUnits(meters).toDouble(), 0, 'f', decimals)
+            .arg(FactMetaData::appSettingsHorizontalDistanceUnitsString());
+    };
+    const QString distance = format(check.distanceMeters);
+    // Even two decimal places can round a mismatch back to the displayed limit.
+    if (check.result == GPSFixedBaseCheck::Result::Implausible && distance == format(limit)) {
+        return GPSReceiver::tr("over %1", "Distance just above the fixed base warning threshold").arg(distance);
+    }
+    return distance;
+}
 
 /// The error of a session that ended with @a error while a reconnect is pending.
 QString reconnectingMessage(GPSConnectionError error, const QString& detail)
@@ -82,7 +102,7 @@ QString consentRefused(const QString& detail, GPSType family)
         .arg(detail, gpsReceiverName(family));
 }
 
-QString inputProblem(GPSInputProblem problem, std::optional<GPSType> detected, const QString& endpoint, bool forwardingCorrections)
+QString inputProblem(GPSInputProblem problem, std::optional<GPSType> detected, const QString& endpoint, bool forwardingCorrections, bool positionOnly)
 {
     switch (problem) {
     case GPSInputProblem::None:
@@ -104,6 +124,9 @@ QString inputProblem(GPSInputProblem problem, std::optional<GPSType> detected, c
             return GPSReceiver::tr("Receiving NMEA data without position messages. Enable GGA output.");
         }
     case GPSInputProblem::CorrectionsOnly:
+        if (positionOnly) {
+            return GPSReceiver::tr("The position receiver is only sending RTCM corrections. Enable NMEA GGA, u-blox NAV-PVT or Septentrio PVTGeodetic output.");
+        }
         // Forwarding them is all a corrections-only receiver needs to do.
         return forwardingCorrections
             ? QString()
@@ -158,6 +181,15 @@ QString fixLabel(GPSFixQuality fixType)
 QString receiverStatus(const ReceiverStatus& status)
 {
     using Mode = BaseModeDefinition::Mode;
+    if (status.fixedCheck && status.fixedCheck->result == GPSFixedBaseCheck::Result::Waiting) {
+        if (status.family == GPSType::ublox) {
+            return GPSReceiver::tr(
+                       "Waiting for the receiver's own position. Corrections are on hold. If no suitable fix arrives within %1 seconds, the base will use the fixed position "
+                       "without checking it.")
+                .arg(GPSFixedBaseCheck::WAIT.count());
+        }
+        return GPSReceiver::tr("Waiting for the receiver's own position to check the fixed base coordinates. Corrections are on hold.");
+    }
     if (!status.configured) {
         if (status.hasReceiver) {
             return status.identifying ? GPSReceiver::tr("Identifying receiver...") : GPSReceiver::tr("Connecting to receiver...");
@@ -167,11 +199,27 @@ QString receiverStatus(const ReceiverStatus& status)
     if (status.role == RTKSettings::Passive) {
         return status.forwardingCorrections ? GPSReceiver::tr("Passive receiver connected; forwarding its RTCM") : GPSReceiver::tr("Passive receiver connected; position only");
     }
+    const bool surveying = status.survey != SurveyState::Inactive;
     if (status.correctionsWithheld) {
-        if (status.surveyActive && status.baseMode == static_cast<int>(Mode::BaseSurveyIn)) {
-            return GPSReceiver::tr("Survey-In active. Corrections are on hold.");
+        if (status.baseMode == static_cast<int>(Mode::BaseSurveyIn)) {
+            switch (status.survey) {
+            case SurveyState::Observing:
+                return GPSReceiver::tr("Survey-In is collecting observations for the minimum time. Corrections are on hold.");
+            case SurveyState::AwaitingAccuracy:
+                return GPSReceiver::tr("Waiting for a survey accuracy estimate. Corrections are on hold.");
+            case SurveyState::AboveLimit:
+                return GPSReceiver::tr("Minimum time reached. Waiting for the survey to meet the accuracy limit. Corrections are on hold.");
+            case SurveyState::Overdue:
+                return GPSReceiver::tr("Survey-In is still above the accuracy limit. Corrections are on hold. Check that the antenna has a clear view of the sky.");
+            case SurveyState::Confirming:
+                return GPSReceiver::tr("Waiting for receiver confirmation that Survey-In is complete. Corrections are on hold.");
+            case SurveyState::Active:
+                return GPSReceiver::tr("Survey-In active. Corrections are on hold.");
+            case SurveyState::Inactive:
+                break;
+            }
         }
-        if (status.surveyActive && status.baseMode == static_cast<int>(Mode::BaseReceiverAveraging)) {
+        if (surveying && status.baseMode == static_cast<int>(Mode::BaseReceiverAveraging)) {
             return GPSReceiver::tr("Receiver-managed averaging active. Corrections are on hold.");
         }
         return GPSReceiver::tr("Waiting for a valid base position before forwarding corrections.");
@@ -180,9 +228,24 @@ QString receiverStatus(const ReceiverStatus& status)
         return GPSReceiver::tr("Receiver-managed averaging — no accuracy guarantee");
     }
     if (status.baseMode == static_cast<int>(Mode::BaseFixed)) {
+        if (status.fixedCheck) {
+            const auto& check = *status.fixedCheck;
+            switch (check.result) {
+            case GPSFixedBaseCheck::Result::Implausible:
+                return GPSReceiver::tr(
+                           "The fixed base is %1 from the receiver's measured position. Check the site, coordinates and height. Corrections still use the fixed position.")
+                    .arg(fixedBaseDistance(check));
+            case GPSFixedBaseCheck::Result::Plausible:
+                return GPSReceiver::tr("Fixed position is %1 from the receiver's measured position.").arg(fixedBaseDistance(check));
+            case GPSFixedBaseCheck::Result::Unchecked:
+                return GPSReceiver::tr("Using the fixed position. No independent fix was available to check it.");
+            case GPSFixedBaseCheck::Result::Waiting:
+                break;
+            }
+        }
         return GPSReceiver::tr("Fixed position");
     }
-    return status.surveyActive ? GPSReceiver::tr("Survey-In active") : GPSReceiver::tr("Receiver connected");
+    return surveying ? GPSReceiver::tr("Survey-In active") : GPSReceiver::tr("Receiver connected");
 }
 
 }  // namespace GPSReceiverMessages

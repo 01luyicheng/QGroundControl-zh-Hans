@@ -33,9 +33,11 @@ target_sources(
         NTRIP/Support/ScriptedNTRIPCaster.h
         Qml/Support/GPSPanelFixtures.h
         Receiver/Support/GPSReceiverTestSupport.h
+        Receiver/Support/PassiveSerialTransport.h
         Receiver/Support/ScriptedReceiverWorker.h
         Support/GPSQmlTestHelpers.h
         Support/GPSTestHelpers.h
+        Support/RTKTestSites.h
 )
 
 set(_qgc_gps_suites
@@ -60,6 +62,7 @@ set(_qgc_gps_suites
     Positioning/PositionManagerTest
     Qml/GPSCorrectionsPanelTest
     Qml/GPSIndicatorTest
+    Qml/GPSPositionReceiverTest
     Qml/GPSReceiverSettingsTest
     Receiver/GPSBaseStationSettingsTest
     Receiver/GPSReceiverConnectionPolicyTest

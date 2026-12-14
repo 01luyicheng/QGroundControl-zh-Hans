@@ -22,13 +22,24 @@ namespace GPSReceiverMessages {
 
 /// Why a passive receiver delivers no position, for the protocol @a detected in its output; empty when positions
 /// arrive, or when forwarding is all a corrections-only receiver needs to do.
-[[nodiscard]] QString inputProblem(GPSInputProblem problem, std::optional<GPSType> detected, const QString& endpoint, bool forwardingCorrections);
+[[nodiscard]] QString inputProblem(GPSInputProblem problem, std::optional<GPSType> detected, const QString& endpoint, bool forwardingCorrections, bool positionOnly);
 
 /// An output overflow does not identify which messages were dropped.
 [[nodiscard]] QString outputOverflow(bool correctionsEnabled, bool compactObservations);
 
 /// The short label of a fix type; empty for an unknown one.
 [[nodiscard]] QString fixLabel(GPSFixQuality fixType);
+
+enum class SurveyState
+{
+    Inactive,
+    Active,
+    Observing,
+    AwaitingAccuracy,
+    AboveLimit,
+    Overdue,
+    Confirming,
+};
 
 /// What the receiver status sentence describes.
 struct ReceiverStatus
@@ -42,7 +53,9 @@ struct ReceiverStatus
     RTKSettings::ReceiverRole role = RTKSettings::ConfiguredBase;
     bool forwardingCorrections = false;
     int baseMode = -1;
-    bool surveyActive = false;
+    GPSType family = GPSType::automatic;
+    std::optional<GPSFixedBaseCheck> fixedCheck = std::nullopt;
+    SurveyState survey = SurveyState::Inactive;
     bool correctionsWithheld = false;
 };
 

@@ -10,6 +10,9 @@ private slots:
     void _retiredWorkerCannotUpdateReplacement();
     void _receiverPublishesGcsPosition();
     void _delayedEpochKeepsPositionReceipt();
+    void _fixedBaseCheck();
+    void _fixedBaseDistance_data();
+    void _fixedBaseDistance();
     void _fixedBasePositionIsGcsPosition();
     void _surveyedBasePositionIsGcsPosition();
     void _workerCanOutliveManager();
@@ -24,6 +27,9 @@ private slots:
     void _automaticConnection();
     void _baseCorrectionStatus_data();
     void _baseCorrectionStatus();
+    void _surveyAccuracyWarning_data();
+    void _surveyAccuracyWarning();
+    void _surveyWarningTransitions();
     void _udpPositionOnlyReceiver();
     void _passiveForwardingRegistersCorrections_data();
     void _passiveForwardingRegistersCorrections();
@@ -39,7 +45,8 @@ private slots:
     void _serialPortEntryValue();
     void _stableNamedPortsInUse();
     void _serialReservationSurvivesDelayedStop();
-    void _manualPassiveBaudPreserved_data();
-    void _manualPassiveBaudPreserved();
+    void _passiveSerialBaud_data();
+    void _passiveSerialBaud();
+    void _cancelPassiveScan();
 #endif
 };

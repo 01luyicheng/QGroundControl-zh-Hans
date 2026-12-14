@@ -156,9 +156,12 @@ ToolIndicatorPage {
 
             GPSReceiverStatus {
                 Layout.minimumWidth: 0
+                collapseSurveyPosition: true
                 showWhenDisconnected: !root._vehicleGps
                 disconnectedText: qsTr("No GNSS receiver connected. Expand for settings.")
             }
+
+            GPSPositionReceiverStatus { }
 
             CorrectionsStatus {
                 objectName: "gpsIndicatorCorrections"
@@ -199,6 +202,7 @@ ToolIndicatorPage {
             GPSReceiverSettings {
                 id: settingsPanel
                 objectName: "gpsReceiverSettings"
+                collapseSitePosition: true
                 width: parent.width
                 // The status column shows the error unless the compact layout hides it.
                 showErrorMessage: root._compact

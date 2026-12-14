@@ -18,11 +18,22 @@ qt_add_qml_module(
     QML_FILES
         CorrectionsStatus.qml
         GcsPositionStatus.qml
+        GPSBaseSites.qml
+        GPSFactComboField.qml
+        GPSFactField.qml
+        GPSFactSwitchField.qml
+        GPSFactTextField.qml
         GPSField.qml
         GPSNoteLabel.qml
+        GPSPositionReceiver.qml
+        GPSPositionReceiverStatus.qml
+        GPSReceiverConnectButton.qml
+        GPSReceiverConnection.qml
         GPSReceiverSerialPort.qml
         GPSReceiverSettings.qml
         GPSReceiverStatus.qml
+        GPSReceiverSurveyProgress.qml
+        GPSSiteSaveButton.qml
         GPSWrappingRow.qml
         NTRIPConnectionStatus.qml
         NTRIPMountpointBrowser.qml
