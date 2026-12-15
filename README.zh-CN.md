@@ -44,6 +44,7 @@
 | --- | --- | --- |
 | Windows x64 | `QGroundControl-installer-AMD64.exe` | 直接安装(未签名,SmartScreen 提示时选择「仍要运行」) |
 | Linux x64 | `QGroundControl-x86_64.AppImage` | `chmod +x` 后直接运行(glibc 2.38+) |
+| macOS universal | `QGroundControl.dmg` | 支持 Apple Silicon 与 Intel Haswell(x86_64h)及更新;需 macOS 14.4+。未公证,首次打开若被拦截,在「系统设置 → 隐私与安全性」选择「仍要打开」 |
 
 首次启动时界面语言**跟随系统**;中文系统自动显示简体中文,其他语言可在首启「偏好设置」或 **应用设置 → General → Language** 中切换。部分设置元数据的完整翻译需重启后生效。
 
@@ -54,6 +55,12 @@ sha256sum -c QGroundControl-x86_64.AppImage.sha256
 ```
 
 Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`,再与 `.sha256` 文件中的哈希值比对。
+
+macOS 可在下载目录执行:
+
+```bash
+shasum -a 256 -c QGroundControl.dmg.sha256
+```
 
 ### 中国大陆默认值(开箱即用,无需申请 API Key)
 
@@ -97,7 +104,7 @@ Windows 可执行 `certutil -hashfile QGroundControl-installer-AMD64.exe SHA256`
 
 ## 构建
 
-本仓库使用上游自带的 composite actions 构建(Qt 6.12)。发布由手动触发 `release-zh.yml` 完成:先推送 `zh-v*` 格式的 tag,再执行 `gh workflow run release-zh.yml -f tag=<tag>`,即可构建 Linux AppImage 与 Windows 安装包并发布 Release。发布只走 `workflow_dispatch`,是为了让本仓库继续满足上游“所有 tag 触发的工作流必须共用同一 tag 过滤器、并先校验 Stable* 分支”的 CI 契约。由于手动触发时 `GITHUB_REF_TYPE=branch`,workflow 在 Linux/Windows 的 configure 步骤显式传入 `-DQGC_STABLE_BUILD=ON`,避免产物被编成 Daily(独立配置目录、关闭更新检查)。
+本仓库使用上游自带的 composite actions 构建(Qt 6.12)。发布由手动触发 `release-zh.yml` 完成:先推送 `zh-v*` 格式的 tag,再执行 `gh workflow run release-zh.yml -f tag=<tag>`,即可构建 Linux AppImage、Windows 安装包与 macOS universal DMG 并发布 Release。发布只走 `workflow_dispatch`,是为了让本仓库继续满足上游“所有 tag 触发的工作流必须共用同一 tag 过滤器、并先校验 Stable* 分支”的 CI 契约。由于手动触发时 `GITHUB_REF_TYPE=branch`,workflow 在 Linux/Windows 的 configure 步骤显式传入 `-DQGC_STABLE_BUILD=ON`,避免产物被编成 Daily(独立配置目录、关闭更新检查)。
 
 ```bash
 cmake -B build --preset Linux
