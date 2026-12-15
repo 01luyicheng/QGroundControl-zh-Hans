@@ -8288,7 +8288,7 @@
       <extracomment>.QGC.MetaData.Facts[rawJoystick].shortDesc, .QGC.MetaData.Facts[rawJoystick].label</extracomment>
       <location filename="../src/Settings/Joystick.SettingsGroup.json"/>
       <source>Use as raw joystick (ignore gamepad mapping)</source>
-      <translation type="unfinished">Use as raw joystick (ignore gamepad mapping)</translation>
+      <translation>作为原始摇杆使用（忽略游戏手柄映射）</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[circleCorrection].shortDesc, .QGC.MetaData.Facts[circleCorrection].label</extracomment>
@@ -9009,13 +9009,13 @@
       <extracomment>.QGC.MetaData.Facts[useConditionGate].shortDesc</extracomment>
       <location filename="../src/Settings/PlanView.SettingsGroup.json"/>
       <source>Use MAV_CMD_CONDITION_GATE for mission pattern transitions instead of standard waypoints. PX4 only: ArduPilot does not support MAV_CMD_CONDITION_GATE.</source>
-      <translation type="unfinished">Use MAV_CMD_CONDITION_GATE for mission pattern transitions instead of standard waypoints. PX4 only: ArduPilot does not support MAV_CMD_CONDITION_GATE.</translation>
+      <translation>在任务航线过渡时使用 MAV_CMD_CONDITION_GATE，而不是标准航点。仅限 PX4：ArduPilot 不支持 MAV_CMD_CONDITION_GATE。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[useConditionGate].label</extracomment>
       <location filename="../src/Settings/PlanView.SettingsGroup.json"/>
       <source>Use MAV_CMD_CONDITION_GATE for pattern generation (PX4 only)</source>
-      <translation type="unfinished">Use MAV_CMD_CONDITION_GATE for pattern generation (PX4 only)</translation>
+      <translation>在航线生成中使用 MAV_CMD_CONDITION_GATE（仅限 PX4）</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[useConditionGate].keywords</extracomment>
@@ -9053,7 +9053,7 @@
       <extracomment>.QGC.MetaData.Facts[geoMapCameraMode].shortDesc</extracomment>
       <location filename="../src/Settings/PlanView.SettingsGroup.json"/>
       <source>2D or 3D mode the GeoMap engine Plan View map was last left in.</source>
-      <translation type="unfinished">2D or 3D mode the GeoMap engine Plan View map was last left in.</translation>
+      <translation>GeoMap 引擎计划视图地图上次离开时所处的 2D 或 3D 模式。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraMode].enumStrings</extracomment>
@@ -9072,7 +9072,7 @@
       <extracomment>.QGC.MetaData.Facts[geoMapCameraTilt].shortDesc</extracomment>
       <location filename="../src/Settings/PlanView.SettingsGroup.json"/>
       <source>Tilt from top-down the GeoMap engine Plan View map was last left at.</source>
-      <translation type="unfinished">Tilt from top-down the GeoMap engine Plan View map was last left at.</translation>
+      <translation>GeoMap 引擎计划视图地图上次离开时相对俯视方向的倾斜角。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[geoMapCameraTilt].label</extracomment>
@@ -10026,7 +10026,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>aspect ratio,squeezed,stretched,anamorphic,16:9,4:3</source>
-      <translation type="unfinished">aspect ratio,squeezed,stretched,anamorphic,16:9,4:3</translation>
+      <translation>宽高比,压缩,拉伸,变形宽银幕,aspect ratio,squeezed,stretched,anamorphic,16:9,4:3</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[gridLines].shortDesc</extracomment>
@@ -10201,7 +10201,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>rtsp,timeout,stream loss,stall</source>
-      <translation type="unfinished">rtsp,timeout,stream loss,stall</translation>
+      <translation>超时,流丢失,停滞,rtsp,timeout,stream loss,stall</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[disableWhenDisarmed].shortDesc</extracomment>
@@ -10282,26 +10282,26 @@
       <extracomment>.QGC.MetaData.Facts[audioEnabled].shortDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Plays the audio of an RTSP video stream.</source>
-      <translation type="unfinished">Plays the audio of an RTSP video stream.</translation>
+      <translation>播放 RTSP 视频流的音频。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[audioEnabled].longDesc</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Plays the first audio stream an RTSP video stream offers (AAC, Opus, G.711 or another codec GStreamer decodes) on the default audio output, as soon as it arrives rather than in sync with the picture. Audio that can't be decoded or played is left out, and the video goes on. Only the GStreamer backend plays audio, and it doesn't go into recordings. Changing it restarts the video stream.</source>
-      <translation type="unfinished">Plays the first audio stream an RTSP video stream offers (AAC, Opus, G.711 or another codec GStreamer decodes) on the default audio output, as soon as it arrives rather than in sync with the picture. Audio that can't be decoded or played is left out, and the video goes on. Only the GStreamer backend plays audio, and it doesn't go into recordings. Changing it restarts the video stream.</translation>
+      <translation>在默认音频输出上播放 RTSP 视频流提供的第一个音频流（AAC、Opus、G.711 或 GStreamer 可解码的其他编解码器），音频一到达就播放，而不与画面同步。无法解码或播放的音频将被跳过，视频继续播放。只有 GStreamer 后端会播放音频，且音频不会录入视频录像。更改此设置会重启视频流。</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[audioEnabled].label</extracomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>Play Audio</source>
-      <translation type="unfinished">Play Audio</translation>
+      <translation>播放音频</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[audioEnabled].keywords</extracomment>
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>audio,sound,rtsp,aac</source>
-      <translation type="unfinished">audio,sound,rtsp,aac</translation>
+      <translation>音频,声音,audio,sound,rtsp,aac</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[rtspAutoReconnect].shortDesc</extracomment>
@@ -10326,7 +10326,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>reconnect,stream loss,timeout,recovery,rtsp,udp,tcp,mpegts</source>
-      <translation type="unfinished">reconnect,stream loss,timeout,recovery,rtsp,udp,tcp,mpegts</translation>
+      <translation>重连,流丢失,超时,恢复,reconnect,stream loss,timeout,recovery,rtsp,udp,tcp,mpegts</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[videoBackend].shortDesc</extracomment>
@@ -10415,7 +10415,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>decoder,software decode,threads,cores,cpu,slow,stutter</source>
-      <translation type="unfinished">decoder,software decode,threads,cores,cpu,slow,stutter</translation>
+      <translation>解码器,软件解码,线程,核心,缓慢,卡顿,decoder,software decode,threads,cores,cpu,slow,stutter</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[forceCpuVideoPath].shortDesc</extracomment>
@@ -10490,7 +10490,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>tile,tiles,multiple cameras,multi-camera,second stream,other streams</source>
-      <translation type="unfinished">tile,tiles,multiple cameras,multi-camera,second stream,other streams</translation>
+      <translation>小画面,多个摄像头,多摄像头,第二路视频流,其他视频流,tile,tiles,multiple cameras,multi-camera,second stream,other streams</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCamera].shortDesc</extracomment>
@@ -10515,7 +10515,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>usb camera,uvc,webcam,tile,second camera,multi-camera</source>
-      <translation type="unfinished">usb camera,uvc,webcam,tile,second camera,multi-camera</translation>
+      <translation>USB 摄像头,网络摄像头,小画面,第二摄像头,多摄像头,usb camera,uvc,webcam,tile,second camera,multi-camera</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcTileCameraAsMainPicture].shortDesc</extracomment>
@@ -10754,7 +10754,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>record,codec,encoder,h264,h265,av1,vp9,usb camera,uvc,webcam,qt multimedia</source>
-      <translation type="unfinished">record,codec,encoder,h264,h265,av1,vp9,usb camera,uvc,webcam,qt multimedia</translation>
+      <translation>录制,编解码器,编码器,USB 摄像头,网络摄像头,record,codec,encoder,h264,h265,av1,vp9,usb camera,uvc,webcam,qt multimedia</translation>
     </message>
     <message>
       <extracomment>.QGC.MetaData.Facts[uvcRecordingQuality].shortDesc</extracomment>
@@ -10786,7 +10786,7 @@
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>record,quality,file size,bit rate,usb camera,uvc,webcam,qt multimedia</source>
-      <translation type="unfinished">record,quality,file size,bit rate,usb camera,uvc,webcam,qt multimedia</translation>
+      <translation>录制,质量,文件大小,码率,USB 摄像头,网络摄像头,record,quality,file size,bit rate,usb camera,uvc,webcam,qt multimedia</translation>
     </message>
   </context>
   <context>

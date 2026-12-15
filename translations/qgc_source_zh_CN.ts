@@ -1561,7 +1561,7 @@
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponentSummarySub.qml" line="42"/>
       <source>Disabled</source>
-      <translation type="unfinished">Disabled</translation>
+      <translation>已禁用</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponentSummarySub.qml" line="49"/>
@@ -6041,22 +6041,22 @@ Click Ok to start the auto-tuning process.
     <message>
       <location filename="../src/AnalyzeView/GeoTag/DataFlashParser.cc" line="87"/>
       <source>Invalid DataFlash log format</source>
-      <translation type="unfinished">Invalid DataFlash log format</translation>
+      <translation>DataFlash 日志格式无效</translation>
     </message>
     <message>
       <location filename="../src/AnalyzeView/GeoTag/DataFlashParser.cc" line="94"/>
       <source>No message formats found in log</source>
-      <translation type="unfinished">No message formats found in log</translation>
+      <translation>日志中未找到消息格式</translation>
     </message>
     <message>
       <location filename="../src/AnalyzeView/GeoTag/DataFlashParser.cc" line="109"/>
       <source>No CAM (camera) messages found in log</source>
-      <translation type="unfinished">No CAM (camera) messages found in log</translation>
+      <translation>日志中未找到 CAM（相机）消息</translation>
     </message>
     <message>
       <location filename="../src/AnalyzeView/GeoTag/DataFlashParser.cc" line="130"/>
       <source>No valid camera capture events found in log</source>
-      <translation type="unfinished">No valid camera capture events found in log</translation>
+      <translation>日志中未找到有效的相机拍摄事件</translation>
     </message>
   </context>
   <context>
@@ -9566,27 +9566,27 @@ VTOL</translation>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="190"/>
       <source>Basic</source>
-      <translation type="unfinished">Basic</translation>
+      <translation>基本</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="197"/>
       <source>Done Tracing</source>
-      <translation type="unfinished">Done Tracing</translation>
+      <translation>完成描绘</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="197"/>
       <source>Trace</source>
-      <translation type="unfinished">Trace</translation>
+      <translation>描绘</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="203"/>
       <source>Load KML/SHP...</source>
-      <translation type="unfinished">Load KML/SHP...</translation>
+      <translation>加载 KML/SHP...</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="209"/>
       <source>Click in the map to add vertices. Click &apos;Done Tracing&apos; when finished.</source>
-      <translation type="unfinished">Click in the map to add vertices. Click &apos;Done Tracing&apos; when finished.</translation>
+      <translation>点击地图添加顶点。完成后点击“完成描绘”。</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="210"/>
@@ -9601,7 +9601,7 @@ VTOL</translation>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="234"/>
       <source>Remove vertex</source>
-      <translation type="unfinished">Remove vertex</translation>
+      <translation>删除顶点</translation>
     </message>
     <message>
       <location filename="../src/GeoMap/GeoMapPolylineVisuals.qml" line="241"/>
@@ -13443,7 +13443,7 @@ Switch to raw joystick mode and calibrate again?</source>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="384"/>
       <source>Opening Flight Data file for writing failed. Unable to write to %1. Please choose a different file location.</source>
-      <translation type="unfinished">Opening Flight Data file for writing failed. Unable to write to %1. Please choose a different file location.</translation>
+      <translation>打开飞行数据文件进行写入失败。无法写入 %1。请选择其他文件位置。</translation>
     </message>
     <message>
       <location filename="../src/Comms/MAVLinkProtocol.cc" line="410"/>
@@ -16830,7 +16830,7 @@ Is this really what you want?</source>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4EscComponent.cc" line="97"/>
       <source>Disabled</source>
-      <translation type="unfinished">Disabled</translation>
+      <translation>已禁用</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4EscComponent.cc" line="101"/>
@@ -17445,7 +17445,7 @@ Is this really what you want?</source>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="187"/>
       <source>Override stick speed</source>
-      <translation type="unfinished">Override stick speed</translation>
+      <translation>摇杆速度</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="188"/>
@@ -17518,7 +17518,7 @@ Is this really what you want?</source>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="210"/>
       <source>Roll or pitch beyond the limits, or tilt too far from the setpoint. Disarms shortly after takeoff, otherwise warns unless flight termination is enabled.</source>
-      <translation type="unfinished">Roll or pitch beyond the limits, or tilt too far from the setpoint. Disarms shortly after takeoff, otherwise warns unless flight termination is enabled.</translation>
+      <translation>横滚或俯仰超出限制，或倾斜与设定值偏差过大。起飞后不久发生时会上锁；在其他情况下，除非启用了飞行终止，否则会发出警告。</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="215"/>
@@ -17533,12 +17533,12 @@ Is this really what you want?</source>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="218"/>
       <source>Max tilt error</source>
-      <translation type="unfinished">Max tilt error</translation>
+      <translation>最大倾斜误差</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="219"/>
       <source>Tilt trigger time</source>
-      <translation type="unfinished">Tilt trigger time</translation>
+      <translation>倾斜触发时间</translation>
     </message>
     <message>
       <location filename="../src/AutoPilotPlugins/PX4/PX4FailsafeRows.js" line="220"/>
@@ -21659,7 +21659,7 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
       <location filename="../src/MissionManager/PlanMasterController.cc" line="596"/>
       <location filename="../src/MissionManager/PlanMasterController.cc" line="604"/>
       <source>All Files</source>
-      <translation type="unfinished">All Files</translation>
+      <translation>所有文件</translation>
     </message>
     <message>
       <location filename="../src/MissionManager/PlanMasterController.cc" line="604"/>
@@ -22677,35 +22677,35 @@ Create them again to have terrain elevation without an internet connection.</sou
     <message>
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="342"/>
       <source>Update Tile Download Status</source>
-      <translation type="unfinished">Update Tile Download Status</translation>
+      <translation>更新瓦片下载状态</translation>
     </message>
     <message>
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="345"/>
       <source>Delete Tile Set</source>
-      <translation type="unfinished">Delete Tile Set</translation>
+      <translation>删除瓦片集</translation>
     </message>
     <message>
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="348"/>
       <source>Reset Tile Sets</source>
-      <translation type="unfinished">Reset Tile Sets</translation>
+      <translation>重置瓦片集</translation>
     </message>
     <message>
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="351"/>
       <source>Export Tile Sets</source>
-      <translation type="unfinished">Export Tile Sets</translation>
+      <translation>导出瓦片集</translation>
     </message>
     <message>
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="354"/>
       <source>Database Error</source>
-      <translation type="unfinished">Database Error</translation>
+      <translation>数据库错误</translation>
     </message>
     <message>
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="358"/>
       <source>Error in task: %1
 Error description:
 %2</source>
-      <translation type="unfinished">Error in task: %1
-Error description:
+      <translation>任务出错：%1
+错误描述：
 %2</translation>
     </message>
     <message>
@@ -26839,7 +26839,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/AnalyzeView/GeoTag/ULogParser.cc" line="68"/>
       <source>Could not detect camera_capture packets in ULog</source>
-      <translation type="unfinished">Could not detect camera_capture packets in ULog</translation>
+      <translation>无法在 ULog 中检测到 camera_capture 数据包</translation>
     </message>
   </context>
   <context>
@@ -27368,7 +27368,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/Vehicle/Vehicle.cc" line="2360"/>
       <source>Vehicle refused to reboot into the ROM bootloader (%1). It may be armed or running secure firmware.</source>
-      <translation type="unfinished">Vehicle refused to reboot into the ROM bootloader (%1). It may be armed or running secure firmware.</translation>
+      <translation>载具拒绝重启进入 ROM 引导程序（%1）。可能是载具已解锁，或正在运行安全固件。</translation>
     </message>
     <message>
       <location filename="../src/Vehicle/Vehicle.cc" line="2378"/>
@@ -28232,7 +28232,7 @@ If a vehicle still has this key configured, you will no longer be able to commun
     <message>
       <location filename="../src/VideoManager/Qml/VideoStreamSettingsGroup.qml" line="37"/>
       <source>Play Audio (RTSP)</source>
-      <translation type="unfinished">Play Audio (RTSP)</translation>
+      <translation>播放音频 (RTSP)</translation>
     </message>
   </context>
   <context>
