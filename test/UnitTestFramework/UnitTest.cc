@@ -798,12 +798,17 @@ void UnitTest::initTestCase()
     // That translation stays installed for the rest of the process, so reset the stored
     // language and reload the English source strings before each test class: any UI built
     // by the class then starts in English and its hard-coded English object names match.
-    if (qgcApp()) {
+    // Lightweight test programs run with a bare QCoreApplication and never call
+    // SettingsManager::init(), yet qgcApp() casts QGuiApplication::instance() and is
+    // therefore non-null; appSettings() is null there, so guard before dereferencing it.
+    if (qgcApp() && SettingsManager::instance()->appSettings()) {
         Fact* const languageFact = SettingsManager::instance()->appSettings()->qLocaleLanguage();
-        if (languageFact->rawValue().toInt() != QLocale::English) {
-            languageFact->setRawValue(QLocale::English);
+        if (languageFact) {
+            if (languageFact->rawValue().toInt() != QLocale::English) {
+                languageFact->setRawValue(QLocale::English);
+            }
+            qgcApp()->setLanguage();
         }
-        qgcApp()->setLanguage();
     }
 }
 
