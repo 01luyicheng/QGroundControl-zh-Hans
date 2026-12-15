@@ -17,6 +17,7 @@ qt_add_qml_module(
         QtPositioning
     QML_FILES
         CorrectionsStatus.qml
+        CorrectionsVehicles.qml
         GcsPositionStatus.qml
         GPSBaseSites.qml
         GPSFactComboField.qml
@@ -37,8 +38,10 @@ qt_add_qml_module(
         GPSWrappingRow.qml
         NTRIPConnectionStatus.qml
         NTRIPMountpointBrowser.qml
+        NTRIPMountpointFilter.qml
         NTRIPMountpointList.qml
         NTRIPPasswordField.qml
+        NTRIPSavedCasters.qml
         RTCMMessageChips.qml
 )
 
