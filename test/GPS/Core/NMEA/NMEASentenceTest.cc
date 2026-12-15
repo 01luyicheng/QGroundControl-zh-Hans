@@ -182,16 +182,16 @@ void NMEASentenceTest::_navigationMetadataBeforePosition()
     QVERIFY(rmc && gga && gsa && gst);
 
     NMEA::NavigationEpochAssembler assembler;
-    QVERIFY(!assembler.ingest(gst->sentence(), 1000000));
-    QVERIFY(!assembler.ingest(rmc->sentence(), 1100000));
-    QVERIFY(!assembler.ingest(gsa->sentence(), 1200000));
+    QVERIFY(!assembler.ingest({gst->sentence()}, 1000000));
+    QVERIFY(!assembler.ingest({rmc->sentence()}, 1100000));
+    QVERIFY(!assembler.ingest({gsa->sentence()}, 1200000));
     // Serialization can take longer than two seconds without changing the receiver's epoch.
-    const auto update = assembler.ingest(gga->sentence(), 3200000);
+    const auto update = assembler.ingest({gga->sentence()}, 3200000);
     QVERIFY(update);
     QCOMPARE(update->epoch.positionReceivedAtUs, quint64(3200000));
     QCOMPARE(update->epoch.horizontalAccuracyMeters, std::optional<double>(5.0));
     QCOMPARE(update->epoch.verticalDop, std::optional<double>(0.6));
-    QVERIFY(!assembler.ingest(gst->sentence(), 3300000));
+    QVERIFY(!assembler.ingest({gst->sentence()}, 3300000));
 }
 
 void NMEASentenceTest::_malformedNavigationFollowers()
@@ -202,9 +202,9 @@ void NMEASentenceTest::_malformedNavigationFollowers()
     QVERIFY(gga && gsa && gst);
     NMEA::NavigationEpochAssembler assembler;
     for (const quint64 receipt : {1000000, 2000000}) {
-        QVERIFY(assembler.ingest(gga->sentence(), receipt));
-        QVERIFY(!assembler.ingest(gsa->sentence(), receipt + 10000));
-        QVERIFY(!assembler.ingest(gst->sentence(), receipt + 20000));
+        QVERIFY(assembler.ingest({gga->sentence()}, receipt));
+        QVERIFY(!assembler.ingest({gsa->sentence()}, receipt + 10000));
+        QVERIFY(!assembler.ingest({gst->sentence()}, receipt + 20000));
     }
 
     // An invalid GST time must not match a missing GGA time. The short GSA has HDOP but no VDOP.
@@ -213,10 +213,10 @@ void NMEASentenceTest::_malformedNavigationFollowers()
     const auto truncated = ownedSentence(NMEAUtils::repairChecksum("$GPGSA,A,3,02,,,,,,,,,,,,1.0,9.9"));
     const auto next = ownedSentence(NMEAUtils::repairChecksum("$GPRMC,123520,A,5321.6802,N,00630.3372,W,0.02,31.66,280511,,,A"));
     QVERIFY(untimed && badTime && truncated && next);
-    QVERIFY(!assembler.ingest(untimed->sentence(), 3000000));
-    QVERIFY(!assembler.ingest(badTime->sentence(), 3010000));
-    QVERIFY(!assembler.ingest(truncated->sentence(), 3020000));
-    const auto update = assembler.ingest(next->sentence(), 4000000);
+    QVERIFY(!assembler.ingest({untimed->sentence()}, 3000000));
+    QVERIFY(!assembler.ingest({badTime->sentence()}, 3010000));
+    QVERIFY(!assembler.ingest({truncated->sentence()}, 3020000));
+    const auto update = assembler.ingest({next->sentence()}, 4000000);
     QVERIFY(update);
     QCOMPARE(update->epoch.positionReceivedAtUs, quint64(3000000));
     QVERIFY(!update->epoch.horizontalAccuracyMeters);
@@ -229,6 +229,9 @@ void NMEASentenceTest::_navigationFixLoss_data()
 {
     QTest::addColumn<QByteArray>("body");
     QTest::newRow("gga-quality-zero") << QByteArray("$GPGGA,092751.000,,,,,0,0,,,,,,,");
+    QTest::newRow("gns-all-unused") << QByteArray("$GNGNS,092751.000,,,,,NNNN,00,,,0.0,,0000");
+    QTest::newRow("gns-gps-only") << QByteArray("$GPGNS,092751.000,,,,,N,00,,,,,");
+    QTest::newRow("gns-untimed") << QByteArray("$GNGNS,,,,,,NNN,,,,,,");
     QTest::newRow("rmc-status-void") << QByteArray("$GPRMC,092751.000,V,,,,,,,280511,,,N");
 }
 
@@ -238,7 +241,7 @@ void NMEASentenceTest::_navigationFixLoss()
     const auto sentence = ownedSentence(NMEAUtils::repairChecksum(body));
     QVERIFY(sentence);
     NMEA::NavigationEpochAssembler assembler;
-    const auto update = assembler.ingest(sentence->sentence(), 42);
+    const auto update = assembler.ingest({sentence->sentence()}, 42);
     QVERIFY(update);
     QVERIFY(update->type == NMEA::NavigationUpdate::Type::FixLoss);
     QCOMPARE(update->epoch.fixQuality, GPSFixQuality::NoFix);
@@ -516,6 +519,94 @@ void NMEASentenceTest::_satelliteIds()
     QCOMPARE(NMEA::satelliteId(static_cast<GPSConstellation>(constellation), wireId), expected);
 }
 
+void NMEASentenceTest::_repeatedGsa_data()
+{
+    QTest::addColumn<QByteArrayList>("bodies");
+    QTest::addColumn<int>("constellation");
+    QTest::addColumn<int>("completedEarly");
+    QTest::addColumn<int>("inUse");
+    QTest::addColumn<int>("inView");
+
+    const int beidou = static_cast<int>(GPSConstellation::BeiDou);
+    const int gps = static_cast<int>(GPSConstellation::GPS);
+    const QByteArray beidouFirst("GNGSA,A,3,01,02,03,04,05,06,07,08,09,10,11,12,1.0,0.8,0.6,4");
+    const QByteArray beidouRest("GNGSA,A,3,13,14,,,,,,,,,,,1.0,0.8,0.6,4");
+    // A GSA has twelve satellite fields, so more satellites of one system take a second sentence.
+    QTest::newRow("split") << QByteArrayList{beidouFirst, beidouRest} << beidou << 0 << 14 << 0;
+    QTest::newRow("split-after-views") << QByteArrayList{"GBGSV,1,1,02,01,40,083,41,13,50,090,42", beidouFirst, beidouRest} << beidou << 0 << 14 << 2;
+    // A dual-band receiver repeats a system for its second signal, whose ID follows the DOP values.
+    QTest::newRow("per-signal") << QByteArrayList{"GPGSA,A,3,01,02,03,04,05,,,,,,,,1.0,0.8,0.6", "GPGSA,A,3,01,03,05,,,,,,,,,,1.0,0.8,0.6,8"} << gps << 0 << 5 << 0;
+    const QByteArray noFix("GPGSA,A,1,,,,,,,,,,,,,1.0,0.8,0.6");
+    QTest::newRow("fix-lost") << QByteArrayList{"GPGSA,A,3,01,02,03,,,,,,,,,,1.0,0.8,0.6", noFix} << gps << 0 << 0 << 0;
+    QTest::newRow("fix-recovered") << QByteArrayList{"GPGSA,A,3,01,02,03,,,,,,,,,,1.0,0.8,0.6", noFix, "GPGSA,A,3,04,,,,,,,,,,,,1.0,0.8,0.6"} << gps << 0 << 1 << 0;
+    const QByteArray combinedLoss("GNGSA,A,1,,,,,,,,,,,,,1.0,0.8,0.6");
+    QTest::newRow("combined-loss") << QByteArrayList{beidouFirst, combinedLoss} << beidou << 0 << 0 << 0;
+    QTest::newRow("combined-recovery") << QByteArrayList{beidouFirst, combinedLoss, beidouRest} << beidou << 0 << 2 << 0;
+    // After another sentence, a GSA for a system already reported belongs to the next cycle.
+    QTest::newRow("next-cycle") << QByteArrayList{"GPGSA,A,3,01,02,03,,,,,,,,,,1.0,0.8,0.6", "GPGSV,1,1,01,01,40,083,41", "GPGSA,A,3,04,05,,,,,,,,,,,1.0,0.8,0.6"} << gps << 1 << 2
+                                << 0;
+}
+
+void NMEASentenceTest::_repeatedGsa()
+{
+    QFETCH(QByteArrayList, bodies);
+    QFETCH(int, constellation);
+    QFETCH(int, completedEarly);
+    QFETCH(int, inUse);
+    QFETCH(int, inView);
+    NMEA::SatelliteAssembler assembler;
+    int completed = 0;
+    uint64_t receivedAtUs = 1000;
+    for (const auto& body : bodies) {
+        const auto sentence = ownedSentence(NMEAUtils::repairChecksum('$' + body));
+        QVERIFY(sentence);
+        const auto update = assembler.ingest({sentence->sentence()}, receivedAtUs += 1000);
+        QVERIFY(update.accepted);
+        completed += !update.completed.empty();
+    }
+    QCOMPARE(completed, completedEarly);
+    const auto epoch = assembler.flush();
+    const auto system =
+        std::find_if(epoch.begin(), epoch.end(), [constellation](const auto& report) { return report.constellation == static_cast<GPSConstellation>(constellation); });
+    QVERIFY(system != epoch.end());
+    QCOMPARE(system->inUse, std::optional<int>(inUse));
+    QCOMPARE(system->usedIds.size(), inUse);
+    QCOMPARE(system->inView, inView);
+}
+
+void NMEASentenceTest::_largeMultipartGsv()
+{
+    NMEA::SatelliteAssembler assembler;
+    constexpr int COUNT = 130;
+    constexpr int PAGES = (COUNT + 3) / 4;
+    int id = 1;
+    for (int page = 1; page <= PAGES; ++page) {
+        QByteArray body = "$GAGSV," + QByteArray::number(PAGES) + ',' + QByteArray::number(page) + ',' + QByteArray::number(COUNT);
+        for (int slot = 0; slot < 4 && id <= COUNT; ++slot, ++id) {
+            body += ',' + QByteArray::number(id) + ",10,020,33";
+        }
+        const auto sentence = ownedSentence(NMEAUtils::repairChecksum(body));
+        QVERIFY(sentence);
+        const auto update = assembler.ingest({sentence->sentence()}, page * 1000);
+        QVERIFY(update.accepted);
+        QVERIFY(update.completed.isEmpty());
+    }
+    const auto epoch = assembler.flush();
+    QCOMPARE(epoch.size(), 1);
+    const auto& system = epoch.first();
+    QCOMPARE(system.constellation, GPSConstellation::Galileo);
+    QCOMPARE(system.inView, COUNT);
+    QCOMPARE(system.satellites.size(), COUNT);
+    for (int index = 0; index < COUNT; ++index) {
+        const auto& satellite = system.satellites[index];
+        QCOMPARE(satellite.id, index + 1);
+        QCOMPARE(satellite.signalDbHz, 33);
+        QVERIFY(satellite.directionKnown);
+        QCOMPARE(satellite.azimuthDegrees, 20);
+        QCOMPARE(satellite.elevationDegrees, 10);
+    }
+}
+
 void NMEASentenceTest::_coordinateNumbers_data()
 {
     QTest::addColumn<double>("degreesMinutes");
@@ -642,7 +733,7 @@ void NMEASentenceTest::_nmeaWireContract()
     const auto view = NMEA::sentence("$GPGSV,1,1,01,01,40,083,41*43");
     QVERIFY(view);
     NMEA::SatelliteAssembler assembler;
-    QVERIFY(assembler.ingest(*view, 1000).accepted);
+    QVERIFY(assembler.ingest({*view}, 1000).accepted);
     const auto epoch = assembler.flush();
     const auto gps = std::find_if(epoch.begin(), epoch.end(), [](const auto& system) { return system.constellation == GPSConstellation::GPS; });
     QVERIFY(gps != epoch.end());
@@ -682,6 +773,68 @@ void NMEASentenceTest::_ggaValidity()
     }
 }
 
+void NMEASentenceTest::_gnsModes_data()
+{
+    QTest::addColumn<QByteArray>("modes");
+    QTest::addColumn<GPSFixQuality>("expected");
+    QTest::newRow("unused") << QByteArray("NNNN") << GPSFixQuality::NoFix;
+    QTest::newRow("autonomous") << QByteArray("AANN") << GPSFixQuality::Fix3D;
+    QTest::newRow("precise") << QByteArray("NP") << GPSFixQuality::Fix3D;
+    QTest::newRow("non-gps-differential") << QByteArray("NDD") << GPSFixQuality::Differential;
+    QTest::newRow("float") << QByteArray("ADNF") << GPSFixQuality::RTKFloat;
+    QTest::newRow("fixed") << QByteArray("RFDA") << GPSFixQuality::RTKFixed;
+    QTest::newRow("estimated") << QByteArray("NE") << GPSFixQuality::Extrapolated;
+    QTest::newRow("manual") << QByteArray("M") << GPSFixQuality::Fix3D;
+    QTest::newRow("simulator") << QByteArray("S") << GPSFixQuality::Unknown;
+}
+
+void NMEASentenceTest::_gnsModes()
+{
+    QFETCH(QByteArray, modes);
+    QFETCH(GPSFixQuality, expected);
+    const auto input = ownedSentence(NMEAUtils::frame("GNGNS,120001.25,4807.038,N,01131.000,E," + modes + ",11,1.3,168.9,39.5,,,V"));
+    QVERIFY(input);
+    const auto& sentence = input->sentence();
+    QVERIFY(!NMEA::gga(sentence));
+    const auto fix = NMEA::gns(sentence);
+    QVERIFY(fix);
+    QCOMPARE(NMEA::fixQuality(fix->quality, GPSFixQuality::Fix3D), expected);
+    const auto status = NMEA::navigationStatus(sentence);
+    QVERIFY(status);
+    QCOMPARE(status->valid, expected != GPSFixQuality::NoFix);
+    QCOMPARE(status->utcMilliseconds, std::optional<int>(43201250));
+}
+
+void NMEASentenceTest::_gnsMeasurements()
+{
+    const auto input = ownedSentence(NMEAUtils::frame("GNGNS,120001,4830.0,S,01115.0,W,NDD,11,1.3,168.9,-39.5,,,V"));
+    QVERIFY(input);
+    const auto fix = NMEA::gns(input->sentence());
+    QVERIFY(fix);
+    QCOMPARE(fix->latitude, -48.5);
+    QCOMPARE(fix->longitude, -11.25);
+    QCOMPARE(fix->altitude, 168.9);
+    QCOMPARE(fix->geoidSeparation, -39.5);
+    QCOMPARE(fix->hdop, 1.3);
+    QCOMPARE(fix->satellitesUsed, std::optional<unsigned>(11));
+
+    const auto incomplete = ownedSentence(NMEAUtils::frame("GPGNS,120002,4830.0,N,01115.0,E,AN,,-1,,,,"));
+    QVERIFY(incomplete);
+    const auto partial = NMEA::gns(incomplete->sentence());
+    QVERIFY(partial);
+    QVERIFY(!partial->satellitesUsed);
+    QVERIFY(std::isnan(partial->hdop));
+    QVERIFY(std::isnan(partial->altitude));
+    QVERIFY(std::isnan(partial->geoidSeparation));
+
+    for (const auto* body : {"GPGNS,120003,,,,,,7,,,,5.2,23", "GNGNS,120003,,,,,AN,07,1.3,10.0,1.0,,", "GNGNS,120003,4830.0,N,01115.0,E,AX,07,1.3,10.0,1.0,,",
+                             "GNGNS,120003,4830.0,N,01115.0,E,A,256,1.3,10.0,1.0,,", "GNGNS,120003,4830.0,N,01115.0,E,A,07,1.3,10.0,1.0,"}) {
+        const auto invalid = ownedSentence(NMEAUtils::frame(body));
+        QVERIFY(invalid);
+        QVERIFY2(!NMEA::gns(invalid->sentence()), body);
+    }
+}
+
 void NMEASentenceTest::_navigationStatus_data()
 {
     QTest::addColumn<QByteArray>("body");
@@ -690,15 +843,24 @@ void NMEASentenceTest::_navigationStatus_data()
     QTest::newRow("gga-no-fix") << QByteArray("GPGGA,120001,,,,,0,0,,,,,,,") << 0 << 43201000;
     QTest::newRow("gga-declared-fix") << QByteArray("GPGGA,120001,,,,,1,0,,,,,,,") << 1 << 43201000;
     QTest::newRow("gga-unknown-quality") << QByteArray("GPGGA,120001,,,,,9,0,,,,,,,") << -1 << -1;
+    QTest::newRow("gga-bad-time") << QByteArray("GPGGA,120060,,,,,0,0,,,,,,,") << -1 << -1;
+    QTest::newRow("gns-truncated") << QByteArray("GNGNS,120001,,,,,NNN") << -1 << -1;
+    QTest::newRow("gns-bad-time") << QByteArray("GNGNS,246100,,,,,NNN,00,,,,,") << -1 << -1;
+    QTest::newRow("gns-supplement") << QByteArray("GPGNS,120001,,,,,,7,,,,5.2,23") << -1 << -1;
+    QTest::newRow("gns-invalid-mode") << QByteArray("GNGNS,120001,,,,,RX,11,1.3,168.9,39.5,,") << -1 << -1;
     QTest::newRow("rmc-valid") << QByteArray("GPRMC,120001,A") << 1 << 43201000;
     QTest::newRow("rmc-invalid") << QByteArray("GPRMC,120001,V") << 0 << 43201000;
     QTest::newRow("rmc-invalid-time") << QByteArray("GPRMC,,V") << 0 << -1;
+    QTest::newRow("rmc-malformed-time") << QByteArray("GPRMC,999999,V") << -1 << -1;
+    QTest::newRow("gll-malformed-time") << QByteArray("GPGLL,,,,,999999,V") << -1 << -1;
+    QTest::newRow("gll-untimed") << QByteArray("GPGLL,,,,,,V") << 0 << -1;
     QTest::newRow("gll-invalid") << QByteArray("GPGLL,,,,,120001,V") << 0 << 43201000;
     QTest::newRow("gll-valid") << QByteArray("GPGLL,,,,,120001,A") << 1 << 43201000;
-    QTest::newRow("gsa-invalid") << QByteArray("GPGSA,A,1") << 0 << -1;
-    QTest::newRow("gsa-two-dimensional") << QByteArray("GPGSA,A,2") << 1 << -1;
-    QTest::newRow("gsa-three-dimensional") << QByteArray("GPGSA,A,3") << 1 << -1;
-    QTest::newRow("gsa-unknown") << QByteArray("GPGSA,A,4") << -1 << -1;
+    QTest::newRow("gsa-truncated") << QByteArray("GPGSA,A,1") << -1 << -1;
+    QTest::newRow("gsa-invalid") << QByteArray("GPGSA,A,1,,,,,,,,,,,,,1.0,0.8,0.6") << 0 << -1;
+    QTest::newRow("gsa-two-dimensional") << QByteArray("GPGSA,A,2,02,,,,,,,,,,,,1.0,0.8,0.6") << 1 << -1;
+    QTest::newRow("gsa-three-dimensional") << QByteArray("GPGSA,A,3,02,,,,,,,,,,,,1.0,0.8,0.6") << 1 << -1;
+    QTest::newRow("gsa-unknown") << QByteArray("GPGSA,A,4,02,,,,,,,,,,,,1.0,0.8,0.6") << -1 << -1;
     QTest::newRow("rmc-unknown") << QByteArray("GPRMC,120001,X") << -1 << -1;
 }
 

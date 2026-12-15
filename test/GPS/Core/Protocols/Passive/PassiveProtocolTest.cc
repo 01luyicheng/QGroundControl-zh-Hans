@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "GPSDecodedData.h"
 #include "GPSProtocolRuntime.h"
 #include "GPSReceiverFamilies.h"
 #include "NMEASatellites.h"
@@ -230,13 +231,14 @@ void navigation(GPSTestClock& clock)
     QVERIFY(std::isnan(receiver.position.navigation.latitudeDegrees) && std::isnan(receiver.position.navigation.longitudeDegrees));
     QCOMPARE(receiver.reports<GPSDecodedSatelliteUsage>().back().usedCount, 0);
     receiver.events.clear();
-    receiver.feed(std::string(10000, 'A') + "\n" + gga);
+    const auto recovery = nmeaSentence("GNGGA,123522,4807.038,N,01131.000,E,4,00,0.9,0.0,M,,M,,");
+    receiver.feed(std::string(10000, 'A') + "\n" + recovery);
     QCOMPARE(receiver.reports<GPSDecodedPosition>().size(), 1);
     QVERIFY(receiver.reports<GPSSurveyReport>().empty());
     QVERIFY(receiver.writes == 0 && receiver.reads == 0 && receiver.baud == 0);
 
     for (const auto* body : {"GNRMC,123522,V,,,,,,,090926,,,N", "GNGLL,,,,,123522,V", "GPGSA,A,1,,,,,,,,,,,,,1.0,0.8,0.6"}) {
-        receiver.feed(gga);
+        receiver.feed(recovery);
         receiver.events.clear();
         receiver.feed(nmeaSentence(body));
         const auto invalid = receiver.reports<GPSDecodedPosition>();
@@ -294,11 +296,36 @@ void satellites(GPSTestClock& clock)
     receiver.clock.advanceBy(NMEA::SatelliteAssembler::IDLE_TIMEOUT);
     receiver.consume({});
     const auto reports = receiver.reports<GPSDecodedSatellites>();
-    QCOMPARE(reports.size(), 2);
+    QCOMPARE(reports.size(), 1);
+    QCOMPARE(reports[0].constellations.size(), 2);
     QCOMPARE(reports[0].constellations[0].constellation, GPSConstellation::GPS);
     QCOMPARE(reports[0].constellations[0].inView, 5);
+    QCOMPARE(reports[0].constellations[1].constellation, GPSConstellation::SBAS);
+    QCOMPARE(reports[0].constellations[1].inView, 0);
     QVERIFY(receiver.reports<GPSDecodedPosition>().empty());
     QCOMPARE(receiver.writes, 0);
+}
+
+void gnsSatelliteBoundary(GPSTestClock& clock)
+{
+    Receiver receiver(clock);
+    const auto send = [&](const char* body) { receiver.feed(nmeaSentence(body)); };
+    send("GNGNS,123519,4807.038,N,01131.000,E,NDD,11,1.3,168.9,-39.5,,,V");
+    QCOMPARE(receiver.reports<GPSDecodedPosition>().size(), 1);
+    QCOMPARE(receiver.position.navigation.fixType, GPSFixQuality::Differential);
+    QCOMPARE(receiver.position.navigation.altitudeEllipsoidMeters, 129.4);
+    send("GLGSA,A,3,65,,,,,,,,,,,,1.0,0.8,0.6");
+    send("GLGSV,1,1,01,65,40,083,46");
+    // A per-system supplement with no mode cannot advance the epoch or declare a loss.
+    send("GPGNS,123520,,,,,,7,,,,5.2,23");
+    QVERIFY(receiver.reports<GPSDecodedSatellites>().empty());
+    QCOMPARE(receiver.reports<GPSDecodedPosition>().size(), 1);
+    send("GNGNS,123520,4807.038,N,01131.000,E,NDD,11,1.3,168.9,-39.5,,,V");
+    const auto reports = receiver.reports<GPSDecodedSatellites>();
+    QCOMPARE(reports.size(), 1);
+    QCOMPARE(reports.front().constellations.size(), 1);
+    QCOMPARE(reports.front().constellations.front().inView, 1);
+    QCOMPARE(reports.front().constellations.front().inUse, 1);
 }
 
 void satelliteEpochBoundaries(GPSTestClock& clock)
@@ -312,19 +339,21 @@ void satelliteEpochBoundaries(GPSTestClock& clock)
     QVERIFY(receiver.reports<GPSDecodedSatellites>().empty());
     send("GNRMC,120001.00,V,,,,,,,090926,,,N");
     auto reports = receiver.reports<GPSDecodedSatellites>();
-    QCOMPARE(reports.size(), 3);
+    QCOMPARE(reports.size(), 1);
+    QCOMPARE(reports[0].constellations.size(), 3);
     QVERIFY(reports[0].constellations[0].constellation == GPSConstellation::GPS && reports[0].constellations[0].inView == 6);
-    QVERIFY(reports[1].constellations[0].constellation == GPSConstellation::GLONASS && reports[1].constellations[0].inView == 1);
+    QVERIFY(reports[0].constellations[1].constellation == GPSConstellation::GLONASS && reports[0].constellations[1].inView == 1);
     QCOMPARE(reports[0].constellations[0].inViewTimestampUs, 1000000);
     receiver.events.clear();
     receiver.feed(nmeaSentence("GPGSA,A,3,01,,,,,,,,,,,,1.0,0.8,0.6"));
     receiver.clock.advanceBy(NMEA::SatelliteAssembler::IDLE_TIMEOUT);
     receiver.consume({});
     reports = receiver.reports<GPSDecodedSatellites>();
-    QCOMPARE(reports.size(), 2);
+    QCOMPARE(reports.size(), 1);
+    QCOMPARE(reports[0].constellations.size(), 2);
     QCOMPARE(reports[0].constellations[0].inViewTimestampUs, 0);
     QCOMPARE(reports[0].constellations[0].inUse, 1);
-    QCOMPARE(reports[1].constellations[0].inUse, 0);
+    QCOMPARE(reports[0].constellations[1].inUse, 0);
 
     receiver.events.clear();
     send("GPGSV,2,1,05,01,10,20,30,02,20,30,40,03,30,40,50,04,40,50,60");
@@ -342,7 +371,65 @@ void satelliteEpochBoundaries(GPSTestClock& clock)
     receiver.clock.advanceBy(NMEA::SatelliteAssembler::IDLE_TIMEOUT);
     receiver.consume({});
     reports = receiver.reports<GPSDecodedSatellites>();
-    QVERIFY(reports.size() == 2 && reports[0].constellations[0].inView == 0);
+    QVERIFY(reports.size() == 1 && reports[0].constellations.size() == 2 && reports[0].constellations[0].inView == 0);
+}
+
+void satelliteSignals(GPSTestClock& clock)
+{
+    Receiver receiver(clock);
+    GPSDecodedData::SatelliteCounts counts;
+    auto flush = [&]() {
+        receiver.clock.advanceBy(NMEA::SatelliteAssembler::IDLE_TIMEOUT);
+        receiver.consume({});
+        const auto events = receiver.reports<GPSDecodedSatellites>();
+        receiver.events.clear();
+        return events.size() == 1 ? counts.update(events.front(), clock.nowUs()) : GPSSatelliteReport{};
+    };
+
+    receiver.feed(nmeaSentence("GPGSV,1,1,04,05,,,46,02,17,308,41,12,,,,18,91,001,100,1"));
+    receiver.feed(nmeaSentence("GPGSV,1,1,03,02,17,308,44,05,40,083,38,25,07,360,22,6"));
+    receiver.feed(nmeaSentence("GLGSV,1,1,01,65,50,361,40,1"));
+    auto report = flush();
+    using Use = GPSSatellite::Use;
+    QCOMPARE(report.constellations, (QList<GPSConstellationCount>{{GPSConstellation::GPS, 5, {}}, {GPSConstellation::GLONASS, 1, {}}}));
+    // Signal and direction can come from different bands. An invalid or missing field leaves the satellite in view.
+    QCOMPARE(report.satellites,
+             (QList<GPSSatellite>{
+                 {GPSConstellation::GPS, 2, 308, 17, true, 44},
+                 {GPSConstellation::GPS, 5, 83, 40, true, 46},
+                 {GPSConstellation::GPS, 12},
+                 {GPSConstellation::GPS, 18},
+                 {GPSConstellation::GPS, 25, 0, 7, true, 22},
+                 {GPSConstellation::GLONASS, 1, 0, 0, false, 40},
+             }));
+
+    // A later GSA updates membership without refreshing the view or guessing usage for another constellation.
+    const auto viewReceipt = report.timestampUs;
+    receiver.feed(nmeaSentence("GPGSA,A,3,05,02,,,,,,,,,,,1.0,0.8,0.6"));
+    report = flush();
+    QCOMPARE(report.timestampUs, viewReceipt);
+    QCOMPARE(report.constellations, (QList<GPSConstellationCount>{{GPSConstellation::GPS, 5, 2}, {GPSConstellation::GLONASS, 1, {}}}));
+    QCOMPARE(report.satellites.size(), 6);
+    QCOMPARE(report.satellites[0].use, Use::Used);
+    QCOMPARE(report.satellites[1].use, Use::Used);
+    QCOMPARE(report.satellites[2].use, Use::Unused);
+    QCOMPARE(report.satellites.last().use, Use::Unknown);
+
+    const auto usageReceipt = clock.nowUs() - NMEA::SatelliteAssembler::IDLE_TIMEOUT.count();
+    receiver.feed(nmeaSentence("GPGSV,1,1,01,05,30,024,37"));
+    report = flush();
+    QCOMPARE(report.satellites.size(), 2);
+    QCOMPARE(report.satellites.first().use, Use::Used);
+    constexpr auto timeout = std::chrono::microseconds(GPSDecodedData::SatelliteCounts::FRESHNESS_TIMEOUT).count();
+    const auto expired = counts.expire(usageReceipt + timeout);
+    QVERIFY(expired);
+    QCOMPARE(expired->satellites.size(), 1);
+    QCOMPARE(expired->satellites.first().use, Use::Unknown);
+    QVERIFY(!expired->constellations.first().used);
+    const auto empty = counts.expire(report.timestampUs + timeout);
+    QVERIFY(empty);
+    QVERIFY(empty->satellites.isEmpty());
+    QVERIFY(empty->constellations.isEmpty());
 }
 
 void satelliteBatchDeadline(GPSTestClock& clock)
@@ -480,7 +567,9 @@ constexpr GPSTest::ProtocolScenario SCENARIOS[] = {
     {"navigation", navigation},
     {"corrections", corrections},
     {"satellites", satellites},
+    {"satellite-signals", satelliteSignals},
     {"satellite-epoch-boundaries", satelliteEpochBoundaries},
+    {"gns-satellite-boundary", gnsSatelliteBoundary},
     {"satellite-batch-deadline", satelliteBatchDeadline},
     {"protocol-switch", protocolSwitch},
 };

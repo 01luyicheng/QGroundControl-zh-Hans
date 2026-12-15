@@ -11,6 +11,26 @@ The receiver status shows the connection, the receiver's fix and satellites, and
 An identified receiver family or output protocol is shown as _Detected_.
 The **Antenna** is shown as _OK_, _Open_ or _Short_ when the receiver supervises its antenna and reports it (u-blox MON-RF or MON-HW, also from a passive receiver); an open or shorted antenna turns the GNSS indicator orange, as jamming does.
 
+### Satellite signals
+
+In the GNSS indicator or the receiver settings, **Used / In view** shows how many satellites each receiver uses for its fix and how many it sees in each constellation.
+A dash means the receiver did not report that count.
+The base and the separate position receiver each show their own satellites.
+
+Choose **Show signals** to inspect individual satellites when the receiver supplies details.
+Select a constellation count to show that system in both charts. Select it again to show all systems.
+The checkbox below the constellation counts limits the charts to satellites the receiver confirms it used in the fix.
+Each receiver has its own filters. The match count shows how many satellites meet the filters out of all satellites with reported details.
+The charts show the first 128 matches. Filtering leaves the receiver and constellation totals unchanged.
+
+- The sky plot shows north at the top and east on the right. The outer circle is the horizon, the inner rings mark 30° and 60° elevation, and the center is directly overhead.
+- Each bar shows the strongest reported signal for that satellite in dB-Hz. The signal list includes satellites below the horizon and those without a reported direction. The sky plot omits both.
+- Filled symbols mark satellites used in the fix. Hollow circles mark unused satellites. A square marker and a question mark after the satellite code indicate unknown usage.
+- Select a bar or sky marker to see the satellite's constellation, number, signal, azimuth, elevation, and use. Select it again to clear the selection.
+- Press **Tab** to reach the signal bars. Use the arrow keys to move between bars and **Enter** or **Space** to select a satellite or clear its selection.
+
+If a receiver reports totals without individual satellite details, the status shows the totals and hides **Show signals**.
+
 ## GNSS Receiver {#receiver}
 
 The settings are:
@@ -140,7 +160,16 @@ The _Passive_ role uses the receiver's existing output without configuring it or
 
 - The receiver may output standard NMEA, u-blox UBX or Septentrio SBF; QGC identifies the protocol from the data and shows it as _Detected_ in the receiver status.
   When a receiver sends both NMEA and a binary protocol, positions come from the one recognized first, until it stops reporting positions.
-  For NMEA, enable GGA. QGroundControl combines each fix with its speed, course and accuracy when available, even when the receiver regularly sends those sentences after GGA.
+  For NMEA, enable **GGA** or **GNS**. QGroundControl combines each fix with speed, course and accuracy when available.
+  For a GNS fix, QGroundControl uses the strongest mode reported across all constellations, even when GPS itself is unused.
+  If the receiver sends both sentences for the same time, QGroundControl takes the position and fix quality from the first one.
+  A combined GNS report (GNGNS) can update the satellite count even if a single constellation reports first.
+  An unavailable count leaves the earlier count unchanged. An explicit zero replaces it.
+  After two consecutive fixes with a late GNGNS satellite count, QGroundControl waits for that report before publishing the position.
+  If a GSA or GNS sentence reports a loss for just one constellation, QGroundControl keeps the combined fix.
+  A receiver-wide loss clears the fix immediately.
+  QGroundControl ignores out-of-order fixes and loss reports while the receiver clock is current.
+  After five seconds without a timed navigation message, QGroundControl accepts a change in receiver time, even if the clock moved backward.
 - Turn off **Forward receiver RTCM** to use the receiver only for the ground station position.
 - Select the connection (**Serial** with the receiver's baud rate, **TCP**, or **UDP** with the port QGC listens on).
   With the baud rate on **Auto**, QGC listens at 115200, 9600, 38400, 4800, 57600, 19200, 230400, 460800 and 921600 baud, for up to 2.2 seconds each, until NMEA, UBX, SBF, or RTCM data arrives.
@@ -150,7 +179,9 @@ The _Passive_ role uses the receiver's existing output without configuring it or
   When no rate carries such data, connecting fails after about 20 seconds and names the rates that were tried.
   Listening can miss a receiver that reports less often than every two seconds, so select the rate of such a receiver.
 
-A passive receiver stays connected while it reports no position, and after a few seconds the message below the settings explains why: no data at all (wrong device, or another program uses it), data that isn't GNSS output (wrong device or baud rate), or a recognized protocol without position messages (enable NMEA GGA, u-blox NAV-PVT or Septentrio PVTGeodetic output).
+A passive receiver stays connected while it reports no position.
+After a few seconds, the message below the settings distinguishes between no data, unrecognized data and a recognized protocol without position messages.
+Check the device, baud rate and whether another program is using the receiver. For a recognized protocol, enable NMEA GGA or GNS, u-blox NAV-PVT or Septentrio PVTGeodetic output.
 A u-blox receiver that QGC configured as a base station keeps its USB NMEA output, so it also works as a passive receiver afterwards.
 
 A separate _NMEA GPS Device_ from an earlier version becomes a passive receiver, unless RTK GPS auto-connect had been turned on explicitly or an RTK receiver's serial device was saved.
