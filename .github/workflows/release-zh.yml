@@ -97,7 +97,7 @@ jobs:
           - 旧版本的其他图源离线缓存如显示异常,请在 Offline Maps 中删除后重新下载
           - Linux:下载 QGroundControl-x86_64.AppImage,chmod +x 后直接运行
           - Windows:下载 QGroundControl-installer-AMD64.exe 安装(未签名,SmartScreen 提示时选择保留即可)
-          - macOS:下载 QGroundControl.dmg(universal,支持 Apple Silicon 与 Intel;需 macOS 14.4 或更高版本)。未公证,首次打开若被拦截,请在“系统设置 → 隐私与安全性”中选择“仍要打开”
+          - macOS:下载 QGroundControl.dmg(universal,支持 Apple Silicon 与 Intel Haswell(x86_64h) 及更新;需 macOS 14.4 或更高版本)。未公证,首次打开若被拦截,请在“系统设置 → 隐私与安全性”中选择“仍要打开”
           - 校验(Linux):在下载目录执行 sha256sum -c QGroundControl-x86_64.AppImage.sha256
           - 校验(Windows):执行 certutil -hashfile QGroundControl-installer-AMD64.exe SHA256,并与 .sha256 文件比对
           - 校验(macOS):在下载目录执行 shasum -a 256 -c QGroundControl.dmg.sha256
