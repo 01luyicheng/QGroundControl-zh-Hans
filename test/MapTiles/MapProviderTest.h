@@ -34,4 +34,5 @@ private slots:
     void _testAMapRoadTileUrl();
     void _testAMapSatelliteTileUrl();
     void _testTianDiTuMaximumZoom();
+    void _testTianDiTuUserAgent();
 };
