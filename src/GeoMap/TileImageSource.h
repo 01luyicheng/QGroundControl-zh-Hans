@@ -110,6 +110,7 @@ private:
 
     const QString _mapType;
     const int _mapId;
+    const bool _gcjImageryMappingEnabled = false;
     QNetworkAccessManager* _networkManager = nullptr;
     int _requestIdCounter = 0;
     QSet<int> _pending;                            ///< ids that have not finished or been cancelled

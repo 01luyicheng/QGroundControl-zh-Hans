@@ -11,6 +11,8 @@ target_sources(
         DrapedPolygon.h
         ElevationTilePyramid.cc
         ElevationTilePyramid.h
+        GcjImageryTileMapping.cc
+        GcjImageryTileMapping.h
         HeightField.cc
         HeightField.h
         HeightSource.cc

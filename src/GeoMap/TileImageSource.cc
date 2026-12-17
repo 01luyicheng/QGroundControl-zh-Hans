@@ -15,6 +15,7 @@
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
 
+#include "GcjImageryTileMapping.h"
 #include "MapProvider.h"
 #include "QGCCacheTile.h"
 #include "QGCLoggingCategory.h"
@@ -49,9 +50,14 @@ TileImageSource::TileImageSource(const QString& mapType, QObject* parent, QNetwo
     : QObject(parent)
     , _mapType(mapType)
     , _mapId(UrlFactory::getMapIdFromProviderType(mapType))
+    , _gcjImageryMappingEnabled(GcjImageryTileMapping::isOptInEnabled() && GcjImageryTileMapping::isSupportedMapType(mapType))
     , _networkManager(networkManager ? networkManager : new QNetworkAccessManager(this))
 {
     getQGCMapEngine()->ensureInitialized();
+
+    if (_gcjImageryMappingEnabled) {
+        qCWarning(GeoMapTileImageSourceLog) << "experimental GCJ-02 imagery center-tile mapping enabled for" << _mapType << "- approximate, online-only, no resampling";
+    }
 
     if (_mapId < 0) {
         qCWarning(GeoMapTileImageSourceLog) << "unknown map type" << _mapType << "- all tile requests will fail";
@@ -88,7 +94,16 @@ int TileImageSource::requestTileImage(const TileMath::TileKey& key)
     // kick in. Asking for the ancestor straight away gives the requested tile its part of it.
     const SharedMapProvider provider = UrlFactory::getMapProviderFromMapId(_mapId);
     const int maximumZoom = provider ? provider->maximumZoom() : TileMath::kMaxZoom;
-    _lookUp(requestId, key, TileMath::ancestorAtZoom(key, maximumZoom));
+    const TileKey finestKey = TileMath::ancestorAtZoom(key, maximumZoom);
+    if (finestKey != key) {
+        // Keep the original logical descendant for imageWithin(): a shifted neighbor is not its ancestor.
+        _lookUp(requestId, key, finestKey);
+        return requestId;
+    }
+
+    // requestedKey also drives cropping during coarser-tile fallback, so it must stay in the physical grid.
+    const TileKey physicalKey = GcjImageryTileMapping::physicalTileKey(_mapType, key, _gcjImageryMappingEnabled);
+    _lookUp(requestId, physicalKey, physicalKey);
     return requestId;
 }
 
