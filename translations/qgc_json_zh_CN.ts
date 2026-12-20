@@ -7632,19 +7632,6 @@
       <translation>刷写默认固件类型</translation>
     </message>
     <message>
-      <extracomment>.QGC.MetaData.Facts[apmChibiOS].enumStrings</extracomment>
-      <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
-      <location filename="../src/Settings/FirmwareUpgrade.SettingsGroup.json"/>
-      <source>ChibiOS,NuttX</source>
-      <translation>ChibiOS,NuttX</translation>
-    </message>
-    <message>
-      <extracomment>.QGC.MetaData.Facts[apmChibiOS].label</extracomment>
-      <location filename="../src/Settings/FirmwareUpgrade.SettingsGroup.json"/>
-      <source>apmChibiOS</source>
-      <translation>apmChibiOS</translation>
-    </message>
-    <message>
       <extracomment>.QGC.MetaData.Facts[apmVehicleType].enumStrings</extracomment>
       <translatorcomment>Only use english comma ',' to separate strings</translatorcomment>
       <location filename="../src/Settings/FirmwareUpgrade.SettingsGroup.json"/>

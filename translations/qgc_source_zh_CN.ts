@@ -3933,50 +3933,50 @@ Please place your vehicle in water, click the button, and wait. Note that the th
       <translation>没有匹配的机架类别。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="263"/>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="375"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="256"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="360"/>
       <source>Current</source>
       <translation>当前</translation>
     </message>
     <message numerus="yes">
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="280"/>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="316"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="273"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="309"/>
       <source>%n airframe(s)</source>
       <translation><numerusform>%n 个机架</numerusform></translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="307"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="300"/>
       <source>Airframes</source>
       <translation>机架</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="317"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="310"/>
       <source>Select a frame type to choose an airframe.</source>
       <translation>选择一种机架类别，即可选定机架。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="398"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="383"/>
       <source>Selected: %1 (%2). Click &apos;Apply and Restart&apos; to change the airframe.</source>
       <translation>已选择：%1（%2）。点击“应用并重启”可更改机架。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="401"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="386"/>
       <source>Choose an airframe, then click &apos;Apply and Restart&apos;.</source>
       <translation>选择机架，然后点击“应用并重启”。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="414"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="399"/>
       <source>Discard</source>
       <translation>放弃</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="425"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="409"/>
       <source>Clicking &apos;Apply&apos; will save the changes you have made to your airframe configuration.&lt;br&gt;&lt;br&gt;                                                                                All vehicle parameters other than Radio Calibration will be reset.&lt;br&gt;&lt;br&gt;                                                                                Your vehicle will also be restarted in order to complete the process.</source>
       <translation>点击“应用”将保存你对机架配置所做的修改。&lt;br&gt;&lt;br&gt;                                                                                除遥控器校准外的所有载具参数都将被重置。&lt;br&gt;&lt;br&gt;                                                                                为完成此过程，载具还将重新启动。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="421"/>
-      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="424"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="406"/>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="409"/>
       <source>Apply and Restart</source>
       <translation>应用并重启</translation>
     </message>
@@ -5497,47 +5497,47 @@ Click Ok to start the auto-tuning process.
   <context>
     <name>Bootloader</name>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="224"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="221"/>
       <source>Write failed: %1</source>
       <translation>写入失败: %1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="229"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="226"/>
       <source>Incorrect number of bytes returned for write: actual(%1) expected(%2)</source>
       <translation>为写入返回的字节数不正确：实际（%1）预期（%2）</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="250"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="247"/>
       <source>Timeout waiting for bytes to be available</source>
       <translation>等待字节变为可用超时</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="260"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="257"/>
       <source>Read failed: error: %1</source>
       <translation>读取失败：错误：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="274"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="271"/>
       <source>Get Command Response: </source>
       <translation>获取命令响应： </translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="280"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="277"/>
       <source>Invalid sync response: 0x%1 0x%2</source>
       <translation>同步响应无效：0x%1 0x%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="283"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="280"/>
       <source>This board is using a microcontroller with faulty silicon and an incorrect configuration and should be put out of service.</source>
       <translation>该主板使用的微控制器芯片存在缺陷且配置错误，应该停止使用。</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="286"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="283"/>
       <source>Unknown response code</source>
       <translation>未知的返回码</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="292"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="289"/>
       <source>Command failed: 0x%1 (%2)</source>
       <translation>命令失败：0x%1 (%2)</translation>
     </message>
@@ -5547,64 +5547,64 @@ Click Ok to start the auto-tuning process.
       <translation>获取飞控板信息： </translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="342"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="339"/>
       <source>Send Command: </source>
       <translation>发送命令： </translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="350"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="513"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="347"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="510"/>
       <source>Unable to open firmware file %1: %2</source>
       <translation>无法打开固件文件“%1”：%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="357"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="519"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="354"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="516"/>
       <source>Firmware image size (%1 bytes) is not a multiple of 4</source>
       <translation>固件镜像大小（%1 字节）不是 4 的倍数</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="375"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="541"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="372"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="538"/>
       <source>Firmware file read failed: %1</source>
       <translation>固件文件读取失败：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="386"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="469"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="383"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="466"/>
       <source>Flash failed: %1 at address 0x%2</source>
       <translation>闪存故障：%1 位于地址 0x%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="420"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="590"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="417"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="587"/>
       <source>Unable to retrieve block from ihx: index %1</source>
       <translation>无法从ihx取回区块：索引%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="438"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="435"/>
       <source>Unable to set flash start address: 0x%2</source>
       <translation>无法设置闪存启始地址：0x%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="555"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="637"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="552"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="634"/>
       <source>Read failed: %1 at address: 0x%2</source>
       <translation>读取失败：%1 位于地址：0x%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="561"/>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="645"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="558"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="642"/>
       <source>Compare failed: expected(0x%1) actual(0x%2) at address: 0x%3</source>
       <translation>对比失败：预期（0x%1）实际（0x%2）位于地址：0x%3</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="608"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="605"/>
       <source>Unable to set read start address: 0x%2</source>
       <translation>无法设置读取启始地址：0x%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="685"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="682"/>
       <source>CRC mismatch: board(0x%1) file(0x%2)</source>
       <translation>CRC不匹配：飞控板（0x%1）文件（0x%2）</translation>
     </message>
@@ -5644,17 +5644,17 @@ Click Ok to start the auto-tuning process.
       <translation>无法重启电台（ready read）</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="181"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="178"/>
       <source>Erase failed: %1</source>
       <translation>擦除失败： %1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="319"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="316"/>
       <source>Get Device: </source>
       <translation>获取设备： </translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="743"/>
+      <location filename="../src/Vehicle/VehicleSetup/Bootloader.cc" line="740"/>
       <source>Get Board Id: </source>
       <translation>获取飞控板ID：</translation>
     </message>
@@ -5923,6 +5923,19 @@ Click Ok to start the auto-tuning process.
       <location filename="../src/Vehicle/ComponentInformation/ComponentInformationTranslation.cc" line="207"/>
       <source>File open failed: file:error %1 %2</source>
       <translation>文件打开失败：文件错误 %1 %2</translation>
+    </message>
+  </context>
+  <context>
+    <name>ConfigLog</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Common/ConfigLog.qml" line="30"/>
+      <source>Hide log</source>
+      <translation>隐藏日志</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Common/ConfigLog.qml" line="30"/>
+      <source>Show log</source>
+      <translation>显示日志</translation>
     </message>
   </context>
   <context>
@@ -7479,122 +7492,492 @@ Click Ok to start the auto-tuning process.
     </message>
   </context>
   <context>
+    <name>FirmwareChooseStep</name>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="29"/>
+      <source>Choose your board first.</source>
+      <translation>请先选择你的开发板。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="31"/>
+      <source>Waiting for the firmware list.</source>
+      <translation>正在等待固件列表。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="31"/>
+      <source>Choose a version first.</source>
+      <translation>请先选择版本。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="80"/>
+      <source>Development builds change every day and have no release notes.</source>
+      <translation>开发版每日变动，没有发布说明。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="82"/>
+      <source>Downloading the release notes…</source>
+      <translation>正在下载发布说明…</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="82"/>
+      <source>There are no release notes for this version, or they could not be downloaded. You can still install it.</source>
+      <translation>该版本没有发布说明，或无法下载。你仍可安装。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="103"/>
+      <source>Stable</source>
+      <translation>稳定版</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="105"/>
+      <source>Beta</source>
+      <translation>测试版</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="107"/>
+      <source>Development</source>
+      <translation>开发版</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="109"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="178"/>
+      <source>Local file</source>
+      <translation>本地文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="115"/>
+      <source>Tested release, for normal use.</source>
+      <translation>经过测试的正式版本，适合日常使用。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="117"/>
+      <source>For beta testers only. It was flight tested, but its code is still changing.</source>
+      <translation>仅供测试人员使用。经过试飞验证，但代码仍在变动。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="119"/>
+      <source>Latest code, for developers only. It was NOT flight tested.</source>
+      <translation>最新代码，仅供开发者使用。未经试飞。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="124"/>
+      <source>Standard version</source>
+      <translation>标准版本</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="164"/>
+      <source>This device cannot be updated</source>
+      <translation>此设备无法更新</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="176"/>
+      <source>Source</source>
+      <translation>来源</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="178"/>
+      <source>Official release</source>
+      <translation>官方发布版</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="184"/>
+      <source>Flight stack</source>
+      <translation>固件栈</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="193"/>
+      <source>Vehicle</source>
+      <translation>载具</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="206"/>
+      <source>Install a file from this computer</source>
+      <translation>安装本机上的文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="207"/>
+      <source>Choose a .px4, .apj or .bin file. It is checked against your board, and you can review it before anything is installed.</source>
+      <translation>选择 .px4、.apj 或 .bin 文件。会针对你的开发板进行校验，安装前可以先行检查。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="213"/>
+      <source>No firmware found</source>
+      <translation>未找到固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="214"/>
+      <source>There is none for this board and vehicle, or the firmware list could not be downloaded. Choose another vehicle or a local file.</source>
+      <translation>此开发板与机架没有可用固件，或固件列表无法下载。请选择其他机架或本地文件。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="215"/>
+      <source>There is no official firmware for this board. You can still install a local file.</source>
+      <translation>此开发板没有官方固件。你仍可安装本地文件。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="234"/>
+      <source>Version</source>
+      <translation>版本</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="241"/>
+      <source>Downloading the list of firmware…</source>
+      <translation>正在下载固件列表…</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="278"/>
+      <source>Not available for this board</source>
+      <translation>此开发板不可用</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="285"/>
+      <source>There is no newer beta. This one is older than the stable release.</source>
+      <translation>没有更新的测试版。此版本早于稳定版。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="303"/>
+      <source>Board</source>
+      <translation>开发板</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="310"/>
+      <source>Several boards share board ID %1. Choose yours, the wrong firmware may not start.</source>
+      <translation>多个开发板共用板卡 ID %1。请选择你的型号，固件选错可能无法启动。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="317"/>
+      <source>Choose your board</source>
+      <translation>选择你的开发板</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="339"/>
+      <source>Release notes for %1</source>
+      <translation>%1 的发布说明</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="339"/>
+      <source>Release notes</source>
+      <translation>发布说明</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareChooseStep.qml" line="344"/>
+      <source>Open in browser</source>
+      <translation>在浏览器中打开</translation>
+    </message>
+  </context>
+  <context>
+    <name>FirmwareConnectStep</name>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="83"/>
+      <source>Flight controller</source>
+      <translation>飞控</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="84"/>
+      <source>Telemetry radio</source>
+      <translation>数传电台</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="136"/>
+      <source>Could not connect to the device</source>
+      <translation>无法连接设备</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="139"/>
+      <source>Plug in your device</source>
+      <translation>将设备接入</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="142"/>
+      <source>Looking for the device</source>
+      <translation>正在查找设备</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="144"/>
+      <source>Unplug the device, then plug it back in</source>
+      <translation>拔下设备，再重新插入</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="144"/>
+      <source>Connecting to the bootloader</source>
+      <translation>正在连接引导加载程序</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="148"/>
+      <source>Unplug the device, plug it back in, then try again.</source>
+      <translation>拔下设备后重新插入，再试一次。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="151"/>
+      <source>Connect a flight controller or a SiK radio with a USB cable, directly to your computer and not through a hub.</source>
+      <translation>用 USB 线将飞控或 SiK 数传电台直接连到电脑，不要经过集线器。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="154"/>
+      <source>Plug it back in. It is found by itself.</source>
+      <translation>重新插入即可自动识别。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="157"/>
+      <source>Firmware can only be changed right after the device starts. Make sure that no battery powers it.</source>
+      <translation>只能在设备刚启动时更换固件。请确保没有电池为其供电。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="159"/>
+      <source>This can take a few seconds.</source>
+      <translation>这可能需要几秒钟。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="167"/>
+      <source>Device</source>
+      <translation>设备</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="174"/>
+      <source>Several devices are connected. Choose the one to update.</source>
+      <translation>已连接多个设备。请选择要更新的那一个。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="174"/>
+      <source>Choose the device to update.</source>
+      <translation>选择要更新的设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="185"/>
+      <source>Hide other ports</source>
+      <translation>收起其他端口</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareConnectStep.qml" line="185"/>
+      <source>Show other ports</source>
+      <translation>展开其他端口</translation>
+    </message>
+  </context>
+  <context>
     <name>FirmwareImage</name>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="121"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="124"/>
       <source>Incorrectly formatted line in .ihx file, line too short</source>
       <translation>.ihx文件中有格式错误的行，行太短了</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="126"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="129"/>
       <source>Unsupported record type in file: %1</source>
       <translation>文件中有不支持的记录类型：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="101"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="199"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="104"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="248"/>
       <source>Unable to open firmware file %1, error: %2</source>
       <translation>无法打开固件文件%1，错误：%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="43"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="46"/>
       <source>Unsupported file format</source>
       <translation>不支持的文件格式</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="109"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="112"/>
       <source>Incorrectly formatted .ihx file, line does not begin with :</source>
       <translation>.ihx 文件格式错误，行首不是 :</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="208"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="257"/>
       <source>Supplied file is not a valid JSON document</source>
       <translation>提供的文件不是有效的 JSON 文档</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="219"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="268"/>
       <source>Firmware file missing required key: %1</source>
       <translation>固件文件缺少必需的键：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="231"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="280"/>
       <source>Firmware file has invalid key: %1</source>
       <translation>固件文件的密钥无效：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="237"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="286"/>
       <source>Downloaded firmware board id does not match hardware board id: %1 != %2</source>
       <translation>下载的固件主板ID与硬件主板ID不匹配：%1 != %2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="265"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="203"/>
       <source>Write failed for parameter meta data file, error: %1</source>
       <translation>参数元数据文件写入失败，错误：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="272"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="210"/>
       <source>Unable to open parameter meta data file %1 for writing, error: %2</source>
       <translation>无法打开参数元数据文件 %1 以进行写入，错误：%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="297"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="228"/>
       <source>Write failed for airframe meta data file, error: %1</source>
       <translation>机架元数据文件写入失败，错误：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="304"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="235"/>
       <source>Unable to open airframe meta data file %1 for writing, error: %2</source>
       <translation>无法打开机架元数据文件 %1 以进行写入，错误：%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="331"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="347"/>
       <source>Unable to open decompressed file %1 for writing, error: %2</source>
       <translation>无法打开解压后的文件 %1 用于写入，错误：%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="337"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="353"/>
       <source>Write failed for decompressed image file, error: %1</source>
       <translation>解压后的图像文件写入失败，错误：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="356"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="372"/>
       <source>Firmware file missing %1 key</source>
       <translation>固件文件缺少 %1 键</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="361"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="377"/>
       <source>Firmware file has invalid decompressed size for %1</source>
       <translation>固件文件的解压体积%1无效</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="373"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="389"/>
       <source>Could not find compressed bytes for %1 in Firmware file</source>
       <translation>在固件文件中找不到位于 %1 的压缩字节</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="378"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="394"/>
       <source>Incorrectly formed compressed bytes section for %1 in Firmware file</source>
       <translation>固件文件中的压缩字节部分 %1 格式不正确</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="394"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="410"/>
       <source>Firmware file has 0 length %1</source>
       <translation>固件文件大小为0 %1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="398"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="414"/>
       <source>Size for decompressed %1 does not match stored size: Expected(%1) Actual(%2)</source>
       <translation>解压大小%1与存储大小不匹配：预期（%1）实际值（%2）</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="428"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="444"/>
       <source>Unable to open firmware file %1, %2</source>
       <translation>无法打开固件文件 %1，%2</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="439"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareImage.cc" line="455"/>
       <source>Firmware image size (%1 bytes) is not a multiple of 4</source>
       <translation>固件镜像大小（%1 字节）不是 4 的倍数</translation>
+    </message>
+  </context>
+  <context>
+    <name>FirmwareInstallStep</name>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="103"/>
+      <source>Done</source>
+      <translation>完成</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="103"/>
+      <source>Failed</source>
+      <translation>失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="104"/>
+      <source>Waiting</source>
+      <translation>等待中</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="104"/>
+      <source>Verified</source>
+      <translation>已校验</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="104"/>
+      <source>In progress</source>
+      <translation>进行中</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="116"/>
+      <source>Installation failed</source>
+      <translation>安装失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="117"/>
+      <source>%1 is installed</source>
+      <translation>%1 已安装</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="117"/>
+      <source>Installing %1</source>
+      <translation>正在安装 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="121"/>
+      <source>The old firmware was not changed.</source>
+      <translation>旧固件未被改动。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="123"/>
+      <source>The old firmware may have been erased. If so, the device does not work until firmware is installed. Unplug it, plug it back in, then try again. Connect it directly to your computer and not through a hub.</source>
+      <translation>旧固件可能已被擦除。若是，设备在安装固件前将无法工作。请拔下后重新插入，再试一次。直接连到电脑，不要经过集线器。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="124"/>
+      <source>The old firmware was erased, so the device does not work until firmware is installed. Unplug it, plug it back in, then try again. Connect it directly to your computer and not through a hub.</source>
+      <translation>旧固件已被擦除，设备在安装固件前无法工作。请拔下后重新插入，再试一次。直接连到电脑，不要经过集线器。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="127"/>
+      <source>The radio restarts by itself.</source>
+      <translation>数传电台会自动重启。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="128"/>
+      <source>The device restarts and connects by itself. Check the Summary page for anything which has to be set up, such as the airframe and the sensors.</source>
+      <translation>设备会自动重启并连接。请在“摘要”页面检查需要设置的内容，例如机架和传感器。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="130"/>
+      <source>Do not unplug the device.</source>
+      <translation>请勿拔下设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="136"/>
+      <source>Progress</source>
+      <translation>进度</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="139"/>
+      <source>Download</source>
+      <translation>下载</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="140"/>
+      <source>Check file</source>
+      <translation>检查文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="141"/>
+      <source>Erase</source>
+      <translation>擦除</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="142"/>
+      <source>Write</source>
+      <translation>写入</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="143"/>
+      <source>Verify</source>
+      <translation>校验</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="144"/>
+      <source>Restart</source>
+      <translation>重启</translation>
     </message>
   </context>
   <context>
@@ -7606,6 +7989,149 @@ Click Ok to start the auto-tuning process.
     </message>
   </context>
   <context>
+    <name>FirmwareReviewStep</name>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="26"/>
+      <source>%1 (file is %2)</source>
+      <translation>%1（文件为 %2）</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="103"/>
+      <source>Change</source>
+      <translation>更改</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="122"/>
+      <source>This firmware cannot be installed</source>
+      <translation>无法安装此固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="122"/>
+      <source>Download failed</source>
+      <translation>下载失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="125"/>
+      <source>Ready to install</source>
+      <translation>可以安装</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="127"/>
+      <source>Checking the firmware</source>
+      <translation>正在检查固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="127"/>
+      <source>Downloading the firmware</source>
+      <translation>正在下载固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="131"/>
+      <source>Nothing on the device was changed.</source>
+      <translation>设备上未做任何更改。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="133"/>
+      <source>Installing replaces the firmware on the device. Check that everything below is right.</source>
+      <translation>安装将替换设备上的固件。请确认以下各项无误。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="133"/>
+      <source>Nothing on the device is changed yet.</source>
+      <translation>设备上尚未做任何更改。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="149"/>
+      <source>Device</source>
+      <translation>设备</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="151"/>
+      <source>Board ID %1, %2</source>
+      <translation>板卡 ID %1，%2</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="160"/>
+      <source>Firmware</source>
+      <translation>固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="162"/>
+      <source>Build %1</source>
+      <translation>构建 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="172"/>
+      <source>Source</source>
+      <translation>来源</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="173"/>
+      <source>This computer</source>
+      <translation>这台电脑</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="180"/>
+      <source>Size</source>
+      <translation>大小</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="181"/>
+      <source>%1 KB, fits this board</source>
+      <translation>%1 KB，适配此开发板</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="191"/>
+      <source>The board cannot be checked</source>
+      <translation>无法校验此开发板</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="192"/>
+      <source>A .bin file does not say which board it is for. Make sure that it is the right one.</source>
+      <translation>.bin 文件不含目标开发板信息。请确保文件正确。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="200"/>
+      <source>Not flight tested</source>
+      <translation>未经试飞</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="200"/>
+      <source>Beta firmware</source>
+      <translation>测试版固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="201"/>
+      <source>This build is only for developers. Run bench tests without props first, and do NOT fly it without additional safety precautions.</source>
+      <translation>此版本仅供开发者使用。请先在不装桨的情况下做台架测试，未采取额外安全措施前切勿飞行。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="202"/>
+      <source>This version is only for beta testers. Do NOT use it for normal operation.</source>
+      <translation>此版本仅供测试人员使用。请勿在日常使用中安装。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="208"/>
+      <source>I understand that this build was not flight tested</source>
+      <translation>我了解此版本未经试飞</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="216"/>
+      <source>Power the device from USB only, with no battery, and connect it directly to your computer and not through a hub.</source>
+      <translation>设备仅由 USB 供电，不要接电池，并直接连到电脑，不要经过集线器。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="221"/>
+      <source>If something goes wrong</source>
+      <translation>如果出现问题</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="233"/>
+      <source>The part of the device which installs firmware is not replaced. If the installation is interrupted, unplug the device, plug it back in, and install the firmware again.</source>
+      <translation>设备中安装固件的部分不会被替换。如果安装中断，请拔下设备后重新插入，再安装一次固件。</translation>
+    </message>
+  </context>
+  <context>
     <name>FirmwareUpgrade</name>
     <message>
       <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="13"/>
@@ -7613,277 +8139,38 @@ Click Ok to start the auto-tuning process.
       <translation>固件</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="29"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="205"/>
-      <source>Firmware Setup</source>
-      <translation>固件设置</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="33"/>
-      <source>Update the autopilot firmware to the latest version</source>
-      <translation>将飞控固件更新至最新版本。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="318"/>
-      <source>Upgrade cancelled</source>
-      <translation>升级已取消</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="212"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="130"/>
       <source>Select Firmware File</source>
       <translation>选择固件文件</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="32"/>
-      <source>%1 can upgrade the firmware on Pixhawk devices and SiK Radios.</source>
-      <translation>%1 可升级 Pixhawk 设备和 SiK 数传电台的固件。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="34"/>
-      <source>Plug in your device</source>
-      <translation>将设备接入</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="36"/>
-      <source>If upgrade failed, make sure to connect </source>
-      <translation>若升级失败，请确保连接</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="36"/>
-      <source>directly</source>
-      <translation>直接</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="36"/>
-      <source> to a powered USB port on your computer, not through a USB hub. </source>
-      <translation>到电脑上已供电的 USB 端口，而非通过 USB 集线器。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="37"/>
-      <source>Also make sure you are only powered via USB </source>
-      <translation>同时请确保仅通过 USB </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="37"/>
-      <source>not battery</source>
-      <translation>而非电池供电</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="173"/>
-      <source>Found device</source>
-      <translation>发现设备</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="247"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="385"/>
-      <source>PX4 Pro </source>
-      <translation>PX4 Pro </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="288"/>
-      <source>Either firmware list is still downloading, or no firmware is available for current selection.</source>
-      <translation>固件列表仍在下载中，或当前选择没有可用固件。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="293"/>
-      <source>You must choose a board type.</source>
-      <translation>你必须选择主板类型。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="300"/>
-      <source>No firmware was found for the current selection.</source>
-      <translation>未找到当前选择对应的固件。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="327"/>
-      <source>Standard Version (stable)</source>
-      <translation>标准版（stable）</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="331"/>
-      <source>Beta Testing (beta)</source>
-      <translation>Beta测试（beta）</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="335"/>
-      <source>Developer Build (master)</source>
-      <translation>开发者编译（master）</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="339"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="352"/>
-      <source>Custom firmware file...</source>
-      <translation>自定义固件文件...</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="398"/>
-      <source>ArduPilot</source>
-      <translation>ArduPilot</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="348"/>
-      <source>Standard Version</source>
-      <translation>标准版</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="34"/>
-      <source> via USB, then select it below and press </source>
-      <translation> 通过 USB 连接，然后在下方选择设备并按下 </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="34"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="553"/>
-      <source>Flash</source>
-      <translation>刷机</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="35"/>
-      <source>Now unplug your device and plug it back in to enter bootloader mode.</source>
-      <translation>现在请拔下设备并重新插入，以进入 Bootloader 模式。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="112"/>
-      <source>Multiple devices detected. Make sure to select the correct one from the list.</source>
-      <translation>检测到多个设备。请确保从列表中选择正确的设备。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="167"/>
-      <source>Device disconnected — waiting for it to reappear in bootloader mode...</source>
-      <translation>设备已断开——正在等待设备以 Bootloader 模式重新出现…</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="213"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="131"/>
       <source>Firmware Files</source>
       <translation>固件文件</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="275"/>
-      <source>No supported flight stack is available for firmware upgrade.</source>
-      <translation>没有可用于固件升级的受支持飞控栈。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="366"/>
-      <source>Detected Pixhawk board. You can select from the following flight stacks:</source>
-      <translation>检测到 Pixhawk 飞控板。您可以从以下飞行栈中进行选择：</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="367"/>
-      <source>Press Ok to upgrade your vehicle.</source>
-      <translation>按“确定”升级您的飞机。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="435"/>
-      <source>Downloading list of available firmwares...</source>
-      <translation>正在下载可用固件列表...</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="442"/>
-      <source>No Firmware Available</source>
-      <translation>没有可用的固件</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="448"/>
-      <source>Advanced settings</source>
-      <translation>高级设置</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="462"/>
-      <source>Select the standard version or one from the file system (previously downloaded):</source>
-      <translation>选择标准版本或者从（之前下载好的）文件系统中选择一个：</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="463"/>
-      <source>Select which version of the above flight stack you would like to install:</source>
-      <translation>请在上方选择要安装的飞行栈版本:</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="478"/>
-      <source>WARNING: BETA FIRMWARE. </source>
-      <translation>警告：BETA 固件。 </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="479"/>
-      <source>This firmware version is ONLY intended for beta testers. </source>
-      <translation>此固件版本仅适用于 beta 测试人员！ </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="480"/>
-      <source>Although it has received FLIGHT TESTING, it represents actively changed code. </source>
-      <translation>尽管接受了飞行测试，但代码仍然变动非常活跃。 </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="481"/>
-      <source>Do NOT use for normal operation.</source>
-      <translation>不可用于一般操作！</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="484"/>
-      <source>WARNING: CONTINUOUS BUILD FIRMWARE. </source>
-      <translation>警告：连续编译固件。 </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="485"/>
-      <source>This firmware has NOT BEEN FLIGHT TESTED. </source>
-      <translation>这个固件“未经飞行测试”！ </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="486"/>
-      <source>It is only intended for DEVELOPERS. </source>
-      <translation>它只针对开发人员！ </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="487"/>
-      <source>Run bench tests without props first. </source>
-      <translation>首先请不要安装桨，进行台架试验。 </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="488"/>
-      <source>Do NOT fly this without additional safety precautions. </source>
-      <translation>不要在没有额外安全措施的情况下飞行。 </translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="489"/>
-      <source>Follow the forums actively when using it.</source>
-      <translation>使用该固件时请密切关注论坛动态。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="547"/>
-      <source>Flashing - %1</source>
-      <translation>正在刷机 - %1</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="575"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="363"/>
       <source>Cancel</source>
       <translation>取消</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="583"/>
-      <source>Cancelled. Select a port and press Flash to try again.</source>
-      <translation>已取消。请选择一个端口并按下“刷机”重试。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="603"/>
-      <source>Connected vehicle %1 (%2, link %3). These act on it, not on the port selected above:</source>
-      <translation>已连接载具 %1（%2，链路 %3）。这些操作作用于该载具，而不是上方选择的端口：</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="607"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="223"/>
       <source>No vehicle is connected.</source>
       <translation>未连接任何载具。</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="612"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="232"/>
       <source>Flash ChibiOS Bootloader</source>
       <translation>刷写 ChibiOS Bootloader</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="619"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="624"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="239"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="244"/>
       <source>Reboot to ROM Bootloader</source>
       <translation>重启进入 ROM 引导程序</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="625"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="245"/>
       <source>The vehicle will reboot into its processor&apos;s ROM bootloader (such as STM32 USB DFU), so that vendor tools can rewrite all of its flash.
 
 It will stay in the ROM bootloader, with no MAVLink connection, until it is power cycled.
@@ -7895,104 +8182,232 @@ Select Ok to continue.</source>
 
 选择“确定”继续。</translation>
     </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="70"/>
+      <source>Connecting to %1</source>
+      <translation>正在连接 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="90"/>
+      <source>Wait for the firmware installation to end</source>
+      <translation>请等待固件安装结束</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="92"/>
+      <source>Complete or cancel the firmware update first</source>
+      <translation>请先完成或取消固件更新</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="110"/>
+      <source>Device disconnected, waiting for its bootloader</source>
+      <translation>设备已断开，正在等待其引导加载程序</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="116"/>
+      <source>Found %1 on %2</source>
+      <translation>在 %2 上发现 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="119"/>
+      <source>SiK radio firmware</source>
+      <translation>SiK 数传电台固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="143"/>
+      <source>Connect</source>
+      <translation>连接</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="143"/>
+      <source>Choose</source>
+      <translation>选择</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="143"/>
+      <source>Review</source>
+      <translation>确认</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="143"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="295"/>
+      <source>Install</source>
+      <translation>安装</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="211"/>
+      <source>Connected vehicle</source>
+      <translation>已连接的载具</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="219"/>
+      <source>These act on vehicle %1 (%2, link %3), not on the device chosen above.</source>
+      <translation>以下操作作用于载具 %1（%2，链路 %3），而非上方选择的设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="266"/>
+      <source>Copy</source>
+      <translation>复制</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="288"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="295"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="297"/>
+      <source>Try again</source>
+      <translation>重试</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="288"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="290"/>
+      <source>Continue</source>
+      <translation>继续</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="290"/>
+      <source>Start over</source>
+      <translation>重新开始</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="290"/>
+      <source>Choose file</source>
+      <translation>选择文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="293"/>
+      <source>Choose other firmware</source>
+      <translation>选择其他固件</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="297"/>
+      <source>Done</source>
+      <translation>完成</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="313"/>
+      <source>The installation cannot be cancelled.</source>
+      <translation>无法取消正在进行的安装。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="320"/>
+      <source>Waiting for the device.</source>
+      <translation>正在等待设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="320"/>
+      <source>Choose a device first.</source>
+      <translation>请先选择设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="320"/>
+      <source>No device found.</source>
+      <translation>未找到设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="324"/>
+      <source>Confirm the build above first.</source>
+      <translation>请先确认上方选定的版本。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="324"/>
+      <source>Waiting for the firmware.</source>
+      <translation>正在等待固件。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="366"/>
+      <source>Cancelled</source>
+      <translation>已取消</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgrade.qml" line="382"/>
+      <source>Back</source>
+      <translation>返回</translation>
+    </message>
   </context>
   <context>
     <name>FirmwareUpgradeController</name>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="175"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="94"/>
       <source>Connect not allowed during Firmware Upgrade.</source>
       <translation>固件升级期间不允许连接。</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="312"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="295"/>
       <source>Connected to bootloader:</source>
       <translation>已连接上启动加载器：</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="313"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="296"/>
       <source>  Version: %1</source>
       <translation>  版本： %1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="314"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="297"/>
       <source>  Board ID: %1</source>
       <translation>  飞控板ID：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="315"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="298"/>
       <source>  Flash size: %1</source>
       <translation>  闪存大小： %1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="331"/>
-      <source>Unable to sync with bootloader.</source>
-      <translation>无法与 Bootloader 同步。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="367"/>
-      <source>Custom firmware selected but no filename given.</source>
-      <translation>自定义固件已选，但没有给出文件名。</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="372"/>
-      <source>Unable to find specified firmware for board type</source>
-      <translation>无法找到板块类型指定的固件</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="378"/>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="388"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="318"/>
       <source>No firmware file selected</source>
       <translation>没有选中固件文件</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="396"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="328"/>
       <source>Downloading firmware from %1</source>
       <translation>正在从 %1 下载固件</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="398"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="330"/>
       <source>Using firmware file %1</source>
       <translation>使用固件文件 %1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="436"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="370"/>
       <source>Download complete</source>
       <translation>下载完成</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="445"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="390"/>
       <source>Image load failed</source>
       <translation>镜像载入失败</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="451"/>
-      <source>Bootloader not found</source>
-      <translation>找不到 Bootloader</translation>
-    </message>
-    <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="456"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="395"/>
       <source>Image size of %1 is too large for board flash size %2</source>
       <translation>镜像体积 %1 太大，无法装到 %2 的飞控板的闪存上</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="488"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="430"/>
       <source>Upgrade complete</source>
       <translation>升级完成</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="498"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="441"/>
       <source>Error: %1</source>
       <translation>错误：%1</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="544"/>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="479"/>
       <source>Upgrade cancelled</source>
       <translation>升级已取消</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="629"/>
-      <source>Choose board type</source>
-      <translation>选择板块类型</translation>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="307"/>
+      <source>There is no firmware for this radio (board ID %1).</source>
+      <translation>此数传电台没有可用固件（板卡 ID %1）。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="375"/>
+      <source>This is firmware for a SiK radio. It can&apos;t be installed on a flight controller.</source>
+      <translation>这是 SiK 数传电台的固件，无法安装在飞控上。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareUpgradeController.cc" line="402"/>
+      <source>Download failed</source>
+      <translation>下载失败</translation>
     </message>
   </context>
   <context>
@@ -18044,29 +18459,34 @@ Is this really what you want?</source>
   <context>
     <name>PX4FirmwareUpgradeThreadWorker</name>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="249"/>
+      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="292"/>
       <source>Programming new version...</source>
       <translation>正在烧写新版本...</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="258"/>
+      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="302"/>
       <source>Verifying program...</source>
       <translation>正在验证程序...</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="268"/>
+      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="312"/>
       <source>Rebooting board</source>
       <translation>正在重启飞控板</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="294"/>
+      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="331"/>
       <source>Erasing previous program...</source>
       <translation>正在擦除以前的程序...</translation>
     </message>
     <message>
-      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="298"/>
+      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="335"/>
       <source>Erase complete</source>
       <translation>擦除完成</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/PX4FirmwareUpgradeThread.cc" line="278"/>
+      <source>Bootloader not found</source>
+      <translation>未找到引导加载程序</translation>
     </message>
   </context>
   <context>
@@ -21218,137 +21638,137 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
   <context>
     <name>PhotoVideoControl</name>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="366"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="365"/>
       <source>Camera Tracking</source>
       <translation>相机跟踪</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="50"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="49"/>
       <source>Zoom</source>
       <translation>变焦</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="193"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="192"/>
       <source>Video</source>
       <translation>视频</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="277"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="276"/>
       <source>Photo</source>
       <translation>拍照</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="316"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="315"/>
       <source>Free: </source>
       <translation>剩余空间: </translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="323"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="322"/>
       <source>Battery: </source>
       <translation>电池: </translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="398"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="397"/>
       <source>Settings</source>
       <translation>设置</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="417"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="416"/>
       <source>Camera</source>
       <translation>相机</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="423"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="422"/>
       <source>Video Stream</source>
       <translation>视频流</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="429"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="428"/>
       <source>Thermal View Mode</source>
       <translation>热成像视图模式</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="435"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="434"/>
       <source>Blend Opacity</source>
       <translation>混合不透明度</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="450"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="449"/>
       <source>Photo Mode</source>
       <translation>拍照模式</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="456"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="455"/>
       <source>Photo Interval (seconds)</source>
       <translation>拍照间隔（秒）</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="462"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="461"/>
       <source>Reset Camera Defaults</source>
       <translation>重置相机默认设置</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="467"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="466"/>
       <source>Storage</source>
       <translation>存储</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="494"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="493"/>
       <source>Off</source>
       <translation>关闭</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="494"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="493"/>
       <source>Blend</source>
       <translation>混合</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="494"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="493"/>
       <source>Full</source>
       <translation>纯热成像</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="494"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="493"/>
       <source>Picture In Picture</source>
       <translation>画中画</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="573"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="572"/>
       <source>Single</source>
       <translation>单张</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="573"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="572"/>
       <source>Time Lapse</source>
       <translation>延时拍摄</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="593"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="592"/>
       <source>Reset</source>
       <translation>重置</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="597"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="596"/>
       <source>Reset Camera to Factory Settings</source>
       <translation>将相机重置为出厂设置</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="598"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="597"/>
       <source>Confirm resetting all settings?</source>
       <translation>确定重置所有设置吗？</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="617"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="616"/>
       <source>Format</source>
       <translation>格式化</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="622"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="621"/>
       <source>Format Camera Storage</source>
       <translation>格式化相机存储</translation>
     </message>
     <message>
-      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="623"/>
+      <location filename="../src/FlightMap/Widgets/PhotoVideoControl.qml" line="622"/>
       <source>Confirm erasing all files?</source>
       <translation>确定擦除所有文件吗？</translation>
     </message>
@@ -24517,226 +24937,216 @@ Error description:
       <translation>读数无法使用。请将载具在每个面上保持静止，然后重试。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="120"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="119"/>
       <source>Starting…</source>
       <translation>正在开始…</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="120"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="119"/>
       <source>Waiting for the vehicle.</source>
       <translation>正在等待载具。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="123"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="122"/>
       <source>Could not start</source>
       <translation>无法开始</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="126"/>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="128"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="125"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="127"/>
       <source>Ready to calibrate</source>
       <translation>可以开始校准</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="129"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="128"/>
       <source>Put the vehicle on each of its sides, in any order, and hold it still on each.</source>
       <translation>将载具依次放到各个面上（顺序不限），每个面都要保持静止。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="130"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="129"/>
       <source>Move away from metal and magnets. On each side, turn the vehicle slowly until the side is marked done.</source>
       <translation>请远离金属和磁铁。在每个面上缓慢转动载具，直到该面被标记为完成。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="132"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="131"/>
       <source>Waiting for the vehicle to cancel</source>
       <translation>正在等待载具取消</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="132"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="131"/>
       <source>This can take a few seconds.</source>
       <translation>这可能需要几秒钟。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="134"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="133"/>
       <source>%1 calibrated</source>
       <translation>%1 已校准</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="135"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="134"/>
       <source>Reboot the vehicle before flight so it takes effect.</source>
       <translation>飞行前请重启载具，使设置生效。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="135"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="134"/>
       <source>The result is saved on the vehicle.</source>
       <translation>结果已保存在载具上。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="137"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="136"/>
       <source>Calibration failed</source>
       <translation>校准失败</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="141"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="140"/>
       <source>Calibrating %1</source>
       <translation>正在校准 %1</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="141"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="140"/>
       <source>Follow the instructions in the log.</source>
       <translation>请按照日志中的指示操作。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="144"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="143"/>
       <source>Rotate the vehicle slowly</source>
       <translation>缓慢转动载具</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="144"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="143"/>
       <source>Keep turning until the side is marked done.</source>
       <translation>持续转动，直到该面被标记为完成。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="145"/>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="404"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="144"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="332"/>
       <source>Hold still</source>
       <translation>保持静止</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="145"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="144"/>
       <source>Do not move it until the side is marked done.</source>
       <translation>在该面被标记为完成之前，请勿移动。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="148"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="147"/>
       <source>That side is already done</source>
       <translation>该面已完成</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="148"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="147"/>
       <source>Use a side that is not done yet.</source>
       <translation>请换一个尚未完成的面。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="151"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="150"/>
       <source>%1 done</source>
       <translation>%1 已完成</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="152"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="151"/>
       <source>Now place it on another side.</source>
       <translation>现在将它放到另一个面上。</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="154"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="153"/>
       <source>Next: %1</source>
       <translation>下一步：%1</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="234"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="233"/>
       <source>Calibrated</source>
       <translation>已校准</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="236"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="235"/>
       <source>Failed</source>
       <translation>失败</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="238"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="237"/>
       <source>%1 sides</source>
       <translation>%1 个面</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="240"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="239"/>
       <source>%1 of %2 sides done</source>
       <translation>%2 个面中已完成 %1 个</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="248"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="247"/>
       <source>Cancelling…</source>
       <translation>正在取消…</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="248"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="247"/>
       <source>Close</source>
       <translation>关闭</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="248"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="247"/>
       <source>Cancel</source>
       <translation>取消</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="350"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="279"/>
       <source>Start</source>
       <translation>开始</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="359"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="288"/>
       <source>Retry</source>
       <translation>重试</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="367"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="296"/>
       <source>Reboot vehicle</source>
       <translation>重启载具</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="375"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="304"/>
       <source>Done</source>
       <translation>完成</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="404"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="332"/>
       <source>Rotate</source>
       <translation>旋转</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="410"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="338"/>
       <source>Start here</source>
       <translation>从这里开始</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="415"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="343"/>
       <source>Detected</source>
       <translation>已检测到</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="415"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="343"/>
       <source>Suggested</source>
       <translation>建议</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="419"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="347"/>
       <source>All sides done</source>
       <translation>所有面已完成</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="422"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="350"/>
       <source>Calibration incomplete</source>
       <translation>校准未完成</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="457"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="385"/>
       <source>Autopilot orientation</source>
       <translation>自动驾驶仪朝向</translation>
     </message>
     <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="466"/>
+      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="394"/>
       <source>Set this before calibrating.</source>
       <translation>请在开始校准前设置此项。</translation>
-    </message>
-    <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="492"/>
-      <source>Hide log</source>
-      <translation>隐藏日志</translation>
-    </message>
-    <message>
-      <location filename="../src/AutoPilotPlugins/PX4/SensorsCalibrationPanel.qml" line="492"/>
-      <source>Show log</source>
-      <translation>显示日志</translation>
     </message>
   </context>
   <context>
