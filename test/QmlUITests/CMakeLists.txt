@@ -73,6 +73,8 @@ target_sources(
         ${CMAKE_CURRENT_SOURCE_DIR}/GeoMapPerfUITest.h
         ${CMAKE_CURRENT_SOURCE_DIR}/NTRIPSettingsUITest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/NTRIPSettingsUITest.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/MapProviderSettingsUITest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/MapProviderSettingsUITest.h
         ${CMAKE_CURRENT_SOURCE_DIR}/LogViewerMapUITest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/LogViewerMapUITest.h
         ${CMAKE_CURRENT_SOURCE_DIR}/OnboardLogUITest.cc
@@ -129,6 +131,7 @@ add_qgc_test(AppCloseWarningUITest LABELS Integration NoSanitizer TIMEOUT 120 SH
 add_qgc_test(FlyViewCameraCaptureUITest LABELS Integration NoSanitizer TIMEOUT 120)
 add_qgc_test(FlyViewCameraZoomUITest LABELS Integration NoSanitizer TIMEOUT 120)
 add_qgc_test(NTRIPSettingsUITest LABELS Integration NoSanitizer TIMEOUT 120)
+add_qgc_test(MapProviderSettingsUITest LABELS Integration NoSanitizer TIMEOUT 120)
 add_qgc_test(OnboardLogUITest LABELS Integration NoSanitizer TIMEOUT 180)
 add_qgc_test(ParameterDiffDialogUITest LABELS Integration NoSanitizer TIMEOUT 180)
 add_qgc_test(RemoteIDSettingsUITest LABELS Integration NoSanitizer TIMEOUT 120)

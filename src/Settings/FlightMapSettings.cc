@@ -5,7 +5,9 @@
 #include <QtCore/QString>
 
 #include "AppMessages.h"
+#include "AppSettings.h"
 #include "QGCLoggingCategory.h"
+#include "SettingsManager.h"
 
 namespace {
 
@@ -25,6 +27,22 @@ void applyRegionDefaultMapSource()
     }
 
     if (QLocale::system().territory() != QLocale::China) {
+        return;
+    }
+
+    // A stored TianDiTu key means the user already opted into that provider, and its tiles are
+    // WGS-84 aligned, so prefer it over AMap's GCJ-02 offset. AppSettings is constructed before
+    // FlightMapSettings in SettingsManager::init(); a reordered/null init just falls back to AMap.
+    QString tiandituToken;
+    if (SettingsManager* const settingsManager = SettingsManager::instance()) {
+        if (AppSettings* const appSettings = settingsManager->appSettings()) {
+            tiandituToken = appSettings->tiandituToken()->rawValue().toString().trimmed();
+        }
+    }
+
+    if (!tiandituToken.isEmpty()) {
+        settings.setValue(FlightMapSettings::mapProviderName, QStringLiteral("TianDiTu"));
+        settings.setValue(FlightMapSettings::mapTypeName, QStringLiteral("Satellite"));
         return;
     }
 
