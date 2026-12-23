@@ -14388,6 +14388,21 @@ Switch to raw joystick mode and calibrate again?</source>
       <source>AMap uses GCJ-02 coordinates while vehicle and mission data use WGS-84. Overlays may be offset by hundreds of meters. Use a WGS-84 provider for precision mapping or surveying.</source>
       <translation>高德地图使用 GCJ-02 坐标，而载具与任务数据使用 WGS-84，叠加物可能偏移数百米。精确测绘或作业请使用 WGS-84 图源。</translation>
     </message>
+    <message>
+      <location filename="../src/AppSettings/MapProviderSettings.qml" line="153"/>
+      <source>TianDiTu imagery is aligned with WGS-84 and removes this offset. It requires a free personal key, which you can add under Maps &gt; Tokens.</source>
+      <translation>天地图使用 CGCS2000 坐标，与 WGS-84 对齐，不会产生此偏移。需要免费的个人 key，可在「地图 &gt; Tokens」中添加。</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/MapProviderSettings.qml" line="164"/>
+      <source>Switch to TianDiTu (no offset)</source>
+      <translation>切换到天地图（无偏移）</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/MapProviderSettings.qml" line="171"/>
+      <source>Enter TianDiTu key</source>
+      <translation>填写天地图 key</translation>
+    </message>
   </context>
   <context>
     <name>MapScale</name>
