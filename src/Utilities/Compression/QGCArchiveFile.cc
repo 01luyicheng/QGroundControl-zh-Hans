@@ -125,6 +125,6 @@ bool QGCArchiveFile::seekToEntry()
         archive_read_data_skip(_archive);
     }
 
-    _errorString = QStringLiteral("Entry not found in archive: ") + _entryName;
+    _errorString = QGCArchiveFile::tr("Entry not found in archive: ") + _entryName;
     return false;
 }

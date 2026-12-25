@@ -10,6 +10,7 @@
 
 #include <QtCore/QByteArray>
 #include <QtCore/QByteArrayView>
+#include <QtCore/QCoreApplication>
 #include <QtCore/QString>
 
 #include "GPSCommandChannel.h"
@@ -513,9 +514,10 @@ bool Protocol::Attempt::_fail(const QString& reason, GPSProtocolError failure)
     }
     _channel.failControl(failure);
     if (_saveAcknowledged || _saveUncertain) {
-        const QString persistence = _saveAcknowledged ? QStringLiteral("An LG290P flash save was acknowledged. ") : QString();
-        const QString uncertain = _saveUncertain ? QStringLiteral("The latest flash save may have taken effect. ") : QString();
-        _channel.setErrorDetail(persistence + uncertain + detail + QStringLiteral(" Receiver settings may have changed; no rollback was attempted."));
+        const QString persistence = _saveAcknowledged ? QCoreApplication::translate("QuectelProtocol", "An LG290P flash save was acknowledged. ") : QString();
+        const QString uncertain = _saveUncertain ? QCoreApplication::translate("QuectelProtocol", "The latest flash save may have taken effect. ") : QString();
+        _channel.setErrorDetail(
+            persistence + uncertain + detail + QCoreApplication::translate("QuectelProtocol", " Receiver settings may have changed; no rollback was attempted."));
     } else if (_channel.error() != GPSProtocolError::Cancelled) {
         _channel.setErrorDetail(detail);
     }

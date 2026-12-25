@@ -112,7 +112,7 @@ qint64 QGCArchiveDeviceBase::writeData(const char*, qint64)
 bool QGCArchiveDeviceBase::initSourceFromPath()
 {
     if (_filePath.isEmpty()) {
-        _errorString = QStringLiteral("File path is empty");
+        _errorString = QGCArchiveDeviceBase::tr("File path is empty");
         return false;
     }
 
@@ -122,7 +122,7 @@ bool QGCArchiveDeviceBase::initSourceFromPath()
         // Load Qt resource into memory
         QFile resourceFile(_filePath);
         if (!resourceFile.open(QIODevice::ReadOnly)) {
-            _errorString = QStringLiteral("Failed to open resource: ") + _filePath;
+            _errorString = QGCArchiveDeviceBase::tr("Failed to open resource: ") + _filePath;
             return false;
         }
         _resourceData = resourceFile.readAll();
@@ -140,7 +140,7 @@ bool QGCArchiveDeviceBase::initSourceFromPath()
     } else {
         auto file = std::make_unique<QFile>(_filePath);
         if (!file->open(QIODevice::ReadOnly)) {
-            _errorString = QStringLiteral("Failed to open file: ") + _filePath;
+            _errorString = QGCArchiveDeviceBase::tr("Failed to open file: ") + _filePath;
             return false;
         }
         _ownedSource = std::move(file);

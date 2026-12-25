@@ -165,27 +165,27 @@ QString errorName(Error error)
 {
     switch (error) {
     case Error::None:
-        return QStringLiteral("No error");
+        return QObject::tr("No error");
     case Error::FileNotFound:
-        return QStringLiteral("File not found");
+        return QObject::tr("File not found");
     case Error::PermissionDenied:
-        return QStringLiteral("Permission denied");
+        return QObject::tr("Permission denied");
     case Error::InvalidArchive:
-        return QStringLiteral("Invalid or corrupt archive");
+        return QObject::tr("Invalid or corrupt archive");
     case Error::UnsupportedFormat:
-        return QStringLiteral("Unsupported format");
+        return QObject::tr("Unsupported format");
     case Error::SizeLimitExceeded:
-        return QStringLiteral("Size limit exceeded");
+        return QObject::tr("Size limit exceeded");
     case Error::Cancelled:
-        return QStringLiteral("Operation cancelled");
+        return QObject::tr("Operation cancelled");
     case Error::FileNotInArchive:
-        return QStringLiteral("File not found in archive");
+        return QObject::tr("File not found in archive");
     case Error::IoError:
-        return QStringLiteral("I/O error");
+        return QObject::tr("I/O error");
     case Error::InternalError:
-        return QStringLiteral("Internal error");
+        return QObject::tr("Internal error");
     }
-    return QStringLiteral("Unknown error");
+    return QObject::tr("Unknown error");
 }
 
 QString detectedFormatName()
@@ -213,14 +213,14 @@ static bool validateFileInput(const QString& filePath, Format& format)
 
     if (!QGCFileHelper::exists(filePath)) {
         qCWarning(QGCCompressionLog) << "File does not exist:" << filePath;
-        setError(Error::FileNotFound, QStringLiteral("File does not exist: ") + filePath);
+        setError(Error::FileNotFound, QObject::tr("File does not exist: ") + filePath);
         return false;
     }
     if (format == Format::Auto) {
         format = detectFormat(filePath);
         if (format == Format::Auto) {
             qCWarning(QGCCompressionLog) << "Could not detect format for:" << filePath;
-            setError(Error::UnsupportedFormat, QStringLiteral("Could not detect format: ") + filePath);
+            setError(Error::UnsupportedFormat, QObject::tr("Could not detect format: ") + filePath);
             return false;
         }
     }
@@ -235,7 +235,7 @@ static bool validateArchiveInput(const QString& archivePath, Format& format)
     }
     if (!isArchiveFormat(format)) {
         qCWarning(QGCCompressionLog) << "Not an archive format:" << formatName(format);
-        setError(Error::UnsupportedFormat, formatName(format) + QStringLiteral(" is not an archive format"));
+        setError(Error::UnsupportedFormat, formatName(format) + QObject::tr(" is not an archive format"));
         return false;
     }
     return true;
@@ -249,7 +249,7 @@ static bool validateDeviceInput(QIODevice* device)
 
     if (!device || !device->isOpen() || !device->isReadable()) {
         qCWarning(QGCCompressionLog) << "Device is null, not open, or not readable";
-        setError(Error::IoError, QStringLiteral("Device is null, not open, or not readable"));
+        setError(Error::IoError, QObject::tr("Device is null, not open, or not readable"));
         return false;
     }
     return true;
@@ -574,7 +574,7 @@ bool decompressFile(const QString& inputPath, const QString& outputPath, Format 
         const bool success = QGClibarchive::decompressSingleFile(inputPath, actualOutput, progress, maxDecompressedBytes);
         captureFormatInfo();
         if (!success) {
-            setError(Error::IoError, QStringLiteral("Decompression failed: ") + inputPath);
+            setError(Error::IoError, QObject::tr("Decompression failed: ") + inputPath);
         }
         return success;
     }
@@ -586,7 +586,7 @@ bool decompressFile(const QString& inputPath, const QString& outputPath, Format 
     }
 
     qCWarning(QGCCompressionLog) << "Unsupported decompression format:" << formatName(format);
-    setError(Error::UnsupportedFormat, QStringLiteral("Unsupported decompression format: ") + formatName(format));
+    setError(Error::UnsupportedFormat, QObject::tr("Unsupported decompression format: ") + formatName(format));
     return false;
 }
 
@@ -630,14 +630,14 @@ QByteArray decompressData(const QByteArray& data, Format format, qint64 maxDecom
 
     if (!isCompressionFormat(format)) {
         qCWarning(QGCCompressionLog) << "Invalid decompression format:" << formatName(format);
-        setError(Error::UnsupportedFormat, formatName(format) + QStringLiteral(" is not a compression format"));
+        setError(Error::UnsupportedFormat, formatName(format) + QObject::tr(" is not a compression format"));
         return {};
     }
 
     QByteArray result = QGClibarchive::decompressDataFromMemory(data, maxDecompressedBytes);
     captureFormatInfo();
     if (result.isEmpty()) {
-        setError(Error::IoError, QStringLiteral("Failed to decompress data"));
+        setError(Error::IoError, QObject::tr("Failed to decompress data"));
     }
     return result;
 }
@@ -657,7 +657,7 @@ bool extractArchive(const QString& archivePath, const QString& outputDirectoryPa
     const bool success = QGClibarchive::extractAnyArchive(archivePath, outputDirectoryPath, progress, maxDecompressedBytes);
     captureFormatInfo();
     if (!success) {
-        setError(Error::IoError, QStringLiteral("Failed to extract archive: ") + archivePath);
+        setError(Error::IoError, QObject::tr("Failed to extract archive: ") + archivePath);
     }
     return success;
 }
@@ -673,7 +673,7 @@ bool extractArchiveAtomic(const QString& archivePath, const QString& outputDirec
     const bool success = QGClibarchive::extractArchiveAtomic(archivePath, outputDirectoryPath, progress, maxDecompressedBytes);
     captureFormatInfo();
     if (!success) {
-        setError(Error::IoError, QStringLiteral("Failed to atomically extract archive: ") + archivePath);
+        setError(Error::IoError, QObject::tr("Failed to atomically extract archive: ") + archivePath);
     }
     return success;
 }
@@ -681,7 +681,7 @@ bool extractArchiveAtomic(const QString& archivePath, const QString& outputDirec
 bool extractArchiveFiltered(const QString& archivePath, const QString& outputDirectoryPath, EntryFilter filter, ProgressCallback progress, qint64 maxDecompressedBytes)
 {
     if (!filter) {
-        setError(Error::InternalError, QStringLiteral("No filter callback provided"));
+        setError(Error::InternalError, QObject::tr("No filter callback provided"));
         return false;
     }
     Format format = Format::Auto;
@@ -694,7 +694,7 @@ bool extractArchiveFiltered(const QString& archivePath, const QString& outputDir
     const bool success = QGClibarchive::extractWithFilter(archivePath, outputDirectoryPath, filter, progress, maxDecompressedBytes);
     captureFormatInfo();
     if (!success) {
-        setError(Error::IoError, QStringLiteral("Failed to extract archive: ") + archivePath);
+        setError(Error::IoError, QObject::tr("Failed to extract archive: ") + archivePath);
     }
     return success;
 }
@@ -805,7 +805,7 @@ bool extractFiles(const QString& archivePath, const QStringList& fileNames, cons
 bool extractByPattern(const QString& archivePath, const QStringList& patterns, const QString& outputDirectoryPath, QStringList* extractedFiles, Format format)
 {
     if (patterns.isEmpty()) {
-        setError(Error::FileNotInArchive, QStringLiteral("No patterns provided"));
+        setError(Error::FileNotInArchive, QObject::tr("No patterns provided"));
         return false;
     }
     if (!validateArchiveInput(archivePath, format)) {
@@ -814,7 +814,7 @@ bool extractByPattern(const QString& archivePath, const QStringList& patterns, c
     qCDebug(QGCCompressionLog) << "Extracting files matching patterns" << patterns << "from" << archivePath;
     const bool success = QGClibarchive::extractByPattern(archivePath, patterns, outputDirectoryPath, extractedFiles);
     if (!success) {
-        setError(Error::FileNotInArchive, QStringLiteral("No files matched patterns"));
+        setError(Error::FileNotInArchive, QObject::tr("No files matched patterns"));
     }
     return success;
 }
@@ -832,7 +832,7 @@ bool decompressFromDevice(QIODevice* device, const QString& outputPath, Progress
     const bool success = QGClibarchive::decompressFromDevice(device, outputPath, progress, maxDecompressedBytes);
     captureFormatInfo();
     if (!success) {
-        setError(Error::IoError, QStringLiteral("Failed to decompress from device"));
+        setError(Error::IoError, QObject::tr("Failed to decompress from device"));
     }
     return success;
 }
@@ -846,7 +846,7 @@ QByteArray decompressFromDevice(QIODevice* device, qint64 maxDecompressedBytes)
     QByteArray result = QGClibarchive::decompressDataFromDevice(device, maxDecompressedBytes);
     captureFormatInfo();
     if (result.isEmpty()) {
-        setError(Error::IoError, QStringLiteral("Failed to decompress from device"));
+        setError(Error::IoError, QObject::tr("Failed to decompress from device"));
     }
     return result;
 }
@@ -860,7 +860,7 @@ bool extractFromDevice(QIODevice* device, const QString& outputDirectoryPath, Pr
     const bool success = QGClibarchive::extractFromDevice(device, outputDirectoryPath, progress, maxDecompressedBytes);
     captureFormatInfo();
     if (!success) {
-        setError(Error::IoError, QStringLiteral("Failed to extract archive from device"));
+        setError(Error::IoError, QObject::tr("Failed to extract archive from device"));
     }
     return success;
 }
@@ -872,14 +872,14 @@ QByteArray extractFileDataFromDevice(QIODevice* device, const QString& fileName)
     }
     if (fileName.isEmpty()) {
         qCWarning(QGCCompressionLog) << "File name cannot be empty";
-        setError(Error::FileNotInArchive, QStringLiteral("File name cannot be empty"));
+        setError(Error::FileNotInArchive, QObject::tr("File name cannot be empty"));
         return {};
     }
     qCDebug(QGCCompressionLog) << "Extracting" << fileName << "from device to memory";
     QByteArray result = QGClibarchive::extractFileDataFromDevice(device, fileName);
     captureFormatInfo();
     if (result.isEmpty()) {
-        setError(Error::FileNotInArchive, QStringLiteral("File not found: ") + fileName);
+        setError(Error::FileNotInArchive, QObject::tr("File not found: ") + fileName);
     }
     return result;
 }

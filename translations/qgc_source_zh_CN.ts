@@ -4685,6 +4685,24 @@ Please place your vehicle in water, click the button, and wait. Note that the th
     </message>
   </context>
   <context>
+    <name>AshtechProtocol</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Ashtech/AshtechProtocol.cc" line="228"/>
+      <source>Trimble %1 cannot run as an RTK base station; only the MB-Two can</source>
+      <translation>Trimble %1 无法作为 RTK 基准站运行，仅 MB-Two 可以</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Ashtech/AshtechProtocol.cc" line="622"/>
+      <source>Trimble receiver reported that position averaging failed</source>
+      <translation>Trimble 接收机报告位置平均失败</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Ashtech/AshtechProtocol.cc" line="646"/>
+      <source>Trimble receiver sent no $PASHR,POS position output required for base setup</source>
+      <translation>Trimble 接收机未发送基准站设置所需的 $PASHR,POS 位置输出</translation>
+    </message>
+  </context>
+  <context>
     <name>AudioOutput</name>
     <message>
       <location filename="../src/Utilities/Audio/AudioOutput.cc" line="276"/>
@@ -9041,6 +9059,24 @@ VTOL</translation>
     </message>
   </context>
   <context>
+    <name>GPSDriver</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="201"/>
+      <source>Receiver detection cancelled</source>
+      <translation>接收机检测已取消</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="202"/>
+      <source>No supported receiver was identified</source>
+      <translation>未能识别出受支持的接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="242"/>
+      <source>Receiver configuration failed</source>
+      <translation>接收机配置失败</translation>
+    </message>
+  </context>
+  <context>
     <name>GPSIndicator</name>
     <message>
       <location filename="../src/Toolbar/GPSIndicator.qml" line="81"/>
@@ -9521,6 +9557,24 @@ VTOL</translation>
       <location filename="../src/GPS/Receiver/GPSReceiverConnectionPolicy.cc" line="268"/>
       <source>The selected serial device is already in use.</source>
       <translation>所选串口设备已被占用。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverDetector</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="176"/>
+      <source>The receiver link cannot run at any rate a supported receiver uses</source>
+      <translation>接收机链路无法以任何受支持接收机使用的波特率运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="179"/>
+      <source>Receiver detection timed out after %1 s</source>
+      <translation>接收机检测在 %1 秒后超时</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="181"/>
+      <source>No supported receiver answered at %1 baud</source>
+      <translation>在 %1 波特率下没有受支持的接收机响应</translation>
     </message>
   </context>
   <context>
@@ -21587,9 +21641,29 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
   <context>
     <name>ParameterManager</name>
     <message>
+      <location filename="../src/FactSystem/ParameterManager.cc" line="415"/>
+      <source>Parameter write failed: param: %1 %2</source>
+      <translation>参数写入失败：参数：%1 %2</translation>
+    </message>
+    <message>
+      <location filename="../src/FactSystem/ParameterManager.cc" line="416"/>
+      <source>Parameter write failed: param: %1 %2 - %3</source>
+      <translation>参数写入失败：参数：%1 %2 - %3</translation>
+    </message>
+    <message>
       <location filename="../src/FactSystem/ParameterManager.cc" line="534"/>
       <source>Vehicle reboot required for changes to take effect. Use the main status indicator in the toolbar to reboot.</source>
       <translation>需重启载具才能使更改生效。请使用工具栏中的主状态指示器重启。</translation>
+    </message>
+    <message>
+      <location filename="../src/FactSystem/ParameterManager.cc" line="1101"/>
+      <source>Parameter read failed: param: %1 %2</source>
+      <translation>参数读取失败：参数：%1 %2</translation>
+    </message>
+    <message>
+      <location filename="../src/FactSystem/ParameterManager.cc" line="1102"/>
+      <source>Parameter read failed: param: %1 %2 - %3</source>
+      <translation>参数读取失败：参数：%1 %2 - %3</translation>
     </message>
     <message>
       <location filename="../src/FactSystem/ParameterManager.cc" line="1269"/>
@@ -22767,6 +22841,32 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
     </message>
   </context>
   <context>
+    <name>QGCArchiveDeviceBase</name>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCArchiveDeviceBase.cc" line="115"/>
+      <source>File path is empty</source>
+      <translation>文件路径为空</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCArchiveDeviceBase.cc" line="125"/>
+      <source>Failed to open resource: </source>
+      <translation>无法打开资源：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCArchiveDeviceBase.cc" line="143"/>
+      <source>Failed to open file: </source>
+      <translation>无法打开文件：</translation>
+    </message>
+  </context>
+  <context>
+    <name>QGCArchiveFile</name>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCArchiveFile.cc" line="128"/>
+      <source>Entry not found in archive: </source>
+      <translation>压缩包中未找到条目：</translation>
+    </message>
+  </context>
+  <context>
     <name>QGCCacheWorker</name>
     <message>
       <location filename="../src/MapTiles/QGCTileCacheWorker.cpp" line="57"/>
@@ -22824,6 +22924,159 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
       <location filename="../src/FlightMap/Widgets/QGCCompassWidget.qml" line="107"/>
       <source>L</source>
       <translation>Home</translation>
+    </message>
+  </context>
+  <context>
+    <name>QGCCompression</name>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="168"/>
+      <source>No error</source>
+      <translation>无错误</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="170"/>
+      <source>File not found</source>
+      <translation>未找到文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="172"/>
+      <source>Permission denied</source>
+      <translation>权限被拒绝</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="174"/>
+      <source>Invalid or corrupt archive</source>
+      <translation>压缩包无效或已损坏</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="176"/>
+      <source>Unsupported format</source>
+      <translation>不支持的格式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="178"/>
+      <source>Size limit exceeded</source>
+      <translation>超出大小限制</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="180"/>
+      <source>Operation cancelled</source>
+      <translation>操作已取消</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="182"/>
+      <source>File not found in archive</source>
+      <translation>压缩包中未找到文件</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="184"/>
+      <source>I/O error</source>
+      <translation>I/O 错误</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="186"/>
+      <source>Internal error</source>
+      <translation>内部错误</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="188"/>
+      <source>Unknown error</source>
+      <translation>未知错误</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="216"/>
+      <source>File does not exist: </source>
+      <translation>文件不存在：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="223"/>
+      <source>Could not detect format: </source>
+      <translation>无法检测格式：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="238"/>
+      <source> is not an archive format</source>
+      <translation> 不是压缩包格式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="252"/>
+      <source>Device is null, not open, or not readable</source>
+      <translation>设备为空、未打开或不可读</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="577"/>
+      <source>Decompression failed: </source>
+      <translation>解压失败：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="589"/>
+      <source>Unsupported decompression format: </source>
+      <translation>不支持的解压格式：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="633"/>
+      <source> is not a compression format</source>
+      <translation> 不是压缩格式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="640"/>
+      <source>Failed to decompress data</source>
+      <translation>解压数据失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="660"/>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="697"/>
+      <source>Failed to extract archive: </source>
+      <translation>解压压缩包失败：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="676"/>
+      <source>Failed to atomically extract archive: </source>
+      <translation>原子化解压压缩包失败：</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="684"/>
+      <source>No filter callback provided</source>
+      <translation>未提供筛选回调</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="808"/>
+      <source>No patterns provided</source>
+      <translation>未提供匹配模式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="817"/>
+      <source>No files matched patterns</source>
+      <translation>没有文件匹配模式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="835"/>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="849"/>
+      <source>Failed to decompress from device</source>
+      <translation>从设备解压失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="863"/>
+      <source>Failed to extract archive from device</source>
+      <translation>从设备解压压缩包失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="875"/>
+      <source>File name cannot be empty</source>
+      <translation>文件名不能为空</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompression.cc" line="882"/>
+      <source>File not found: </source>
+      <translation>未找到文件：</translation>
+    </message>
+  </context>
+  <context>
+    <name>QGCCompressionJob</name>
+    <message>
+      <location filename="../src/Utilities/Compression/QGCCompressionJob.cc" line="133"/>
+      <source>Operation cancelled</source>
+      <translation>操作已取消</translation>
     </message>
   </context>
   <context>
@@ -23845,6 +24098,24 @@ Error description:
       <location filename="../src/VideoManager/QtMultimedia/QtVideoRecorder.cc" line="183"/>
       <source>No video encoder is available</source>
       <translation>无可用视频编码器</translation>
+    </message>
+  </context>
+  <context>
+    <name>QuectelProtocol</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="517"/>
+      <source>An LG290P flash save was acknowledged. </source>
+      <translation>LG290P 闪存保存已确认。 </translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="518"/>
+      <source>The latest flash save may have taken effect. </source>
+      <translation>最近一次闪存保存可能已生效。 </translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="520"/>
+      <source> Receiver settings may have changed; no rollback was attempted.</source>
+      <translation> 接收机设置可能已改变，未尝试回滚。</translation>
     </message>
   </context>
   <context>
@@ -27211,6 +27482,39 @@ If a vehicle still has this key configured, you will no longer be able to commun
     </message>
   </context>
   <context>
+    <name>UBXConfigurator</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="70"/>
+      <source>Unsupported u-blox receiver: hardware version %1</source>
+      <translation>不支持的 u-blox 接收机：硬件版本 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="72"/>
+      <source>, protocol version %1</source>
+      <translation>，协议版本 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="78"/>
+      <source>This u-blox receiver</source>
+      <translation>此 u-blox 接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="79"/>
+      <source>%1 cannot run as an RTK base station</source>
+      <translation>%1 无法作为 RTK 基准站运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="151"/>
+      <source>The link cannot run at %1 baud</source>
+      <translation>链路无法以 %1 波特率运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="470"/>
+      <source>u-blox receiver did not start RTCM output after the survey-in</source>
+      <translation>基站测量后 u-blox 接收机未开始输出 RTCM</translation>
+    </message>
+  </context>
+  <context>
     <name>UDPConfiguration</name>
     <message>
       <location filename="../src/Comms/UDPLink.h" line="80"/>
@@ -27344,6 +27648,39 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/AppSettings/UdpSettings.qml" line="66"/>
       <source>Add Server</source>
       <translation>添加服务器</translation>
+    </message>
+  </context>
+  <context>
+    <name>UnicoreProtocol</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Unicore/UnicoreProtocol.cc" line="198"/>
+      <source>Unicore requires receiver-managed averaging with a duration between 1 and 3600 seconds</source>
+      <translation>Unicore 需要接收机自管平均，时长须在 1 到 3600 秒之间</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Unicore/UnicoreProtocol.cc" line="415"/>
+      <source>Unicore receiver reported its identity unasked; it may have restarted</source>
+      <translation>Unicore 接收机未经请求就上报了身份，它可能已重启</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Unicore/UnicoreProtocol.cc" line="425"/>
+      <source>Unicore receiver left the configured base mode</source>
+      <translation>Unicore 接收机退出了已配置的基准站模式</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Unicore/UnicoreProtocol.cc" line="434"/>
+      <source>Unicore base status went back in time; the receiver may have restarted</source>
+      <translation>Unicore 基准站状态时间倒退，接收机可能已重启</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Unicore/UnicoreProtocol.cc" line="462"/>
+      <source>Unicore base position was lost or changed</source>
+      <translation>Unicore 基准站位置丢失或已改变</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Unicore/UnicoreProtocol.cc" line="494"/>
+      <source>Unicore base status stopped arriving</source>
+      <translation>Unicore 基准站状态停止上报</translation>
     </message>
   </context>
   <context>
@@ -28930,6 +29267,11 @@ If a vehicle still has this key configured, you will no longer be able to commun
   </context>
   <context>
     <name>main</name>
+    <message>
+      <location filename="../src/Utilities/Platform/Platform.cc" line="59"/>
+      <source>Error</source>
+      <translation>错误</translation>
+    </message>
     <message>
       <location filename="../src/Utilities/Platform/Platform.cc" line="425"/>
       <source>You are running %1 as root. You should not do this since it will cause other issues with %1. %1 will now exit.</source>

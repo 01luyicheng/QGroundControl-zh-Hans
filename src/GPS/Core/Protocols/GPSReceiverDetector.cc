@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <utility>
 
+#include <QtCore/QCoreApplication>
+
 #include "GPSDeadline.h"
 #include "GPSProtocolRuntime.h"
 #include "GPSReceiverDescriptor.h"
@@ -171,11 +173,12 @@ GPSReceiverDetection GPSReceiverDetector::detect(unsigned baud)
     }
     result.error = GPSProtocolError::Protocol;
     if (tried.empty()) {
-        result.errorDetail = QStringLiteral("The receiver link cannot run at any rate a supported receiver uses");
+        result.errorDetail = QCoreApplication::translate("GPSReceiverDetector", "The receiver link cannot run at any rate a supported receiver uses");
     } else if (_io.clock.nowUs() >= untilUs) {
-        result.errorDetail = QStringLiteral("Receiver detection timed out after %1 s").arg(std::chrono::duration_cast<std::chrono::seconds>(TIMEOUT).count());
+        result.errorDetail =
+            QCoreApplication::translate("GPSReceiverDetector", "Receiver detection timed out after %1 s").arg(std::chrono::duration_cast<std::chrono::seconds>(TIMEOUT).count());
     } else {
-        result.errorDetail = QStringLiteral("No supported receiver answered at %1 baud").arg(gpsRateList(tried));
+        result.errorDetail = QCoreApplication::translate("GPSReceiverDetector", "No supported receiver answered at %1 baud").arg(gpsRateList(tried));
     }
     qCDebug(GPSReceiverDetectorLog).noquote() << result.errorDetail;
     return result;

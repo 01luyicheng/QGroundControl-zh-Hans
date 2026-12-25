@@ -7,6 +7,7 @@
 #include <utility>
 #include <variant>
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QDeadlineTimer>
 #include <QtCore/QMetaEnum>
 
@@ -197,8 +198,8 @@ bool GPSDriver::_configureDetected(GPSRuntimeIO io, GPSRuntimeObserver observer,
     if (!detection.found()) {
         _state->configurationError = !detection.errorDetail.isEmpty() ? detection.errorDetail
             : detection.error == GPSProtocolError::Cancelled
-            ? QStringLiteral("Receiver detection cancelled")
-            : QStringLiteral("No supported receiver was identified");
+            ? QCoreApplication::translate("GPSDriver", "Receiver detection cancelled")
+            : QCoreApplication::translate("GPSDriver", "No supported receiver was identified");
         qCWarning(GPSDriverLog) << "Receiver detection failed:" << _state->configurationError;
         return false;
     }
@@ -238,7 +239,7 @@ bool GPSDriver::_configureFamily(const GPSReceiverFamily& family, GPSRuntimeIO i
     if (!configured) {
         QString error = _state->runtime->errorDetail();
         if (error.isEmpty()) {
-            error = QStringLiteral("Receiver configuration failed");
+            error = QCoreApplication::translate("GPSDriver", "Receiver configuration failed");
         }
         if (!detected.isEmpty()) {
             error = QStringLiteral("%1: %2").arg(detected, error);

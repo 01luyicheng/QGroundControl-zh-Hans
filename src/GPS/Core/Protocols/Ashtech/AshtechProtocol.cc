@@ -7,6 +7,7 @@
 #include <variant>
 
 #include <QtCore/QByteArray>
+#include <QtCore/QCoreApplication>
 #include <QtCore/QString>
 
 #include "Ashtech/AshtechPlan.h"
@@ -224,7 +225,7 @@ bool Protocol::configure(GPSCommandChannel& channel, GPSConfig config, unsigned&
         return false;
     }
     if (!_board.startsWith(QLatin1StringView(Plan::BASE_BOARD))) {
-        channel.failControl(QStringLiteral("Trimble %1 cannot run as an RTK base station; only the MB-Two can").arg(_board));
+        channel.failControl(QCoreApplication::translate("AshtechProtocol", "Trimble %1 cannot run as an RTK base station; only the MB-Two can").arg(_board));
         return false;
     }
     (void) channel.runSequence(Plan::sequence(Plan::OUTPUTS, _port));
@@ -618,7 +619,7 @@ std::optional<GPSReceiveUpdates> Protocol::_handleSurveyReceipt(const NMEA::Sent
     }
     if (!started) {
         if (failed) {
-            _failBase(context, QStringLiteral("Trimble receiver reported that position averaging failed"));
+            _failBase(context, QCoreApplication::translate("AshtechProtocol", "Trimble receiver reported that position averaging failed"));
         } else {
             // The survey receipt's height is validated but not reported.
             _surveyClock.finish(context, true, {.latitudeDegrees = latitude, .longitudeDegrees = longitude});
@@ -642,7 +643,7 @@ void Protocol::_expire(GPSDecodeContext& context)
     _expireMetadata(now);
     // Other NMEA traffic can keep a link alive indefinitely without the POS output that starts base setup.
     if (_ready && !_baseSetupDone && !context.failed() && !MonotonicClock::withinAge(_positionOutputAtUs, now, STATUS_MAX_AGE)) {
-        _failBase(context, QStringLiteral("Trimble receiver sent no $PASHR,POS position output required for base setup"));
+        _failBase(context, QCoreApplication::translate("AshtechProtocol", "Trimble receiver sent no $PASHR,POS position output required for base setup"));
     }
 }
 

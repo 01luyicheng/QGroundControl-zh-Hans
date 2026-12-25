@@ -5,6 +5,7 @@
 #include <variant>
 
 #include <QtCore/QByteArrayView>
+#include <QtCore/QCoreApplication>
 
 #include "GPSCommandChannel.h"
 #include "GPSDeadline.h"
@@ -66,16 +67,16 @@ bool Protocol::configure(GPSCommandChannel& channel, GPSConfig config, unsigned&
         return false;
     }
     if (identity.board == UBX::Board::unknown) {
-        QString detail = QStringLiteral("Unsupported u-blox receiver: hardware version %1").arg(QString::fromLatin1(identity.hardware));
+        QString detail = QCoreApplication::translate("UBXConfigurator", "Unsupported u-blox receiver: hardware version %1").arg(QString::fromLatin1(identity.hardware));
         if (!identity.protocolVersion.isEmpty()) {
-            detail += QStringLiteral(", protocol version %1").arg(QString::fromLatin1(identity.protocolVersion));
+            detail += QCoreApplication::translate("UBXConfigurator", ", protocol version %1").arg(QString::fromLatin1(identity.protocolVersion));
         }
         channel.failControl(detail);
         return false;
     }
     if (_baseStationUnsupported()) {
-        const QString model = identity.model.isEmpty() ? QStringLiteral("This u-blox receiver") : QString::fromLatin1(identity.model);
-        channel.failControl(QStringLiteral("%1 cannot run as an RTK base station").arg(model));
+        const QString model = identity.model.isEmpty() ? QCoreApplication::translate("UBXConfigurator", "This u-blox receiver") : QString::fromLatin1(identity.model);
+        channel.failControl(QCoreApplication::translate("UBXConfigurator", "%1 cannot run as an RTK base station").arg(model));
         return false;
     }
     const unsigned desiredBaud = requestedBaud ? requestedBaud : Plan::BASE_BAUD;
@@ -147,7 +148,7 @@ bool Protocol::_setUpPort(GPSCommandChannel& channel, unsigned detectedBaud, uns
         return false;
     }
     if (!channel.setBaudrate(desiredBaud)) {
-        channel.failControl(QStringLiteral("The link cannot run at %1 baud").arg(desiredBaud));
+        channel.failControl(QCoreApplication::translate("UBXConfigurator", "The link cannot run at %1 baud").arg(desiredBaud));
         return false;
     }
     if (modern && !acknowledged) {
@@ -466,7 +467,7 @@ void Protocol::serviceStreaming(GPSCommandChannel& channel)
         // decoded meanwhile do not request another.
         requests.rtcmActivation = activation == RTCMActivation::Unanswered;
         if (activation == RTCMActivation::Failed) {
-            channel.failControl(QStringLiteral("u-blox receiver did not start RTCM output after the survey-in"));
+            channel.failControl(QCoreApplication::translate("UBXConfigurator", "u-blox receiver did not start RTCM output after the survey-in"));
         }
     }
     if (const uint16_t message = std::exchange(requests.disableMessage, 0)) {

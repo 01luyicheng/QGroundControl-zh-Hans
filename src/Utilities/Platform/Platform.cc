@@ -54,12 +54,12 @@ std::atomic_int g_exitCode = EXIT_SUCCESS;
 #if (defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD)) && !defined(Q_OS_ANDROID)
 static void showLinuxErrorDialog(const QByteArray& msg)
 {
-    // Try to show a GUI dialog — important for AppImage users where stderr is invisible.
-    // Fork a child and attempt dialog tools in order of preference; no shell is invoked.
+    // Fork a child to show a GUI dialog (AppImage users see no stderr) and try the tools in order; no shell.
+    // The title is translated here because Qt's translators lock, which is unsafe in the forked child.
+    const QByteArray zenityTitle = QByteArrayLiteral("--title=") + QCoreApplication::translate("main", "Error").toLocal8Bit();
     const pid_t pid = fork();
     if (pid == 0) {
-        const QByteArray zenityText = QByteArrayLiteral("--text=") + msg;
-        execlp("zenity", "zenity", "--error", "--title=Error", zenityText.constData(), nullptr);
+        execlp("zenity", "zenity", "--error", zenityTitle.constData(), (QByteArrayLiteral("--text=") + msg).constData(), nullptr);
         execlp("kdialog", "kdialog", "--error", msg.constData(), nullptr);
         execlp("xmessage", "xmessage", "-center", msg.constData(), nullptr);
         _exit(1);
@@ -442,15 +442,18 @@ int Platform::showMultipleInstanceError([[maybe_unused]] int argc, [[maybe_unuse
                                     "Please close the other instance and try again.")
             .arg(QLatin1String(QGC_APP_NAME));
 #if defined(Q_OS_MACOS)
-    // The native alert is GUI-only; also write to stderr so a CLI/headless launch sees the reason.
+    // The native alert is GUI-only; also write to stderr so a CLI/headless launch sees the reason. CFSTR() needs a
+    // literal, so the translated title goes through CFStringCreateWithCString like the message.
     fprintf(stderr, "Error: %s\n", message.toLocal8Bit().constData());
     CFStringRef cfMessage = CFStringCreateWithCString(nullptr, message.toUtf8().constData(), kCFStringEncodingUTF8);
-    CFUserNotificationDisplayAlert(0, kCFUserNotificationStopAlertLevel, nullptr, nullptr, nullptr, CFSTR("Error"), cfMessage, nullptr, nullptr, nullptr, nullptr);
+    CFStringRef cfTitle = CFStringCreateWithCString(nullptr, QCoreApplication::translate("main", "Error").toUtf8().constData(), kCFStringEncodingUTF8);
+    CFUserNotificationDisplayAlert(0, kCFUserNotificationStopAlertLevel, nullptr, nullptr, nullptr, cfTitle, cfMessage, nullptr, nullptr, nullptr, nullptr);
+    CFRelease(cfTitle);
     CFRelease(cfMessage);
 #elif defined(Q_OS_WIN)
     // MessageBoxW is GUI-only; also write to stderr so a CLI/headless launch sees the reason.
     fprintf(stderr, "Error: %s\n", message.toLocal8Bit().constData());
-    MessageBoxW(nullptr, message.toStdWString().c_str(), L"Error", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, message.toStdWString().c_str(), QCoreApplication::translate("main", "Error").toStdWString().c_str(), MB_OK | MB_ICONERROR);
 #else
     showLinuxErrorDialog(message.toLocal8Bit());
 #endif

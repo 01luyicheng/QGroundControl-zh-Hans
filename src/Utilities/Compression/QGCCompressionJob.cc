@@ -130,7 +130,7 @@ void QGCCompressionJob::_onFutureFinished()
     const bool wasCancelled = _future.isCanceled() || (_cancelRequested && _cancelRequested->load(std::memory_order_acquire));
 
     if (wasCancelled) {
-        error = QStringLiteral("Operation cancelled");
+        error = tr("Operation cancelled");
         qCDebug(QGCCompressionJobLog) << "Operation cancelled:" << static_cast<int>(_operation);
     } else {
         try {

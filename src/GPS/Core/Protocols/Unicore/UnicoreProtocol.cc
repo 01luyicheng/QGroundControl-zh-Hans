@@ -10,6 +10,7 @@
 
 #include <QtCore/QByteArray>
 #include <QtCore/QByteArrayView>
+#include <QtCore/QCoreApplication>
 #include <QtCore/QList>
 #include <QtCore/QString>
 
@@ -194,7 +195,7 @@ bool Protocol::configure(GPSCommandChannel& channel, GPSConfig config, unsigned&
     const auto* fixed = std::get_if<GPSBaseStationConfig::Fixed>(&config.base.mode);
     const auto* averaging = std::get_if<GPSBaseStationConfig::ReceiverAveraging>(&config.base.mode);
     if (!fixed && !averaging) {
-        channel.failControl(QStringLiteral("Unicore requires receiver-managed averaging with a duration between 1 and 3600 seconds"));
+        channel.failControl(QCoreApplication::translate("UnicoreProtocol", "Unicore requires receiver-managed averaging with a duration between 1 and 3600 seconds"));
         return _failAttempt(channel);
     }
     _setBase(config.base.mode);
@@ -411,7 +412,7 @@ bool Protocol::_handleVersion(std::string_view body, GPSDecodeContext& context)
         _firmware = QByteArrayView(firmware).toByteArray();
     } else if (_ready) {
         // An unsolicited identity report can indicate a reboot; never retain old base validity.
-        _invalidateBase(context, QStringLiteral("Unicore receiver reported its identity unasked; it may have restarted"));
+        _invalidateBase(context, QCoreApplication::translate("UnicoreProtocol", "Unicore receiver reported its identity unasked; it may have restarted"));
     }
     return true;
 }
@@ -421,7 +422,7 @@ bool Protocol::_handleMode(std::string_view body, GPSDecodeContext& context)
     const auto mode = body.substr(0, body.find(','));
     _reportedMode = QByteArrayView(mode).toByteArray();
     if (_ready && !modeMatches(mode, _expectedMode, _fixedECEF)) {
-        _invalidateBase(context, QStringLiteral("Unicore receiver left the configured base mode"));
+        _invalidateBase(context, QCoreApplication::translate("UnicoreProtocol", "Unicore receiver left the configured base mode"));
     }
     return true;
 }
@@ -430,7 +431,7 @@ bool Protocol::_handlePosition(std::string_view body, std::optional<uint64_t> ep
 {
     if (epoch && _lastBaseEpoch && *epoch <= *_lastBaseEpoch) {
         if (*epoch < *_lastBaseEpoch) {
-            _invalidateBase(context, QStringLiteral("Unicore base status went back in time; the receiver may have restarted"));
+            _invalidateBase(context, QCoreApplication::translate("UnicoreProtocol", "Unicore base status went back in time; the receiver may have restarted"));
         }
         return false;
     }
@@ -458,7 +459,7 @@ bool Protocol::_handlePosition(std::string_view body, std::optional<uint64_t> ep
     _reportedFixed = fixed;
     const bool matches = _averaging || samePosition(coordinates, _fixedECEF);
     if (_ready && _baseValid && (!fixed || !matches || !samePosition(coordinates, _baseECEF))) {
-        _invalidateBase(context, QStringLiteral("Unicore base position was lost or changed"));
+        _invalidateBase(context, QCoreApplication::translate("UnicoreProtocol", "Unicore base position was lost or changed"));
         return true;
     }
     _lastBaseStatus = context.nowUs();
@@ -490,7 +491,7 @@ void Protocol::_invalidateBase(GPSDecodeContext& context, const QString& reason)
 void Protocol::_expire(GPSDecodeContext& context)
 {
     if (_ready && (context.failed() || ((_averaging || _baseValid) && !MonotonicClock::withinAge(_lastBaseStatus, context.nowUs(), STATUS_MAX_AGE)))) {
-        _invalidateBase(context, QStringLiteral("Unicore base status stopped arriving"));
+        _invalidateBase(context, QCoreApplication::translate("UnicoreProtocol", "Unicore base status stopped arriving"));
     }
 }
 
