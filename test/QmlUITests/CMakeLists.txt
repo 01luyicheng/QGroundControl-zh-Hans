@@ -105,6 +105,7 @@ add_qgc_test_suites(
     FlyViewGuidedUnitsUITest
     FlyViewProximityRadarUITest
     FlyViewROIUITest
+    FlyViewVirtualJoystickGrabUITest
     LABELS Integration NoSanitizer
     TIMEOUT 120 ${_viewer3d_env_mod}
 )
