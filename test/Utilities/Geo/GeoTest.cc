@@ -607,7 +607,7 @@ void GeoTest::_gcj02MatchesReference_test()
     const auto describe = [](const QGeoCoordinate& coordinate) { return QStringLiteral("%1 %2").arg(coordinate.latitude(), 0, 'f', 12).arg(coordinate.longitude(), 0, 'f', 12); };
 
     const QGeoCoordinate gcj02 = QGCGeo::wgs84ToGcj02(wgs84);
-    QVERIFY2(near(gcj02, gcj02Reference), qPrintable(QStringLiteral("forward: %1").arg(describe(gcj02)));
+    QVERIFY2(near(gcj02, gcj02Reference), qPrintable(QStringLiteral("forward: %1").arg(describe(gcj02))));
 
     const QGeoCoordinate roundTrip = QGCGeo::gcj02ToWgs84(gcj02Reference);
     QVERIFY2(near(roundTrip, wgs84), qPrintable(QStringLiteral("inverse: %1").arg(describe(roundTrip))));
