@@ -1,0 +1,5485 @@
+{
+  "schema": 1,
+  "locale": "zh_Hans",
+  "firmwareFamily": "ArduPilot",
+  "vehicles": [
+    "Copter",
+    "Plane"
+  ],
+  "source": {
+    "catalog": "ArduPilot/ParameterRepository Copter-4.7/apm.pdef.json + Plane-4.7/apm.pdef.json",
+    "commit": "6a2d10be5c74e8231fec5df6a55d576d8d124437",
+    "date": "2026-12-30",
+    "note": "Keys use ArduPilot 4.7 canonical names (SI-unit renames such as GPS1_TYPE, RTL_ALT_M, LAND_SPD_MS, PSC_NE_*), with the pre-4.7 names in aliases for 4.6 compatibility. Network access to the pdef catalog was blocked in this environment (TLS reset), so names/defaults were cross-checked against the QGC-pinned Copter/Plane.OfflineEditing.params (ArduPilot 4.7.0, git 181f41576c) and parameter descriptions/enums against MissionPlanner/ParameterMetaDataBackup.xml (older snapshot, pre-4.7 names); see VALIDATION.md for the exact fallback and items still needing verification against the real 4.7 pdef.",
+    "localFallback": {
+      "names": "qgroundcontrol/src/FirmwarePlugin/APM/{Copter,Plane}.OfflineEditing.params (ArduPilot 4.7.0)",
+      "metadata": "MissionPlanner/ParameterMetaDataBackup.xml (older parameter metadata snapshot; pre-4.7 names)",
+      "retry": "2026-12-30: cdn.jsdelivr.net / raw.githubusercontent.com / fastly / gcore / statically all failed with TLS unexpected EOF, with and without local proxy 127.0.0.1:7890"
+    }
+  },
+  "glossary": {
+    "arm": "解锁",
+    "disarm": "上锁",
+    "arming check": "解锁前检查",
+    "failsafe": "故障保护",
+    "RTL": "返航",
+    "Smart RTL": "智能返航",
+    "loiter": "盘旋（Loiter）",
+    "alt hold": "定高（AltHold）",
+    "pos hold": "位置保持（PosHold）",
+    "brake": "刹停（Brake）",
+    "stabilize": "自稳（Stabilize）",
+    "circle": "绕圈（Circle）",
+    "guided": "引导（Guided）",
+    "auto": "自动（Auto）",
+    "land": "降落（Land）",
+    "acro": "特技（Acro）",
+    "auto tune": "自动调参（AutoTune）",
+    "fence": "围栏",
+    "rally point": "集结点",
+    "waypoint": "航点",
+    "mission": "任务",
+    "EKF": "扩展卡尔曼滤波",
+    "INS": "惯性导航",
+    "accel": "加速度计",
+    "gyro": "陀螺仪",
+    "baro": "气压计",
+    "compass": "罗盘",
+    "mag": "磁力计",
+    "GPS": "GPS",
+    "IMU": "IMU（惯性测量单元）",
+    "airspeed": "空速",
+    "ground speed": "地速",
+    "throttle": "油门",
+    "roll": "横滚",
+    "pitch": "俯仰",
+    "yaw": "偏航",
+    "PID": "PID",
+    "P gain": "P 增益",
+    "I gain": "I 增益",
+    "D gain": "D 增益",
+    "feed forward": "前馈",
+    "jerk": "加加速度",
+    "terrain": "地形",
+    "telemetry": "遥测",
+    "rangefinder": "测距仪",
+    "optical flow": "光流",
+    "PWM": "PWM（脉宽调制）",
+    "DShot": "DShot（数字电调协议）",
+    "ESC": "电调",
+    "thrust": "推力",
+    "hover": "悬停",
+    "takeoff": "起飞",
+    "glossary_basis": "以 QGC 现有 translations/qgc_source_zh_CN.ts 为基础（Loiter=盘旋、RTL=返航、Guided=引导、Auto=自动、Land=降落/着陆、Smart RTL=智能返航、Follow=跟随、Brake=制停），对上游不理想的译法改为 ArduPilot 中文社区常用且清晰的表述：Stabilize=自稳（不用“稳定化”）、Circle=绕圈（不用“环”）、Brake=刹停（QGC 作“制停”，二者同义，本字典统一用“刹停”）。飞行模式在下拉值中采用“中文（English）”形式，便于对照社区资料。"
+  },
+  "entries": {
+    "ACRO_BAL_PITCH": {
+      "shortDesc": "特技俯仰回平速率",
+      "longDesc": "特技/运动模式下俯仰角回到水平的速率，越大回平越快。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ACRO_BAL_ROLL": {
+      "shortDesc": "特技横滚回平速率",
+      "longDesc": "特技/运动模式下横滚角回到水平的速率，越大回平越快。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ACRO_RP_EXPO": {
+      "shortDesc": "特技横滚/俯仰指数",
+      "longDesc": "特技模式横滚/俯仰指数曲线，摇杆边缘附近旋转更快。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "0.1": "极低",
+        "0.2": "低",
+        "0.3": "中",
+        "0.4": "高",
+        "0.5": "极高"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ACRO_RP_RATE": {
+      "shortDesc": "特技横滚/俯仰速率",
+      "longDesc": "特技模式下最大横滚和俯仰角速度，单位度/秒；越大旋转越快。",
+      "confidence": "needs-review",
+      "note": "安全相关：高值响应激烈，需飞手复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ACRO_TRAINER": {
+      "shortDesc": "特技教练模式",
+      "longDesc": "特技模式教练功能：0 禁用，1 仅自动回平，2 回平并限制倾角。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "自动回平",
+        "2": "自动回平并限幅"
+      },
+      "note": "安全相关：按飞手需求复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ACRO_Y_EXPO": {
+      "shortDesc": "特技偏航指数",
+      "longDesc": "特技模式偏航指数曲线。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "0.1": "极低",
+        "0.2": "低",
+        "0.3": "中",
+        "0.4": "高",
+        "0.5": "极高"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ACRO_Y_RATE": {
+      "shortDesc": "特技偏航速率",
+      "longDesc": "特技模式下最大偏航角速度，单位度/秒。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞手复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "AHRS_EKF_TYPE": {
+      "shortDesc": "姿态估计器类型",
+      "longDesc": "选择用于姿态和位置估计的导航滤波器：3 为 EKF3（推荐），2 为旧版 EKF2，0 为关闭，11 为外部 AHRS。",
+      "confidence": "high",
+      "values": {
+        "0": "关闭",
+        "2": "启用 EKF2",
+        "3": "启用 EKF3",
+        "11": "外部 AHRS"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_GPS_GAIN": {
+      "shortDesc": "DCM GPS 修正增益",
+      "longDesc": "GPS 修正姿态的权重，范围 0 到 1；固定翼建议保持 1.0，设为 0 会在转弯时失去控制。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_GPS_MINSATS": {
+      "shortDesc": "DCM 最少卫星数",
+      "longDesc": "使用 GPS 速度修正姿态所需的最少可见卫星数，默认 6；卫星太少时速度不可靠。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_GPS_USE": {
+      "shortDesc": "DCM 使用 GPS",
+      "longDesc": "DCM 姿态估计是否使用 GPS 做导航：0 关闭（仅航位推算，正常飞行不要用），1 用 GPS 位置，2 同时用 GPS 位置和高度。",
+      "confidence": "needs-review",
+      "note": "仅影响 DCM；EKF 有自己的 GPS 参数。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_ORIENTATION": {
+      "shortDesc": "飞控安装方向",
+      "longDesc": "飞控板相对机体的整体安装方向，用于旋转 IMU 和内置罗盘读数。修改后需重启并重新做水平校准；复合方向按旋转顺序命名。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无旋转",
+        "1": "偏航 45°",
+        "2": "偏航 90°",
+        "3": "偏航 135°",
+        "4": "偏航 180°",
+        "5": "偏航 225°",
+        "6": "偏航 270°",
+        "7": "偏航 315°",
+        "8": "横滚 180°",
+        "10": "偏航 90° + 横滚 180°",
+        "12": "俯仰 180°",
+        "16": "横滚 90°",
+        "24": "俯仰 90°"
+      },
+      "note": "完整朝向列表见固件元数据；复合旋转顺序需按 ArduPilot 文档复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_TRIM_X": {
+      "shortDesc": "横滚水平微调",
+      "longDesc": "补偿飞控板与机架之间的横滚安装偏差，单位弧度；正值使飞行器向右倾。通常由水平校准自动设置。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_TRIM_Y": {
+      "shortDesc": "俯仰水平微调",
+      "longDesc": "补偿飞控板与机架之间的俯仰安装偏差，单位弧度；正值使飞行器抬头。通常由水平校准自动设置。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AHRS_WIND_MAX": {
+      "shortDesc": "最大风速差",
+      "longDesc": "空速与地速之间允许的最大差值，单位 m/s，用于空速计故障时的保护；0 表示直接使用空速。",
+      "confidence": "needs-review",
+      "note": "固定翼相关，需结合空速计配置复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "AIRSPEED_CRUISE": {
+      "shortDesc": "巡航目标空速",
+      "longDesc": "自动油门模式下的目标指示空速，单位 m/s（4.7 起改为 m/s，旧版 TRIM_ARSPD_CM 为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 TRIM_ARSPD_CM 为 cm/s），需按机型复核。",
+      "aliases": [
+        "TRIM_ARSPD_CM"
+      ],
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "AIRSPEED_MAX": {
+      "shortDesc": "最大空速",
+      "longDesc": "自动油门模式下请求的最高空速，单位 m/s；建议略低于 THR_MAX 下的平飞速度，并至少比最小空速高 50%。",
+      "confidence": "needs-review",
+      "note": "4.7 改名为 AIRSPEED_MAX（旧 ARSPD_FBW_MAX）；需按机型复核。",
+      "aliases": [
+        "ARSPD_FBW_MAX"
+      ],
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "AIRSPEED_MIN": {
+      "shortDesc": "最小空速",
+      "longDesc": "自动油门模式下请求的最低空速，单位 m/s；建议设为平飞失速速度的约 1.2 倍（高 20%）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名为 AIRSPEED_MIN（旧 ARSPD_FBW_MIN），单位 m/s；需按机型复核。",
+      "aliases": [
+        "ARSPD_FBW_MIN"
+      ],
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "ARMING_ACCTHRESH": {
+      "shortDesc": "加速度计一致性阈值",
+      "longDesc": "判断多个加速度计读数是否一致的误差阈值，单位 m/s²；越小检查越严格、越难通过解锁。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按机型与固件复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "ARMING_CHECK": {
+      "shortDesc": "解锁前检查项",
+      "longDesc": "解锁电机前要执行的检查位掩码。默认 1 表示启用全部检查；设为 0 会跳过所有检查，仅用于调试，实机不要关闭。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "全部",
+        "1": "气压计",
+        "2": "罗盘",
+        "3": "GPS 定位",
+        "4": "惯性导航（INS）",
+        "5": "参数",
+        "6": "遥控通道",
+        "7": "板载电压",
+        "8": "电池电量",
+        "10": "日志可用",
+        "11": "硬件安全开关",
+        "12": "GPS 配置",
+        "13": "系统",
+        "14": "任务",
+        "15": "测距仪",
+        "16": "相机",
+        "17": "AuxAuth",
+        "18": "视觉里程计",
+        "19": "FFT"
+      },
+      "note": "安全相关：各检查项措辞和位值需按所用固件版本复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ARMING_OPTIONS": {
+      "shortDesc": "解锁选项",
+      "longDesc": "改变解锁行为的选项位掩码，例如禁止显示解锁失败提示。一般保持 0。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无",
+        "1": "不显示解锁前错误提示"
+      },
+      "note": "安全相关：按固件版本复核位值。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "ARMING_RUDDER": {
+      "shortDesc": "方向舵解锁/上锁",
+      "longDesc": "是否允许通过方向舵解锁或上锁：右打方向舵解锁，左打方向舵上锁，油门需在中位附近。部分模式会禁止该操作。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "仅允许解锁",
+        "2": "允许解锁和上锁"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "ATC_ANGLE_BOOST": {
+      "shortDesc": "角度油门补偿",
+      "longDesc": "启用后机体倾斜时自动增加油门输出，以减少掉高。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_ANG_LIM_TC": {
+      "shortDesc": "倾角限制时间常数",
+      "longDesc": "保持高度时限制倾角的时间常数，单位秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_ANG_PIT_P": {
+      "shortDesc": "俯仰角度控制 P 增益",
+      "longDesc": "俯仰角度控制器 P 增益，把目标俯仰角与实际俯仰角之差换算成目标俯仰角速度。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_ANG_RLL_P": {
+      "shortDesc": "横滚角度控制 P 增益",
+      "longDesc": "横滚角度控制器 P 增益，把目标横滚角与实际横滚角之差换算成目标横滚角速度。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_ANG_YAW_P": {
+      "shortDesc": "偏航角度控制 P 增益",
+      "longDesc": "偏航角度控制器 P 增益，把目标偏航角与实际偏航角之差换算成目标偏航角速度。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_INPUT_TC": {
+      "shortDesc": "姿态响应时间常数",
+      "longDesc": "姿态控制输入时间常数，单位秒；越小响应越硬朗，越大越柔和。",
+      "confidence": "high",
+      "values": {
+        "0.5": "非常柔和",
+        "0.2": "柔和",
+        "0.15": "中等",
+        "0.1": "清脆",
+        "0.05": "非常清脆"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RATE_FF_ENAB": {
+      "shortDesc": "启用角速度前馈",
+      "longDesc": "是否启用机体坐标系角速度前馈。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RATE_P_MAX": {
+      "shortDesc": "俯仰最大角速度",
+      "longDesc": "俯仰轴允许的最大角速度，单位度/秒；0 表示不限制。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "60": "慢",
+        "180": "中",
+        "360": "快"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RATE_R_MAX": {
+      "shortDesc": "横滚最大角速度",
+      "longDesc": "横滚轴允许的最大角速度，单位度/秒；0 表示不限制。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "60": "慢",
+        "180": "中",
+        "360": "快"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RATE_Y_MAX": {
+      "shortDesc": "偏航最大角速度",
+      "longDesc": "偏航轴允许的最大角速度，单位度/秒；0 表示不限制。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "60": "慢",
+        "180": "中",
+        "360": "快"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_D": {
+      "shortDesc": "俯仰角速度 D 增益",
+      "longDesc": "俯仰角速度控制器 D 增益，补偿角速度的短时变化。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_FF": {
+      "shortDesc": "俯仰角速度前馈",
+      "longDesc": "俯仰角速度控制器前馈增益。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_FLTD": {
+      "shortDesc": "俯仰 D 项滤波",
+      "longDesc": "俯仰角速度控制器 D 项滤波截止频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_FLTE": {
+      "shortDesc": "俯仰误差滤波",
+      "longDesc": "俯仰角速度控制器误差项滤波截止频率，单位 Hz；0 表示关闭。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_FLTT": {
+      "shortDesc": "俯仰目标滤波",
+      "longDesc": "俯仰角速度控制器目标值滤波截止频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_I": {
+      "shortDesc": "俯仰角速度 I 增益",
+      "longDesc": "俯仰角速度控制器 I 增益，修正目标与实际角速度的长期偏差。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_IMAX": {
+      "shortDesc": "俯仰角速度 I 限制",
+      "longDesc": "俯仰角速度控制器 I 项输出上限，约束 I 项产生的最大电机输出（0 到 1）。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_PIT_P": {
+      "shortDesc": "俯仰角速度 P 增益",
+      "longDesc": "俯仰角速度控制器 P 增益，把目标角速度与实际角速度之差换算成电机输出。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_D": {
+      "shortDesc": "横滚角速度 D 增益",
+      "longDesc": "横滚角速度控制器 D 增益，补偿角速度的短时变化。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_FF": {
+      "shortDesc": "横滚角速度前馈",
+      "longDesc": "横滚角速度控制器前馈增益。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_FLTD": {
+      "shortDesc": "横滚 D 项滤波",
+      "longDesc": "横滚角速度控制器 D 项滤波截止频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_FLTE": {
+      "shortDesc": "横滚误差滤波",
+      "longDesc": "横滚角速度控制器误差项滤波截止频率，单位 Hz；0 表示关闭。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_FLTT": {
+      "shortDesc": "横滚目标滤波",
+      "longDesc": "横滚角速度控制器目标值滤波截止频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_I": {
+      "shortDesc": "横滚角速度 I 增益",
+      "longDesc": "横滚角速度控制器 I 增益，修正目标与实际角速度的长期偏差。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_IMAX": {
+      "shortDesc": "横滚角速度 I 限制",
+      "longDesc": "横滚角速度控制器 I 项输出上限，约束 I 项产生的最大电机输出（0 到 1）。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_RLL_P": {
+      "shortDesc": "横滚角速度 P 增益",
+      "longDesc": "横滚角速度控制器 P 增益，把目标角速度与实际角速度之差换算成电机输出。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_D": {
+      "shortDesc": "偏航角速度 D 增益",
+      "longDesc": "偏航角速度控制器 D 增益，补偿角速度的短时变化。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_FF": {
+      "shortDesc": "偏航角速度前馈",
+      "longDesc": "偏航角速度控制器前馈增益。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_FLTD": {
+      "shortDesc": "偏航 D 项滤波",
+      "longDesc": "偏航角速度控制器 D 项滤波截止频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_FLTE": {
+      "shortDesc": "偏航误差滤波",
+      "longDesc": "偏航角速度控制器误差项滤波截止频率，单位 Hz；0 表示关闭。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_FLTT": {
+      "shortDesc": "偏航目标滤波",
+      "longDesc": "偏航角速度控制器目标值滤波截止频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_I": {
+      "shortDesc": "偏航角速度 I 增益",
+      "longDesc": "偏航角速度控制器 I 增益，修正目标与实际角速度的长期偏差。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_IMAX": {
+      "shortDesc": "偏航角速度 I 限制",
+      "longDesc": "偏航角速度控制器 I 项输出上限，约束 I 项产生的最大电机输出（0 到 1）。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_RAT_YAW_P": {
+      "shortDesc": "偏航角速度 P 增益",
+      "longDesc": "偏航角速度控制器 P 增益，把目标角速度与实际角速度之差换算成电机输出。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_THR_MIX_MAN": {
+      "shortDesc": "手动油门优先级",
+      "longDesc": "手动飞行阶段油门与姿态控制的优先级。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_THR_MIX_MAX": {
+      "shortDesc": "飞行油门优先级",
+      "longDesc": "正常飞行阶段油门与姿态控制的优先级，数值越大越优先保证姿态。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "ATC_THR_MIX_MIN": {
+      "shortDesc": "着陆油门优先级",
+      "longDesc": "着陆阶段油门与姿态控制的优先级，数值越大越优先保证姿态。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "AUTOTUNE_AGGR": {
+      "shortDesc": "自动调参激进程度",
+      "longDesc": "自动调参激进程度，影响用于识别 D 项的回弹量；默认 0.1，值越大越激进。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "AUTOTUNE_AXES": {
+      "shortDesc": "自动调参轴",
+      "longDesc": "参与自动调参的轴位掩码：横滚、俯仰、偏航。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "横滚",
+        "1": "俯仰",
+        "2": "偏航"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "AUTOTUNE_MIN_D": {
+      "shortDesc": "自动调参最小 D",
+      "longDesc": "自动调参得到的 D 增益下限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BARO_ALT_OFFSET": {
+      "shortDesc": "气压高度偏移",
+      "longDesc": "加到气压高度上的偏移量，单位 m，用于补偿基准气压差。一般由地面站或校准自动设置。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BARO_EXT_BUS": {
+      "shortDesc": "外置气压计总线",
+      "longDesc": "外置 I2C 气压计使用的总线号；-1 表示按 BARO_PROBE_EXT 在所有外置 I2C 总线上探测。",
+      "confidence": "needs-review",
+      "values": {
+        "-1": "禁用/全部探测",
+        "0": "总线 0",
+        "1": "总线 1"
+      },
+      "note": "板型/总线相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BARO_FLTR_RNG": {
+      "shortDesc": "气压计采样过滤范围",
+      "longDesc": "以平均值为中心接受新采样的百分比范围，单位 %；用于抑制长 I2C 线缆噪声，0 表示关闭过滤。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BARO_GND_TEMP": {
+      "shortDesc": "地面环境温度",
+      "longDesc": "用户提供的环境地面温度，单位 °C，用于改进高度计算；该参数不持久，每次启动清零。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BARO_PRIMARY": {
+      "shortDesc": "主气压计",
+      "longDesc": "检测到多个气压计时选择哪个作为主气压计：0 第 1 个，1 第 2 个，2 第 3 个。",
+      "confidence": "high",
+      "values": {
+        "0": "第 1 个气压计",
+        "1": "第 2 个气压计",
+        "2": "第 3 个气压计"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT2_AMP_PERVLT": {
+      "shortDesc": "第 2 电流计每伏安培数",
+      "longDesc": "第 2 组电池电流传感器每 1 V 对应的安培数，单位 A/V。",
+      "confidence": "needs-review",
+      "note": "硬件相关。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT2_CAPACITY": {
+      "shortDesc": "第 2 电池容量",
+      "longDesc": "第 2 组电池满电容量，单位 mAh。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT2_CRT_VOLT": {
+      "shortDesc": "第2电池严重低电压",
+      "longDesc": "第 2 组电池触发严重低电量故障保护的电压，单位 V；0 禁用。",
+      "confidence": "needs-review",
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT2_FS_CRT_ACT": {
+      "shortDesc": "第2电池严重低电动作",
+      "longDesc": "第 2 组电池触发严重低电量故障保护时的动作。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无动作",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT2_FS_LOW_ACT": {
+      "shortDesc": "第 2 电池低电量动作",
+      "longDesc": "第 2 组电池触发低电量故障保护时的动作。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无动作",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT2_LOW_VOLT": {
+      "shortDesc": "第 2 电池低电压阈值",
+      "longDesc": "第 2 组电池触发低电量故障保护的电压，单位 V；0 禁用。",
+      "confidence": "needs-review",
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT2_MONITOR": {
+      "shortDesc": "第 2 电池监测类型",
+      "longDesc": "第 2 组电池电压和电流的监测方式；0 表示关闭。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "3": "仅模拟电压",
+        "4": "模拟电压和电流",
+        "7": "SMBus 通用",
+        "8": "DroneCAN 电池信息",
+        "9": "ESC 遥测",
+        "10": "所选监测源之和",
+        "21": "INA2XX",
+        "22": "LTC2946"
+      },
+      "note": "硬件型号需按实际电源配置确认。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT2_VOLT_MULT": {
+      "shortDesc": "第 2 电压检测倍率",
+      "longDesc": "第 2 组电池的电压检测倍率。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_AMP_OFFSET": {
+      "shortDesc": "电流计零点偏移",
+      "longDesc": "电流为零时电流传感器的输出电压偏移，单位 V，用于零点校准。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_AMP_PERVLT": {
+      "shortDesc": "电流计每伏安培数",
+      "longDesc": "电流传感器每 1 V 输出对应的安培数，单位 A/V，取决于电流计硬件。",
+      "confidence": "needs-review",
+      "note": "硬件相关：示例值仅作说明，按电流计规格设置。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_ARM_MAH": {
+      "shortDesc": "解锁最低剩余容量",
+      "longDesc": "允许解锁所需的最低剩余容量，单位 mAh；0 表示不限制（智能电池以外重启后容量可能清零）。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_ARM_VOLT": {
+      "shortDesc": "解锁最低电池电压",
+      "longDesc": "允许解锁的最低电池电压，单位 V；0 表示不限制。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_CAPACITY": {
+      "shortDesc": "电池容量",
+      "longDesc": "电池满电容量，单位 mAh；用于剩余电量估算和电量类故障保护。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_CRT_MAH": {
+      "shortDesc": "严重低电量剩余容量阈值",
+      "longDesc": "触发严重低电量故障保护的剩余容量，单位 mAh；设为 0 禁用。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_CRT_VOLT": {
+      "shortDesc": "严重低电量电压阈值",
+      "longDesc": "触发严重低电量故障保护的电池电压，单位 V；设为 0 禁用。需持续低于该值超过 BATT_LOW_TIMER 后执行 BATT_FS_CRT_ACT。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_CURR_PIN": {
+      "shortDesc": "电流检测引脚",
+      "longDesc": "电池电流检测所用的模拟输入引脚号（-1 禁用）；引脚编号取决于飞控板。",
+      "confidence": "needs-review",
+      "values": {
+        "-1": "禁用",
+        "1": "A1",
+        "2": "A2",
+        "3": "Pixhawk/Pixracer/Navio2 等",
+        "14": "Pixhawk2 PM2",
+        "101": "PX4-v1"
+      },
+      "note": "引脚号随飞控板变化，需按板型核对。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_FS_CRT_ACT": {
+      "shortDesc": "严重低电量故障保护动作",
+      "longDesc": "触发严重低电量故障保护时执行的动作，常用 1 降落、2 返航、4 智能返航或降落。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无动作",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_FS_LOW_ACT": {
+      "shortDesc": "低电量故障保护动作",
+      "longDesc": "触发低电量故障保护时执行的动作，常用 2 返航、1 降落、3 智能返航或返航。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无动作",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_FS_VOLTSRC": {
+      "shortDesc": "低电压检测电压源",
+      "longDesc": "低电量判定使用的电压类型：0 原始电压，1 压降补偿后电压。",
+      "confidence": "high",
+      "values": {
+        "0": "原始电压",
+        "1": "压降补偿电压"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_LOW_MAH": {
+      "shortDesc": "低电量剩余容量阈值",
+      "longDesc": "触发低电量故障保护的剩余容量，单位 mAh；设为 0 禁用。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_LOW_TIMER": {
+      "shortDesc": "低电压判定延时",
+      "longDesc": "低电压事件需要持续的时间，单位秒，默认约 10 秒；低 C 数电池可适当加大以避免瞬时压降误触发。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_LOW_VOLT": {
+      "shortDesc": "低电量电压阈值",
+      "longDesc": "触发低电量故障保护的电池电压，单位 V；设为 0 禁用。电压持续低于该值超过 BATT_LOW_TIMER 后执行 BATT_FS_LOW_ACT。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_MONITOR": {
+      "shortDesc": "电池监测类型",
+      "longDesc": "选择电池电压和电流的监测方式；0 表示关闭监测。常见：4 模拟电压+电流，8 DroneCAN 电池信息，9 ESC 遥测。未列出的类型回退英文。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "3": "仅模拟电压",
+        "4": "模拟电压和电流",
+        "7": "SMBus 通用",
+        "8": "DroneCAN 电池信息",
+        "9": "ESC 遥测",
+        "10": "所选监测源之和",
+        "21": "INA2XX",
+        "22": "LTC2946"
+      },
+      "note": "硬件型号需按飞控板和电源模块确认；完整取值见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_OPTIONS": {
+      "shortDesc": "电池监测选项",
+      "longDesc": "改变电池监测行为的选项位掩码，例如忽略 DroneCAN SoC、MPPT 电源控制等。一般保持 0。",
+      "confidence": "needs-review",
+      "note": "与电源模块相关，按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_SERIAL_NUM": {
+      "shortDesc": "电池序列号",
+      "longDesc": "电池序列号；SMBus 电池自动填写，否则为 -1。DroneCAN 电池使用电池 ID。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BATT_VOLT_MULT": {
+      "shortDesc": "电压检测倍率",
+      "longDesc": "把电压检测引脚读数换算成电池电压的倍率（引脚电压乘以该值），取决于分压电路。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BATT_VOLT_PIN": {
+      "shortDesc": "电压检测引脚",
+      "longDesc": "电池电压检测所用的模拟输入引脚号（-1 禁用）；引脚编号取决于飞控板。",
+      "confidence": "needs-review",
+      "values": {
+        "-1": "禁用",
+        "0": "A0",
+        "1": "A1",
+        "2": "Pixhawk/Pixracer/Navio2 等",
+        "13": "Pixhawk2 PM2",
+        "100": "PX4-v1"
+      },
+      "note": "引脚号随飞控板变化，需按板型核对。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "BRD_BOOT_DELAY": {
+      "shortDesc": "启动延时",
+      "longDesc": "开机时额外等待的时间，单位 ms，用于确保外设完成初始化。一般无需修改。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_OPTIONS": {
+      "shortDesc": "板级选项",
+      "longDesc": "板级功能选项位掩码，如硬件看门狗、MAVftp、调试引脚、恢复时解锁闪存等。一般保持默认。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "启用硬件看门狗",
+        "1": "禁用 MAVftp",
+        "2": "允许设置内部参数",
+        "3": "启用调试引脚",
+        "4": "重启时解锁闪存",
+        "5": "重启时写保护固件闪存",
+        "6": "重启时写保护引导程序闪存"
+      },
+      "note": "涉及硬件与启动行为，修改前需确认板型。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_SAFETYOPTION": {
+      "shortDesc": "安全开关选项",
+      "longDesc": "安全按钮行为位掩码：是否允许用按钮进入/解除安全状态、上锁时是否可用、上锁时是否强制进入安全状态。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "允许按钮进入安全状态",
+        "1": "允许按钮解除安全状态",
+        "2": "上锁时按钮仍有效",
+        "3": "上锁时强制进入安全状态"
+      },
+      "note": "位值与板型/固件版本相关，需实机复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_SAFETY_DEFLT": {
+      "shortDesc": "安全开关默认状态",
+      "longDesc": "上电时安全开关的默认状态：1 为上电安全（指示灯闪烁），0 为上电即允许输出（指示灯常亮）。装有实体安全开关时仍可用开关切换。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用（上电即解锁输出）",
+        "1": "启用（上电安全）"
+      },
+      "note": "4.7 参数名为 BRD_SAFETY_DEFLT，旧版本名为 BRD_SAFETYENABLE，语义相同；具体行为按板型复核。",
+      "aliases": [
+        "BRD_SAFETYENABLE"
+      ],
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_SAFETY_MASK": {
+      "shortDesc": "忽略安全开关的输出",
+      "longDesc": "位掩码选择在安全开关未按下时仍可动作的输出通道。一般保持默认，仅特殊外设需要。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "输出 1",
+        "1": "输出 2",
+        "2": "输出 3",
+        "3": "输出 4",
+        "4": "输出 5",
+        "5": "输出 6",
+        "6": "输出 7",
+        "7": "输出 8"
+      },
+      "note": "直接关系输出安全，需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_SERIAL_NUM": {
+      "shortDesc": "板载序列号",
+      "longDesc": "用户自定义的飞控序列号，用于在多机日志中区分设备。0 表示未设置。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_VBUS_MIN": {
+      "shortDesc": "板载供电最低电压",
+      "longDesc": "允许解锁的飞控电源轨最低电压，单位 V；设为 0 关闭该检查。",
+      "confidence": "needs-review",
+      "note": "安全相关：阈值需按板型电源设计复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "BRD_VSERVO_MIN": {
+      "shortDesc": "舵机电源最低电压",
+      "longDesc": "允许解锁的舵机电源轨最低电压，单位 V；设为 0 关闭该检查。",
+      "confidence": "needs-review",
+      "note": "安全相关：阈值需按板型电源设计复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "CIRCLE_RADIUS_M": {
+      "shortDesc": "绕圈半径",
+      "longDesc": "绕圈（Circle）模式下飞行器绕行的半径，单位米（4.7 起改用米，旧版为 cm）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 CIRCLE_RADIUS_M 并改用米（旧 CIRCLE_RADIUS 为 cm）。",
+      "aliases": [
+        "CIRCLE_RADIUS"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "CIRCLE_RATE": {
+      "shortDesc": "绕圈角速度",
+      "longDesc": "绕圈模式的转向速率，单位度/秒；正值顺时针，负值逆时针。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "COMPASS_AUTODEC": {
+      "shortDesc": "自动磁偏角",
+      "longDesc": "是否根据 GPS 位置自动计算磁偏角。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_AUTO_ROT": {
+      "shortDesc": "自动检查罗盘方向",
+      "longDesc": "罗盘校准成功后自动检查安装方向；设为 2 时会自动修正外置罗盘方向。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "仅检查",
+        "2": "检查并修正",
+        "3": "按相同容差自动旋转 45°"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_CAL_FIT": {
+      "shortDesc": "罗盘校准拟合阈值",
+      "longDesc": "罗盘校准通过的拟合度阈值；数值越小要求越严格、越难通过，默认 16，其余罗盘使用两倍值。",
+      "confidence": "high",
+      "values": {
+        "4": "非常严格",
+        "8": "严格",
+        "16": "默认",
+        "32": "宽松"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_DEC": {
+      "shortDesc": "磁偏角",
+      "longDesc": "真北与磁北之间的夹角，单位弧度；通常留 0 由 COMPASS_AUTODEC 自动计算，或填写当地磁偏角。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_ENABLE": {
+      "shortDesc": "启用罗盘",
+      "longDesc": "启用或禁用罗盘传感器底层驱动；要用于航向估计还需 COMPASS_USE=1。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_EXTERNAL": {
+      "shortDesc": "第 1 罗盘外置",
+      "longDesc": "标记第 1 罗盘是否通过外接线连接。多数板型可自动识别；设为 2 可强制外置并关闭自动识别。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "内置",
+        "1": "外置",
+        "2": "强制外置"
+      },
+      "note": "板型/总线相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_FLTR_RNG": {
+      "shortDesc": "罗盘采样过滤范围",
+      "longDesc": "以平均值为中心接受新采样的百分比范围，单位 %；可减小长 I2C 线缆引入的噪声，0 表示关闭过滤。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_LEARN": {
+      "shortDesc": "自动学习罗盘偏移",
+      "longDesc": "启用自动学习罗盘偏移：1 为仅罗盘内置学习（适合固定翼），2 为使用 EKF 学习，3 为飞行中学习（需解锁，学习期间不能用位置控制模式）。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "内部学习",
+        "2": "EKF 学习",
+        "3": "飞行中学习"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_ORIENT": {
+      "shortDesc": "第 1 罗盘安装方向",
+      "longDesc": "第 1 个外置罗盘相对机体的安装方向；内置罗盘由 AHRS_ORIENTATION 决定。复合方向按旋转顺序命名。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无旋转",
+        "1": "偏航 45°",
+        "2": "偏航 90°",
+        "3": "偏航 135°",
+        "4": "偏航 180°",
+        "5": "偏航 225°",
+        "6": "偏航 270°",
+        "7": "偏航 315°",
+        "8": "横滚 180°",
+        "10": "偏航 90° + 横滚 180°",
+        "12": "俯仰 180°",
+        "16": "横滚 90°",
+        "24": "俯仰 90°"
+      },
+      "note": "完整朝向列表见固件元数据；复合旋转顺序需按文档复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_PRIO1_ID": {
+      "shortDesc": "第 1 优先罗盘 ID",
+      "longDesc": "优先级最高的罗盘设备 ID，设为 0 时自动选择。修改后需重启。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_SCALE": {
+      "shortDesc": "第 1 罗盘比例系数",
+      "longDesc": "第 1 个罗盘的缩放系数，用于补偿传感器比例误差；0 表示不缩放。一般由校准自动设置。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "COMPASS_USE": {
+      "shortDesc": "使用罗盘定航向",
+      "longDesc": "是否使用罗盘（而非 GPS 航向）确定飞行器航向。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_ACC_P_NSE": {
+      "shortDesc": "加速度计过程噪声",
+      "longDesc": "由加速度计测量误差引起的估计误差增长过程噪声，单位 m/s²；增大表示更信任加速度计。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_AFFINITY": {
+      "shortDesc": "传感器核心亲和性",
+      "longDesc": "控制传感器实例与 EKF 核心的亲和性选项位掩码。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "启用 GPS 亲和",
+        "1": "启用气压计亲和",
+        "2": "启用罗盘亲和",
+        "3": "启用空速亲和"
+      },
+      "note": "多核心配置相关，需按固件文档复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_ALT_M_NSE": {
+      "shortDesc": "高度测量噪声",
+      "longDesc": "高度测量的均方根噪声，单位 m；增大可降低气压计权重，滤波器响应变慢。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_CHECK_SCALE": {
+      "shortDesc": "EKF GPS 检查缩放",
+      "longDesc": "缩放 EKF 使用 GPS 前的精度阈值，单位 %；100 为默认，值越小检查越严格。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_ENABLE": {
+      "shortDesc": "启用 EKF3",
+      "longDesc": "启用 EKF3 滤波器计算；要用于飞行控制还需把 AHRS_EKF_TYPE 设为 3。修改后需重启。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_ERR_THRESH": {
+      "shortDesc": "EKF 核心切换阈值",
+      "longDesc": "其他核心误差需持续优于主核心达到该阈值才切换，数值越小切换越敏感。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_GND_EFF_DZ": {
+      "shortDesc": "地面效应死区",
+      "longDesc": "起飞/着陆时对负向气压高度尖峰施加的死区，单位 m，减轻地面效应造成的高度跳变。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_GPS_CHECK": {
+      "shortDesc": "EKF GPS 检查项",
+      "longDesc": "EKF 使用 GPS 前执行的检查位掩码；0 跳过全部检查，255 全部检查。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "卫星数",
+        "1": "HDOP",
+        "2": "速度误差",
+        "3": "位置误差",
+        "4": "航向误差",
+        "5": "位置漂移",
+        "6": "垂直速度",
+        "7": "水平速度"
+      },
+      "note": "安全相关：关闭检查可能使用不可靠定位，需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_HGT_DELAY": {
+      "shortDesc": "高度测量延迟",
+      "longDesc": "高度测量相对惯性测量的滞后时间，单位 ms。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_IMU_MASK": {
+      "shortDesc": "EKF 使用的 IMU",
+      "longDesc": "参与 EKF3 的 IMU 位掩码；每个选中的 IMU 启动一个 EKF 核心。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "第 1 个 IMU",
+        "1": "第 2 个 IMU",
+        "2": "第 3 个 IMU",
+        "3": "第 4 个 IMU",
+        "4": "第 5 个 IMU",
+        "5": "第 6 个 IMU"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_MAG_CAL": {
+      "shortDesc": "磁力计融合模式",
+      "longDesc": "EKF 何时使用三轴磁力计融合模型（同时估计地磁与机体磁场）；常用 0 飞行时、1 机动时、3 第一次爬升航向重置后、4 始终。",
+      "confidence": "high",
+      "values": {
+        "0": "飞行时",
+        "1": "机动时",
+        "2": "从不",
+        "3": "第一次爬升航向重置后",
+        "4": "始终",
+        "5": "外部航向传感器（已弃用）",
+        "6": "外部航向传感器并回退罗盘（已弃用）"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_MAG_EF_LIM": {
+      "shortDesc": "地磁差限幅",
+      "longDesc": "学习的地球磁场与地磁模型表的允许差值，单位 mGauss；0 表示禁用模型限制。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_MAG_MASK": {
+      "shortDesc": "禁用磁场状态的核心",
+      "longDesc": "位掩码选择哪些 EKF 核心禁用磁场状态估计、始终用简单磁航向融合。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "第 1 个 EKF",
+        "1": "第 2 个 EKF",
+        "2": "第 3 个 EKF",
+        "3": "第 4 个 EKF"
+      },
+      "note": "多核心冗余配置，需按固件文档复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_POSNE_M_NSE": {
+      "shortDesc": "水平位置测量噪声",
+      "longDesc": "GPS 水平位置观测噪声，单位 m；增大可降低 GPS 水平位置权重。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_PRIMARY": {
+      "shortDesc": "主 EKF 核心",
+      "longDesc": "启动时作为主核心的 EKF 编号（0 或 1），上锁期间强制使用该核心。",
+      "confidence": "needs-review",
+      "note": "多 IMU 机型需按实际配置复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC1_POSXY": {
+      "shortDesc": "主水平位置源",
+      "longDesc": "主位置源的水平位置来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC1_POSZ": {
+      "shortDesc": "主垂直位置源",
+      "longDesc": "主位置源的高度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "气压计",
+        "2": "测距仪",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC1_VELXY": {
+      "shortDesc": "主水平速度源",
+      "longDesc": "主速度源的水平速度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "5": "光流",
+        "6": "外部导航",
+        "7": "轮式编码器"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC1_VELZ": {
+      "shortDesc": "主垂直速度源",
+      "longDesc": "主速度源的垂直速度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC1_YAW": {
+      "shortDesc": "主航向源",
+      "longDesc": "主位置源的航向来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "罗盘",
+        "2": "GPS",
+        "3": "GPS，失效时回退罗盘",
+        "6": "外部导航",
+        "8": "GSF"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC2_POSXY": {
+      "shortDesc": "备水平位置源",
+      "longDesc": "备用位置源的水平位置来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC2_POSZ": {
+      "shortDesc": "备垂直位置源",
+      "longDesc": "备用位置源的高度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "气压计",
+        "2": "测距仪",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC2_VELXY": {
+      "shortDesc": "备水平速度源",
+      "longDesc": "备用速度源的水平速度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "5": "光流",
+        "6": "外部导航",
+        "7": "轮式编码器"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC2_VELZ": {
+      "shortDesc": "备垂直速度源",
+      "longDesc": "备用速度源的垂直速度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC2_YAW": {
+      "shortDesc": "备航向源",
+      "longDesc": "备用位置源的航向来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "罗盘",
+        "2": "GPS",
+        "3": "GPS，失效时回退罗盘",
+        "6": "外部导航",
+        "8": "GSF"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC3_POSXY": {
+      "shortDesc": "第三水平位置源",
+      "longDesc": "第三位置源的水平位置来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC3_POSZ": {
+      "shortDesc": "第三垂直位置源",
+      "longDesc": "第三位置源的高度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "气压计",
+        "2": "测距仪",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC3_VELXY": {
+      "shortDesc": "第三水平速度源",
+      "longDesc": "第三速度源的水平速度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "5": "光流",
+        "6": "外部导航",
+        "7": "轮式编码器"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC3_VELZ": {
+      "shortDesc": "第三垂直速度源",
+      "longDesc": "第三速度源的垂直速度来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "3": "GPS",
+        "4": "信标",
+        "6": "外部导航"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC3_YAW": {
+      "shortDesc": "第三航向源",
+      "longDesc": "第三位置源的航向来源。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "罗盘",
+        "2": "GPS",
+        "3": "GPS，失效时回退罗盘",
+        "6": "外部导航",
+        "8": "GSF"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_SRC_OPTIONS": {
+      "shortDesc": "EKF 源选项",
+      "longDesc": "位置/速度源选项位掩码，例如融合所有速度源。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "融合所有速度源"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_VELD_M_NSE": {
+      "shortDesc": "垂直速度测量噪声",
+      "longDesc": "GPS 垂直速度观测噪声下限，单位 m/s。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_VELNE_M_NSE": {
+      "shortDesc": "水平速度测量噪声",
+      "longDesc": "GPS 水平速度观测噪声下限，单位 m/s；接收机未提供精度时使用该值。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_WIND_PSCALE": {
+      "shortDesc": "风速过程噪声缩放",
+      "longDesc": "升降时风速状态过程噪声的放大比例，用于适应风速随高度变化。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "EK3_YAW_M_NSE": {
+      "shortDesc": "航向测量噪声",
+      "longDesc": "罗盘航向测量的均方根噪声，单位弧度；增大可降低磁力计权重。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_ACTION": {
+      "shortDesc": "围栏触发动作",
+      "longDesc": "飞行器越过围栏时执行的动作。常用：1 返航或降落，2 始终降落。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "仅报告",
+        "1": "返航或降落",
+        "2": "始终降落",
+        "3": "智能返航或返航或降落",
+        "4": "刹停或降落",
+        "5": "智能返航或降落"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FENCE_ALT_MAX": {
+      "shortDesc": "围栏最大高度",
+      "longDesc": "触发围栏前允许的最大高度，单位米。",
+      "confidence": "needs-review",
+      "note": "高度参考系（相对返航点/绝对高度）需按固件版本确认。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_ALT_MIN": {
+      "shortDesc": "围栏最小高度",
+      "longDesc": "允许的最低高度，单位米；低于该高度触发围栏。",
+      "confidence": "needs-review",
+      "note": "高度参考系需按固件版本确认。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_AUTOENABLE": {
+      "shortDesc": "围栏自动启用",
+      "longDesc": "围栏自动启用方式：起飞自动启用、着陆自动关闭地面高度限制、仅解锁时启用等。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "关闭自动启用",
+        "1": "起飞时自动启用",
+        "2": "起飞启用、着陆取消高度下限",
+        "3": "仅解锁时启用"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_ENABLE": {
+      "shortDesc": "启用地理围栏",
+      "longDesc": "启用或禁用围栏功能。通过 MAVLink 或遥控器选项临时开关的围栏不会被保存。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_MARGIN": {
+      "shortDesc": "围栏安全边距",
+      "longDesc": "距围栏边界预留的缓冲区距离，单位米，用于避免无意越界。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_RADIUS": {
+      "shortDesc": "圆形围栏半径",
+      "longDesc": "以返航点为圆心的围栏半径，单位米；越界会触发围栏动作。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_RET_ALT": {
+      "shortDesc": "围栏返航高度",
+      "longDesc": "围栏被触发时飞行器返航所使用的高度，单位米；0 表示使用默认返航高度。",
+      "confidence": "needs-review",
+      "note": "高度参考系需按固件版本确认。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_RET_RALLY": {
+      "shortDesc": "围栏返航到集结点",
+      "longDesc": "围栏触发后返回围栏返航点还是最近的集结点（Rally Point）。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "围栏返航点",
+        "1": "最近集结点"
+      },
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FENCE_TYPE": {
+      "shortDesc": "围栏类型",
+      "longDesc": "启用的围栏类型位掩码：最大高度、以返航点为圆心的圆形、包含/排除多边形、最小高度。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "最大高度",
+        "1": "以返航点为圆心的圆形",
+        "2": "包含/排除圆和多边形",
+        "3": "最小高度"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FLAP_1_PERCNT": {
+      "shortDesc": "一档襟翼量",
+      "longDesc": "达到 FLAP_1_SPEED 时的襟翼变化百分比；0 表示禁用襟翼。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FLAP_1_SPEED": {
+      "shortDesc": "一档襟翼速度",
+      "longDesc": "启用一档襟翼的空速，单位 m/s；应大于等于 FLAP_2_SPEED。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FLAP_2_PERCNT": {
+      "shortDesc": "二档襟翼量",
+      "longDesc": "达到 FLAP_2_SPEED 时的襟翼变化百分比；0 表示禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FLAP_2_SPEED": {
+      "shortDesc": "二档襟翼速度",
+      "longDesc": "启用二档襟翼的空速，单位 m/s。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FLAP_SLEWRATE": {
+      "shortDesc": "襟翼变化率",
+      "longDesc": "襟翼输出每秒最大变化百分比；0 表示不限制。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FLTMODE1": {
+      "shortDesc": "飞行模式 1",
+      "longDesc": "飞行模式通道（FLTMODE_CH）PWM 不高于 1230 时进入的模式。各档位应结合实际遥控器端点和通道校准设置。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "自稳（Stabilize）",
+        "1": "特技（Acro）",
+        "2": "定高（AltHold）",
+        "3": "自动（Auto）",
+        "4": "引导（Guided）",
+        "5": "盘旋（Loiter）",
+        "6": "返航（RTL）",
+        "7": "绕圈（Circle）",
+        "9": "降落（Land）",
+        "11": "漂移（Drift）",
+        "13": "运动（Sport）",
+        "14": "翻滚（Flip）",
+        "15": "自动调参（AutoTune）",
+        "16": "位置保持（PosHold）",
+        "17": "刹停（Brake）",
+        "18": "抛飞（Throw）",
+        "19": "避障 ADSB",
+        "20": "无 GPS 引导",
+        "21": "智能返航（Smart RTL）",
+        "22": "光流定高（FlowHold）",
+        "23": "跟随（Follow）",
+        "24": "ZigZag",
+        "25": "系统辨识（SystemID）",
+        "26": "直升机自转",
+        "27": "自动返航"
+      },
+      "note": "5/6 档 PWM 区间为常用默认值，需按遥控器实际输出复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FLTMODE2": {
+      "shortDesc": "飞行模式 2",
+      "longDesc": "飞行模式通道（FLTMODE_CH）1230–1360 时进入的模式。各档位应结合实际遥控器端点和通道校准设置。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "自稳（Stabilize）",
+        "1": "特技（Acro）",
+        "2": "定高（AltHold）",
+        "3": "自动（Auto）",
+        "4": "引导（Guided）",
+        "5": "盘旋（Loiter）",
+        "6": "返航（RTL）",
+        "7": "绕圈（Circle）",
+        "9": "降落（Land）",
+        "11": "漂移（Drift）",
+        "13": "运动（Sport）",
+        "14": "翻滚（Flip）",
+        "15": "自动调参（AutoTune）",
+        "16": "位置保持（PosHold）",
+        "17": "刹停（Brake）",
+        "18": "抛飞（Throw）",
+        "19": "避障 ADSB",
+        "20": "无 GPS 引导",
+        "21": "智能返航（Smart RTL）",
+        "22": "光流定高（FlowHold）",
+        "23": "跟随（Follow）",
+        "24": "ZigZag",
+        "25": "系统辨识（SystemID）",
+        "26": "直升机自转",
+        "27": "自动返航"
+      },
+      "note": "5/6 档 PWM 区间为常用默认值，需按遥控器实际输出复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FLTMODE3": {
+      "shortDesc": "飞行模式 3",
+      "longDesc": "飞行模式通道（FLTMODE_CH）1360–1490 时进入的模式。各档位应结合实际遥控器端点和通道校准设置。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "自稳（Stabilize）",
+        "1": "特技（Acro）",
+        "2": "定高（AltHold）",
+        "3": "自动（Auto）",
+        "4": "引导（Guided）",
+        "5": "盘旋（Loiter）",
+        "6": "返航（RTL）",
+        "7": "绕圈（Circle）",
+        "9": "降落（Land）",
+        "11": "漂移（Drift）",
+        "13": "运动（Sport）",
+        "14": "翻滚（Flip）",
+        "15": "自动调参（AutoTune）",
+        "16": "位置保持（PosHold）",
+        "17": "刹停（Brake）",
+        "18": "抛飞（Throw）",
+        "19": "避障 ADSB",
+        "20": "无 GPS 引导",
+        "21": "智能返航（Smart RTL）",
+        "22": "光流定高（FlowHold）",
+        "23": "跟随（Follow）",
+        "24": "ZigZag",
+        "25": "系统辨识（SystemID）",
+        "26": "直升机自转",
+        "27": "自动返航"
+      },
+      "note": "5/6 档 PWM 区间为常用默认值，需按遥控器实际输出复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FLTMODE4": {
+      "shortDesc": "飞行模式 4",
+      "longDesc": "飞行模式通道（FLTMODE_CH）1490–1620 时进入的模式。各档位应结合实际遥控器端点和通道校准设置。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "自稳（Stabilize）",
+        "1": "特技（Acro）",
+        "2": "定高（AltHold）",
+        "3": "自动（Auto）",
+        "4": "引导（Guided）",
+        "5": "盘旋（Loiter）",
+        "6": "返航（RTL）",
+        "7": "绕圈（Circle）",
+        "9": "降落（Land）",
+        "11": "漂移（Drift）",
+        "13": "运动（Sport）",
+        "14": "翻滚（Flip）",
+        "15": "自动调参（AutoTune）",
+        "16": "位置保持（PosHold）",
+        "17": "刹停（Brake）",
+        "18": "抛飞（Throw）",
+        "19": "避障 ADSB",
+        "20": "无 GPS 引导",
+        "21": "智能返航（Smart RTL）",
+        "22": "光流定高（FlowHold）",
+        "23": "跟随（Follow）",
+        "24": "ZigZag",
+        "25": "系统辨识（SystemID）",
+        "26": "直升机自转",
+        "27": "自动返航"
+      },
+      "note": "5/6 档 PWM 区间为常用默认值，需按遥控器实际输出复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FLTMODE5": {
+      "shortDesc": "飞行模式 5",
+      "longDesc": "飞行模式通道（FLTMODE_CH）1620–1749 时进入的模式。各档位应结合实际遥控器端点和通道校准设置。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "自稳（Stabilize）",
+        "1": "特技（Acro）",
+        "2": "定高（AltHold）",
+        "3": "自动（Auto）",
+        "4": "引导（Guided）",
+        "5": "盘旋（Loiter）",
+        "6": "返航（RTL）",
+        "7": "绕圈（Circle）",
+        "9": "降落（Land）",
+        "11": "漂移（Drift）",
+        "13": "运动（Sport）",
+        "14": "翻滚（Flip）",
+        "15": "自动调参（AutoTune）",
+        "16": "位置保持（PosHold）",
+        "17": "刹停（Brake）",
+        "18": "抛飞（Throw）",
+        "19": "避障 ADSB",
+        "20": "无 GPS 引导",
+        "21": "智能返航（Smart RTL）",
+        "22": "光流定高（FlowHold）",
+        "23": "跟随（Follow）",
+        "24": "ZigZag",
+        "25": "系统辨识（SystemID）",
+        "26": "直升机自转",
+        "27": "自动返航"
+      },
+      "note": "5/6 档 PWM 区间为常用默认值，需按遥控器实际输出复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FLTMODE6": {
+      "shortDesc": "飞行模式 6",
+      "longDesc": "飞行模式通道（FLTMODE_CH）PWM 不低于 1750 时进入的模式。各档位应结合实际遥控器端点和通道校准设置。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "自稳（Stabilize）",
+        "1": "特技（Acro）",
+        "2": "定高（AltHold）",
+        "3": "自动（Auto）",
+        "4": "引导（Guided）",
+        "5": "盘旋（Loiter）",
+        "6": "返航（RTL）",
+        "7": "绕圈（Circle）",
+        "9": "降落（Land）",
+        "11": "漂移（Drift）",
+        "13": "运动（Sport）",
+        "14": "翻滚（Flip）",
+        "15": "自动调参（AutoTune）",
+        "16": "位置保持（PosHold）",
+        "17": "刹停（Brake）",
+        "18": "抛飞（Throw）",
+        "19": "避障 ADSB",
+        "20": "无 GPS 引导",
+        "21": "智能返航（Smart RTL）",
+        "22": "光流定高（FlowHold）",
+        "23": "跟随（Follow）",
+        "24": "ZigZag",
+        "25": "系统辨识（SystemID）",
+        "26": "直升机自转",
+        "27": "自动返航"
+      },
+      "note": "5/6 档 PWM 区间为常用默认值，需按遥控器实际输出复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FLTMODE_CH": {
+      "shortDesc": "飞行模式切换通道",
+      "longDesc": "用于切换飞行模式的遥控器通道；0 表示不使用遥控器切换。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "5": "通道 5",
+        "6": "通道 6",
+        "7": "通道 7",
+        "8": "通道 8",
+        "9": "通道 9",
+        "10": "通道 10",
+        "11": "通道 11",
+        "12": "通道 12",
+        "13": "通道 13",
+        "14": "通道 14",
+        "15": "通道 15"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FRAME_CLASS": {
+      "shortDesc": "机架类型",
+      "longDesc": "多旋翼的机架类别（四旋翼、六旋翼、八旋翼、直升机等）。必须与实际机架一致，修改后需重启飞控。",
+      "confidence": "high",
+      "values": {
+        "0": "未定义",
+        "1": "四旋翼",
+        "2": "六旋翼",
+        "3": "八旋翼",
+        "4": "八旋翼共轴",
+        "5": "Y6 六旋翼",
+        "6": "直升机",
+        "7": "三旋翼",
+        "8": "单旋翼",
+        "9": "共轴双旋翼",
+        "10": "双旋翼",
+        "11": "双直升机",
+        "12": "十二旋翼",
+        "13": "四直升机",
+        "14": "十旋翼",
+        "15": "脚本矩阵",
+        "16": "6 自由度脚本",
+        "17": "动态脚本矩阵"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FRAME_TYPE": {
+      "shortDesc": "机架布局",
+      "longDesc": "选择电机混控布局（十字、X 形、V 形、H 形等）。三旋翼和传统直升机不使用此项，修改后需重启。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "十字形 (+)",
+        "1": "X 形",
+        "2": "V 形",
+        "3": "H 形",
+        "4": "V 尾",
+        "5": "A 尾",
+        "10": "Y6B",
+        "11": "Y6F",
+        "12": "BetaFlight X",
+        "13": "DJI X",
+        "14": "顺时针 X",
+        "15": "I 形",
+        "18": "BetaFlight X 反向",
+        "19": "Y4"
+      },
+      "note": "Y6B/Y6F、BetaFlight X 反向等布局的差异请以所用固件文档复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_CRASH_CHECK": {
+      "shortDesc": "坠机检测",
+      "longDesc": "启用后检测到坠机时自动上锁电机。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_DR_ENABLE": {
+      "shortDesc": "航位推算故障保护动作",
+      "longDesc": "EKF 失去位置/速度源开始航位推算时立即执行的动作。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用/无动作",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "6": "自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_DR_TIMEOUT": {
+      "shortDesc": "航位推算超时",
+      "longDesc": "失去位置/速度源后可用航位推算的时长，单位秒；超时后需要位置估计的模式触发 EKF 故障保护。",
+      "confidence": "needs-review",
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_EKF_ACTION": {
+      "shortDesc": "EKF 故障保护动作",
+      "longDesc": "EKF 故障保护触发时的动作：1 降落；2 当前模式依赖位置时切到定高；3 即使自稳模式也降落。",
+      "confidence": "needs-review",
+      "values": {
+        "1": "降落",
+        "2": "切换到定高",
+        "3": "即使自稳模式也降落"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_EKF_THRESH": {
+      "shortDesc": "EKF 故障阈值",
+      "longDesc": "允许的最大罗盘/速度方差，超过则触发 EKF 故障保护；0.6 严格，0.8 默认，1.0 宽松。",
+      "confidence": "needs-review",
+      "values": {
+        "0.6": "严格",
+        "0.8": "默认",
+        "1.0": "宽松"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "FS_GCS_ENABL": {
+      "shortDesc": "地面站失联保护",
+      "longDesc": "地面站遥测故障保护：0 禁用；1 按心跳超时；2 心跳加接收机 RSSI；3 心跳加自动模式规则。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "心跳超时",
+        "2": "心跳和接收机 RSSI",
+        "3": "心跳和自动模式"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FS_GCS_ENABLE": {
+      "shortDesc": "地面站失联保护",
+      "longDesc": "与地面站失联达到超时时间（默认 5 秒）时是否触发故障保护及动作；附加选项见 FS_OPTIONS。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用/无动作",
+        "1": "返航",
+        "2": "返航或自动模式下继续任务（4.0+ 已移除，见 FS_OPTIONS）",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "降落",
+        "6": "自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_GCS_TIMEOUT": {
+      "shortDesc": "地面站失联超时",
+      "longDesc": "触发地面站故障保护前允许的失联时间，单位秒。",
+      "confidence": "needs-review",
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_LONG_ACTN": {
+      "shortDesc": "长故障保护动作",
+      "longDesc": "长故障保护触发时的动作：0 继续，1 返航，2 滑翔，3 释放降落伞。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "继续",
+        "1": "返航",
+        "2": "滑翔",
+        "3": "释放降落伞"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FS_LONG_TIMEOUT": {
+      "shortDesc": "长故障保护超时",
+      "longDesc": "长故障保护条件持续多久后触发，单位秒，默认约 5 秒。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FS_OPTIONS": {
+      "shortDesc": "故障保护附加选项",
+      "longDesc": "电池、遥控和地面站故障保护的附加选项位掩码；0（默认）关闭全部附加选项。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "自动模式下遥控失控时继续任务",
+        "1": "自动模式下地面站失联时继续任务",
+        "2": "引导模式下遥控失控时继续任务",
+        "3": "任意故障保护触发时若正在降落则继续降落",
+        "4": "地面站失联时在飞手控制模式下继续",
+        "5": "释放夹爪"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_SHORT_ACTN": {
+      "shortDesc": "短故障保护动作",
+      "longDesc": "短故障保护触发时的动作：0 盘旋/保持当前自动模式，1 盘旋，2 零油门 FBWA，3 禁用，4 FBWB。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "盘旋/保持当前模式",
+        "1": "盘旋",
+        "2": "零油门 FBWA",
+        "3": "禁用",
+        "4": "FBWB"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FS_SHORT_TIMEOUT": {
+      "shortDesc": "短故障保护超时",
+      "longDesc": "短故障保护条件持续多久后触发，单位秒，默认约 1.5 秒。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "FS_THR_ENABLE": {
+      "shortDesc": "油门失控保护",
+      "longDesc": "遥控器油门信号丢失或低于阈值时的软件故障保护动作。常用：1 始终返航，3 始终降落。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用，始终返航",
+        "2": "启用，自动模式下继续任务（4.0+ 已移除）",
+        "3": "启用，始终降落",
+        "4": "启用，始终智能返航或返航",
+        "5": "启用，始终智能返航或降落",
+        "6": "启用，自动执行 DO_LAND_START 或返航"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_THR_VALUE": {
+      "shortDesc": "油门失控阈值",
+      "longDesc": "通道 3 的 PWM 低于该值时触发油门失控保护，单位微秒；应远低于正常最低油门。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "FS_VIBE_ENABLE": {
+      "shortDesc": "振动故障保护",
+      "longDesc": "启用后在高振动时修改高度估计和控制以应对振动异常。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "note": "安全相关。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "GPS1_GNSS_MODE": {
+      "shortDesc": "GNSS 星座配置",
+      "longDesc": "第 1 个 GPS 启用的卫星系统位掩码；全部不勾选或设为 0 表示保持 GPS 当前配置。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "GPS（美国）",
+        "1": "SBAS",
+        "2": "Galileo（伽利略）",
+        "3": "北斗（BeiDou）",
+        "4": "IMES",
+        "5": "QZSS",
+        "6": "GLONASS（格洛纳斯）"
+      },
+      "aliases": [
+        "GPS_GNSS_MODE"
+      ],
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS1_TYPE": {
+      "shortDesc": "第 1 个 GPS 类型",
+      "longDesc": "第 1 个 GPS 接收机的类型。通常设为 1（自动检测）或实际协议类型；未列出的厂商/协议取值回退英文。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无",
+        "1": "自动检测",
+        "2": "uBlox",
+        "5": "NMEA",
+        "6": "SiRF",
+        "7": "HIL 仿真",
+        "8": "SwiftNav",
+        "9": "DroneCAN",
+        "10": "SBF",
+        "11": "GSOF",
+        "13": "ERB",
+        "14": "MAVLink",
+        "15": "NOVA",
+        "16": "Hemisphere NMEA",
+        "19": "MSP",
+        "20": "AllyStar",
+        "21": "外部 AHRS"
+      },
+      "note": "4.7 参数名为 GPS1_TYPE，旧版为 GPS_TYPE；部分厂商协议取值需按固件版本复核。",
+      "aliases": [
+        "GPS_TYPE"
+      ],
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS2_TYPE": {
+      "shortDesc": "第 2 个 GPS 类型",
+      "longDesc": "第 2 个 GPS 接收机的类型；未安装则设为 0。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "无",
+        "1": "自动检测",
+        "2": "uBlox",
+        "5": "NMEA",
+        "9": "DroneCAN",
+        "14": "MAVLink",
+        "19": "MSP",
+        "20": "AllyStar"
+      },
+      "note": "4.7 参数名为 GPS2_TYPE，旧版为 GPS_TYPE2。",
+      "aliases": [
+        "GPS_TYPE2"
+      ],
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_AUTO_CONFIG": {
+      "shortDesc": "自动配置 GPS",
+      "longDesc": "是否让飞控按参数和默认设置自动配置 GPS：0 关闭，1 仅串口 GPS，2 同时包括 DroneCAN。",
+      "confidence": "high",
+      "values": {
+        "0": "关闭",
+        "1": "仅串口 GPS",
+        "2": "包括 DroneCAN"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_AUTO_SWITCH": {
+      "shortDesc": "GPS 自动切换",
+      "longDesc": "多 GPS 时的切换策略：0 使用主 GPS，1 选定位最好的，2 融合，4 主 GPS 有 3D 定位时优先使用。",
+      "confidence": "high",
+      "values": {
+        "0": "使用主 GPS",
+        "1": "选定位最好的",
+        "2": "融合",
+        "4": "主 GPS 有 3D 定位时使用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_BLEND_MASK": {
+      "shortDesc": "多 GPS 融合权重项",
+      "longDesc": "GPS_AUTO_SWITCH=2（融合）时，用哪些精度指标计算各 GPS 的权重。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "水平位置",
+        "1": "垂直位置",
+        "2": "速度"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_DRV_OPTIONS": {
+      "shortDesc": "GPS 驱动选项",
+      "longDesc": "GPS 驱动的附加选项位掩码，例如 uBlox 动基线使用 UART2、SBF 使用基准站等。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "uBlox 动基线使用 UART2",
+        "1": "SBF 使用基准站获取 GPS 航向",
+        "2": "使用 115200 波特率",
+        "3": "GPS 间使用专用 CAN 口做动基线",
+        "4": "uBlox 使用椭球高而非海拔高"
+      },
+      "note": "驱动/板型相关，按实际硬件复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_HDOP_GOOD": {
+      "shortDesc": "HDOP 良好阈值",
+      "longDesc": "视为良好定位的 HDOP 上限（0.01 为单位，100 即 1.0）；用于解锁前检查。",
+      "confidence": "needs-review",
+      "note": "数值单位/范围按固件元数据复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "GPS_INJECT_TO": {
+      "shortDesc": "注入 GPS 数据目标",
+      "longDesc": "地面站注入的原始 GPS 数据发往哪个接收机：0 第 1 个，1 第 2 个，127 全部。",
+      "confidence": "high",
+      "values": {
+        "0": "第 1 个 GPS",
+        "1": "第 2 个 GPS",
+        "127": "全部"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_MIN_ELEV": {
+      "shortDesc": "最低卫星仰角",
+      "longDesc": "参与导航的卫星最低仰角，单位度；设为 -100 表示使用 GPS 模块默认值。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_NAVFILTER": {
+      "shortDesc": "GPS 导航滤波模式",
+      "longDesc": "GPS 模块内部的导航滤波场景设置，按载体运动特性选择。",
+      "confidence": "high",
+      "values": {
+        "0": "便携",
+        "2": "静止",
+        "3": "行人",
+        "4": "车载",
+        "5": "船载",
+        "6": "机载 1G",
+        "7": "机载 2G",
+        "8": "机载 4G"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_PRIMARY": {
+      "shortDesc": "主 GPS 编号",
+      "longDesc": "当 GPS_AUTO_SWITCH=0 或 4 时优先使用的 GPS 编号：0 为第 1 个，1 为第 2 个。",
+      "confidence": "high",
+      "values": {
+        "0": "第 1 个 GPS",
+        "1": "第 2 个 GPS"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_RAW_DATA": {
+      "shortDesc": "GPS 原始数据记录",
+      "longDesc": "记录 GPS 原始数据：uBlox 记录 RXM 消息，Septentrio 写入设备 SD 卡；2 表示上锁后停止、解锁后继续。",
+      "confidence": "high",
+      "values": {
+        "0": "忽略",
+        "1": "始终记录",
+        "2": "上锁时停止（仅 SBF）",
+        "5": "每 5 个采样记录一次（仅 uBlox）"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_SAVE_CFG": {
+      "shortDesc": "保存 GPS 配置",
+      "longDesc": "是否把配置写入 GPS 的非易失存储（主要支持 uBlox 6 及以上）。",
+      "confidence": "high",
+      "values": {
+        "0": "不保存",
+        "1": "保存",
+        "2": "仅在需要时保存"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "GPS_SBAS_MODE": {
+      "shortDesc": "SBAS 增强模式",
+      "longDesc": "是否启用 SBAS 增强系统；2 表示不修改 GPS 内当前设置。某些地区 SBAS 基线过长时可关闭。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用",
+        "2": "不修改"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_ACCEL_FILTER": {
+      "shortDesc": "加速度计低通滤波",
+      "longDesc": "加速度计滤波截止频率，单位 Hz；振动大时可降低，0 表示不滤波（不推荐）。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_ENABLE_MASK": {
+      "shortDesc": "启用的 IMU",
+      "longDesc": "启用哪些 IMU 的位掩码，可用于阻止特定 IMU 启动。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "第 1 个 IMU",
+        "1": "第 2 个 IMU",
+        "2": "第 3 个 IMU",
+        "3": "第 4 个 IMU",
+        "4": "第 5 个 IMU",
+        "5": "第 6 个 IMU"
+      },
+      "note": "板型相关，按实际 IMU 布局复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_FAST_SAMPLE": {
+      "shortDesc": "快速采样 IMU",
+      "longDesc": "对哪些 IMU 启用快速采样（如硬件支持）的位掩码。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "第 1 个 IMU",
+        "1": "第 2 个 IMU",
+        "2": "第 3 个 IMU"
+      },
+      "note": "板型相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_GYRO_FILTER": {
+      "shortDesc": "陀螺仪低通滤波",
+      "longDesc": "陀螺仪滤波截止频率，单位 Hz；振动大时可降低，0 表示不滤波（不推荐）。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_GYRO_RATE": {
+      "shortDesc": "陀螺仪采样率",
+      "longDesc": "启用快速采样的 IMU 的陀螺仪采样率：0 为 1 kHz，1 为 2 kHz，2 为 4 kHz，3 为 8 kHz。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "1 kHz",
+        "1": "2 kHz",
+        "2": "4 kHz",
+        "3": "8 kHz"
+      },
+      "note": "硬件相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_GYR_CAL": {
+      "shortDesc": "陀螺仪自动校准时机",
+      "longDesc": "自动陀螺仪零偏校准时机：0 从不，1 仅启动时。",
+      "confidence": "high",
+      "values": {
+        "0": "从不",
+        "1": "仅启动时"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_HNTC2_ENABLE": {
+      "shortDesc": "启用谐波陷波 2",
+      "longDesc": "启用第 2 组谐波陷波滤波器。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_HNTCH_ENABLE": {
+      "shortDesc": "启用谐波陷波 1",
+      "longDesc": "启用第 1 组谐波陷波滤波器，用于抑制电机和桨叶引起的振动噪声。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_LOG_BAT_MASK": {
+      "shortDesc": "记录 IMU 批采样",
+      "longDesc": "选择记录哪些 IMU 的批采样数据（用于滤波分析），下次重启生效。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "IMU1",
+        "1": "IMU2",
+        "2": "IMU3"
+      },
+      "note": "调试参数。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_LOG_BAT_OPT": {
+      "shortDesc": "批采样选项",
+      "longDesc": "批采样记录选项：按传感器原始速率记录或记录滤波后数据，两者不能同时使用。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "按传感器速率记录",
+        "1": "记录滤波后数据"
+      },
+      "note": "调试参数。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_STILL_THRESH": {
+      "shortDesc": "静止判定阈值",
+      "longDesc": "判定飞行器静止的振动容忍阈值；与机架和电机振动有关，过小可能导致静止误判失败。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_USE": {
+      "shortDesc": "使用第 1 个 IMU",
+      "longDesc": "是否在姿态、速度和位置估计中使用第 1 个 IMU。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_USE2": {
+      "shortDesc": "使用第 2 个 IMU",
+      "longDesc": "是否在姿态、速度和位置估计中使用第 2 个 IMU。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "INS_USE3": {
+      "shortDesc": "使用第 3 个 IMU",
+      "longDesc": "是否在姿态、速度和位置估计中使用第 3 个 IMU。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LAND_ABORT_THR": {
+      "shortDesc": "油门复飞中止",
+      "longDesc": "是否允许油门大于 95% 时中止着陆。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_ALT_LOW_M": {
+      "shortDesc": "减速降落高度",
+      "longDesc": "降落过程中减速到 LAND_SPD_MS 的高度，单位米（4.7 起改为米，旧版为 cm）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用米（旧 LAND_ALT_LOW 为 cm）。",
+      "aliases": [
+        "LAND_ALT_LOW"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LAND_DISARMDELAY": {
+      "shortDesc": "着陆自动上锁延时",
+      "longDesc": "LAND 航点降落后自动上锁的延时，单位秒；0 表示不自动上锁。",
+      "confidence": "needs-review",
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_FLAP_PERCNT": {
+      "shortDesc": "着陆襟翼量",
+      "longDesc": "自动着陆进近和拉平阶段使用的襟翼百分比。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_FLARE_ALT": {
+      "shortDesc": "拉平高度",
+      "longDesc": "自动着陆中锁定航向并开始拉平的高度，单位米；优先级低于 LAND_FLARE_SEC。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_FLARE_SEC": {
+      "shortDesc": "拉平提前时间",
+      "longDesc": "到达着陆点前多少秒锁定航向并拉平，单位秒；按当前高度和下降率计算。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_PF_ALT": {
+      "shortDesc": "预拉平高度",
+      "longDesc": "触发预拉平阶段的高度，单位米；LAND_PF_ARSPD 为 0 时禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_PF_ARSPD": {
+      "shortDesc": "预拉平空速",
+      "longDesc": "预拉平阶段的目标空速，单位 m/s；用于在拉平前减速，0 表示禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_REPOSITION": {
+      "shortDesc": "降落时可重新定位",
+      "longDesc": "是否允许在 LAND 模式、返航降落阶段和自动任务降落时用摇杆调整落点。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁止重新定位",
+        "1": "允许重新定位"
+      },
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LAND_SPD_HIGH_MS": {
+      "shortDesc": "初始降落速度",
+      "longDesc": "降落第一阶段的下降速度，单位 m/s；0 表示使用 WP_SPD_DN。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 LAND_SPEED_HIGH 为 cm/s）。",
+      "aliases": [
+        "LAND_SPEED_HIGH"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LAND_SPD_MS": {
+      "shortDesc": "最终降落速度",
+      "longDesc": "最终降落阶段的下降速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 LAND_SPEED 为 cm/s）。",
+      "aliases": [
+        "LAND_SPEED"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LAND_THR_SLEW": {
+      "shortDesc": "着陆油门变化率",
+      "longDesc": "自动着陆期间的油门变化率，单位 %/s；0 表示使用 THR_SLEWRATE。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LAND_TYPE": {
+      "shortDesc": "自动着陆类型",
+      "longDesc": "选择自动着陆方式：0 标准下滑道，1 Deepstall。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "标准下滑道",
+        "1": "Deepstall"
+      },
+      "note": "特殊着陆方式需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LIM_PITCH_MAX": {
+      "shortDesc": "最大抬头角",
+      "longDesc": "稳定限幅模式下指令的最大抬头角，单位百分之一度（cdeg）。",
+      "confidence": "high",
+      "note": "单位 cdeg（0.01°）。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LIM_PITCH_MIN": {
+      "shortDesc": "最大低头角",
+      "longDesc": "稳定限幅模式下指令的最大低头角，单位百分之一度（cdeg）。",
+      "confidence": "high",
+      "note": "单位 cdeg（0.01°）。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LIM_ROLL_CD": {
+      "shortDesc": "最大坡度角",
+      "longDesc": "稳定限幅模式下指令的最大坡度角，单位百分之一度（cdeg，4500 即 45°）；越大转弯越急，但需防加速失速。",
+      "confidence": "high",
+      "note": "单位 cdeg（0.01°）。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "LOG_BACKEND_TYPE": {
+      "shortDesc": "日志存储后端",
+      "longDesc": "启用哪些日志后端（位掩码）：文件、MAVLink 流或块存储；可同时选择多个。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "文件",
+        "1": "MAVLink",
+        "2": "块存储"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_BITMASK": {
+      "shortDesc": "机载日志记录项",
+      "longDesc": "选择机载日志记录内容的位掩码。通常默认记录常用项；要减小日志体积，优先调整 LOG_FILE_RATEMAX，而不是关闭记录项。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "快速姿态",
+        "1": "中速姿态",
+        "2": "GPS",
+        "3": "系统性能",
+        "4": "控制调参",
+        "5": "导航调参",
+        "6": "遥控输入",
+        "7": "IMU",
+        "8": "任务命令",
+        "9": "电池监测",
+        "10": "遥控输出",
+        "11": "光流",
+        "12": "PID",
+        "13": "罗盘",
+        "15": "相机",
+        "17": "电机/电池",
+        "18": "快速 IMU",
+        "19": "原始 IMU",
+        "20": "视频增稳"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LOG_BLK_RATEMAX": {
+      "shortDesc": "块存储日志最大速率",
+      "longDesc": "块存储后端流式日志的最大记录频率，单位 Hz；0 表示不限制。",
+      "confidence": "needs-review",
+      "note": "固件元数据描述为 mavlink backend，疑为笔误，用途需按固件复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_DISARMED": {
+      "shortDesc": "上锁时也记录日志",
+      "longDesc": "启用后上锁状态也记录日志，文件会很大，但便于排查启动问题。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_FILE_BUFSIZE": {
+      "shortDesc": "日志写缓冲大小",
+      "longDesc": "文件和块存储后端写入前的缓冲区大小（单位 KB）；适当增大可减少 SD 卡日志断档。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_FILE_DSRMROT": {
+      "shortDesc": "上锁时关闭日志文件",
+      "longDesc": "启用后上锁时关闭当前日志文件；若 LOG_DISARMED 也启用，则下次解锁新建文件。仅对文件和块存储有效。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_FILE_MB_FREE": {
+      "shortDesc": "SD 卡保留空闲空间",
+      "longDesc": "为保持 SD 卡剩余空间而自动删除旧日志的阈值，单位 MB；应大于单次最长飞行日志大小。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_FILE_RATEMAX": {
+      "shortDesc": "文件日志最大速率",
+      "longDesc": "文件后端流式日志的最大记录频率，单位 Hz；0 表示不限制。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_FILE_TIMEOUT": {
+      "shortDesc": "日志写入超时",
+      "longDesc": "日志写入失败后等待并关闭文件、停止记录的超时时间，单位秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_MAV_RATEMAX": {
+      "shortDesc": "MAV 日志最大速率",
+      "longDesc": "MAVLink 后端流式日志的最大记录频率，单位 Hz；0 表示不限制。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOG_REPLAY": {
+      "shortDesc": "记录 EKF 回放数据",
+      "longDesc": "启用后记录 EKF 详细状态，用于在地面回放分析卡尔曼滤波器问题。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "LOIT_ACC_MAX_M": {
+      "shortDesc": "盘旋最大修正加速度",
+      "longDesc": "盘旋模式修正位置误差的最大加速度，单位 m/s²；越大修正越激烈。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s²（旧 LOIT_ACC_MAX 为 cm/s²）。",
+      "aliases": [
+        "LOIT_ACC_MAX"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LOIT_ANG_MAX": {
+      "shortDesc": "盘旋最大倾角",
+      "longDesc": "盘旋模式飞手请求的最大倾角，单位度；0 表示使用最大倾角限制的 2/3。",
+      "confidence": "needs-review",
+      "note": "4.7 与 ANGLE_MAX/PSC_ANGLE_MAX 的关系需按固件复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LOIT_BRK_ACC_M": {
+      "shortDesc": "盘旋刹停加速度",
+      "longDesc": "摇杆回中时的刹停加速度，单位 m/s²；越大停得越快。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s²（旧 LOIT_BRK_ACCEL 为 cm/s²）。",
+      "aliases": [
+        "LOIT_BRK_ACCEL"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LOIT_BRK_DELAY": {
+      "shortDesc": "盘旋刹停延时",
+      "longDesc": "摇杆回中后开始刹停的延时，单位秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LOIT_BRK_JRK_M": {
+      "shortDesc": "盘旋刹停加加速度",
+      "longDesc": "摇杆回中刹停时的加加速度（jerk），单位 m/s³；影响刹停时的平顺性。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s³（旧 LOIT_BRK_JERK 为 cm/s³）。",
+      "aliases": [
+        "LOIT_BRK_JERK"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "LOIT_SPEED_MS": {
+      "shortDesc": "盘旋最大水平速度",
+      "longDesc": "盘旋（Loiter）模式下允许的最大水平速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 LOIT_SPEED 为 cm/s）。",
+      "aliases": [
+        "LOIT_SPEED"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MAV_GCS_SYSID": {
+      "shortDesc": "地面站系统 ID",
+      "longDesc": "允许发送遥控覆盖等指令的地面站 MAVLink 系统 ID。默认通常为 255；多地面站组网时按实际设置。",
+      "confidence": "high",
+      "aliases": [
+        "SYSID_MYGCS"
+      ],
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "MAV_SYSID": {
+      "shortDesc": "本机系统 ID",
+      "longDesc": "本飞行器的 MAVLink 系统 ID，用于在同一链路中区分多架飞行器。默认通常为 1，多机同场飞行时需各不相同。",
+      "confidence": "high",
+      "aliases": [
+        "SYSID_THISMAV"
+      ],
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "MIS_OPTIONS": {
+      "shortDesc": "任务选项",
+      "longDesc": "任务选项位掩码，例如重启时清空任务、降落后继续任务。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "重启时清空任务",
+        "2": "降落后继续任务"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "MIS_RESTART": {
+      "shortDesc": "进入自动模式起点",
+      "longDesc": "进入自动模式时从任务开头重新开始还是从上次执行位置继续。",
+      "confidence": "high",
+      "values": {
+        "0": "继续任务",
+        "1": "重新开始任务"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "MIS_TOTAL": {
+      "shortDesc": "任务项总数",
+      "longDesc": "地面站已加载的任务项数量，由地面站维护，不要手动修改。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "MOT_BAT_CURR_MAX": {
+      "shortDesc": "最大电流限油门",
+      "longDesc": "超过该电流时限制最大油门，单位 A；0 表示禁用。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按电机和电调规格复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_BAT_VOLT_MAX": {
+      "shortDesc": "电池补偿最高电压",
+      "longDesc": "电池电压补偿的上限，单位 V；高于此值不再对推力做缩放，推荐约 4.2V×电芯数，0 禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_BAT_VOLT_MIN": {
+      "shortDesc": "电池补偿最低电压",
+      "longDesc": "电池电压补偿的下限，单位 V；低于此值不再对推力做缩放，推荐约 3.3V×电芯数，0 禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_HOVER_LEARN": {
+      "shortDesc": "悬停油门自动学习",
+      "longDesc": "自动学习悬停油门：0 禁用，1 学习但不保存，2 学习并保存。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "学习",
+        "2": "学习并保存"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_PWM_MAX": {
+      "shortDesc": "PWM 输出最大值",
+      "longDesc": "输出给电机的最大 PWM 脉宽，单位微秒，应匹配电调允许的最高油门。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_PWM_MIN": {
+      "shortDesc": "PWM 输出最小值",
+      "longDesc": "输出给电机的最小 PWM 脉宽，单位微秒，应匹配电调允许的最低油门。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_PWM_TYPE": {
+      "shortDesc": "电机输出协议",
+      "longDesc": "选择电机输出的协议类型，支持普通 PWM、OneShot、有刷电机和 DShot；电调必须支持所选协议。",
+      "confidence": "high",
+      "values": {
+        "0": "普通 PWM",
+        "1": "OneShot",
+        "2": "OneShot125",
+        "3": "有刷电机",
+        "4": "DShot150",
+        "5": "DShot300",
+        "6": "DShot600",
+        "7": "DShot1200",
+        "8": "PWM 范围"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SAFE_DISARM": {
+      "shortDesc": "上锁时关闭 PWM",
+      "longDesc": "上锁时是否关闭电机 PWM 输出。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "上锁时仍输出 PWM",
+        "1": "上锁时关闭 PWM"
+      },
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SAFE_TIME": {
+      "shortDesc": "电机安全时限",
+      "longDesc": "解锁/上锁时使能或禁用电机 PWM 输出的延时，单位秒。",
+      "confidence": "needs-review",
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SLEW_DN_TIME": {
+      "shortDesc": "输出下降斜率时间",
+      "longDesc": "输出从满量程降到零的时间，单位秒，范围 0 到 0.5。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SLEW_UP_TIME": {
+      "shortDesc": "输出上升斜率时间",
+      "longDesc": "输出从零升到满量程的时间，单位秒，用于限制输出变化率，范围 0 到 0.5。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SPIN_ARM": {
+      "shortDesc": "解锁怠速油门",
+      "longDesc": "电机开始转动的油门位置，用全部输出范围的 0 到 1 表示；应小于 MOT_SPIN_MIN。",
+      "confidence": "high",
+      "values": {
+        "0.0": "低",
+        "0.1": "默认",
+        "0.2": "高"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SPIN_MAX": {
+      "shortDesc": "最大推力油门",
+      "longDesc": "推力达到饱和的油门位置，用 0 到 1 表示。",
+      "confidence": "high",
+      "values": {
+        "0.9": "低",
+        "0.95": "默认",
+        "1.0": "高"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SPIN_MIN": {
+      "shortDesc": "最小推力油门",
+      "longDesc": "电机开始产生推力的油门位置，用 0 到 1 表示；应大于 MOT_SPIN_ARM。",
+      "confidence": "high",
+      "values": {
+        "0.0": "低",
+        "0.15": "默认",
+        "0.3": "高"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_SPOOL_TIME": {
+      "shortDesc": "电机启动加速时间",
+      "longDesc": "电机从零转速升到最小油门所需时间，单位秒。",
+      "confidence": "needs-review",
+      "note": "安全相关：影响地面启动响应，需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_THST_EXPO": {
+      "shortDesc": "油门曲线指数",
+      "longDesc": "电机推力曲线指数：0 为线性，1 为二阶曲线；用于补偿电调/桨的推力非线性。",
+      "confidence": "needs-review",
+      "note": "需按动力系统（电压、桨、电机）实测调整。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_THST_HOVER": {
+      "shortDesc": "悬停油门值",
+      "longDesc": "飞行器悬停所需的电机推力，用 0 到 1 表示，用于定高和位置控制前馈；可开启 MOT_HOVER_LEARN 自动学习。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "MOT_YAW_HEADROOM": {
+      "shortDesc": "偏航控制余量",
+      "longDesc": "为偏航控制至少保留的 PWM 脉宽范围，单位微秒。",
+      "confidence": "needs-review",
+      "note": "动力系统相关，按需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "NAVL1_DAMPING": {
+      "shortDesc": "L1 阻尼比",
+      "longDesc": "L1 控制的阻尼比；出现航迹超调时按 0.05 递增，一般 0.7 到 0.85。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "NAVL1_LIM_BANK": {
+      "shortDesc": "L1 限坡角",
+      "longDesc": "持续盘旋的海平面坡度限制，单位度；0 表示直接按盘旋半径缩放。",
+      "confidence": "needs-review",
+      "note": "与机型性能和高度相关，需复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "NAVL1_PERIOD": {
+      "shortDesc": "L1 导航周期",
+      "longDesc": "L1 航迹跟踪回路周期，单位秒；是自动模式转弯激进程度的主要参数，默认 20 较保守。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "NAVL1_XTRACK_I": {
+      "shortDesc": "航迹偏差积分增益",
+      "longDesc": "横向偏差积分增益，用于使航迹偏差收敛到零；0 表示禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "NTF_LED_BRIGHT": {
+      "shortDesc": "LED 亮度",
+      "longDesc": "RGB LED 亮度等级；USB 连接时亮度不会高于低档。",
+      "confidence": "high",
+      "values": {
+        "0": "关闭",
+        "1": "低",
+        "2": "中",
+        "3": "高"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "NTF_LED_TYPES": {
+      "shortDesc": "启用的 LED 类型",
+      "longDesc": "启用哪些类型的 LED 通知设备位掩码。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "板载 LED",
+        "1": "内部 ToshibaLED",
+        "2": "外部 ToshibaLED",
+        "3": "外部 PCA9685",
+        "4": "Oreo LED",
+        "5": "DroneCAN",
+        "6": "NCP5623 外部",
+        "7": "NCP5623 内部",
+        "8": "NeoPixel",
+        "9": "ProfiLED",
+        "10": "脚本",
+        "11": "DShot"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "PILOT_ACC_Z": {
+      "shortDesc": "垂直加速度限制",
+      "longDesc": "飞手控制高度时使用的垂直加速度限制，单位 m/s²（4.7 起改为 m/s²，旧版为 cm/s²）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s²（旧 PILOT_ACCEL_Z 为 cm/s²）。",
+      "aliases": [
+        "PILOT_ACCEL_Z"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_SPD_DN": {
+      "shortDesc": "最大下降速度",
+      "longDesc": "飞手手动控制时允许的最大垂直下降速度，单位 m/s；设为 0 时使用 PILOT_SPD_UP。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 PILOT_SPEED_DN 为 cm/s）。",
+      "aliases": [
+        "PILOT_SPEED_DN"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_SPD_UP": {
+      "shortDesc": "最大上升速度",
+      "longDesc": "飞手手动控制时允许的最大垂直上升速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 PILOT_SPEED_UP 为 cm/s）。",
+      "aliases": [
+        "PILOT_SPEED_UP"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_THR_BHV": {
+      "shortDesc": "油门杆行为",
+      "longDesc": "油门杆行为位掩码：弹簧油门从中位反馈、高油门下取消降落、着陆检测后自动上锁等。",
+      "confidence": "needs-review",
+      "bitmask": {
+        "0": "从中位反馈",
+        "1": "高油门取消降落",
+        "2": "着陆检测后上锁"
+      },
+      "note": "与遥控器和安全相关，需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_THR_FILT": {
+      "shortDesc": "油门滤波截止",
+      "longDesc": "高度控制未激活时的油门滤波截止频率，单位 Hz；0 表示禁用。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_TKO_ALT_M": {
+      "shortDesc": "飞手起飞高度",
+      "longDesc": "通过油门杆触发起飞后，定高类模式将爬升到的目标高度，单位米（4.7 起改为米，旧版为 cm）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用米（旧 PILOT_TKOFF_ALT 为 cm）。",
+      "aliases": [
+        "PILOT_TKOFF_ALT"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_Y_EXPO": {
+      "shortDesc": "偏航指数曲线",
+      "longDesc": "飞手偏航输入指数曲线，数值越大摇杆边缘附近响应越快。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "0.1": "极低",
+        "0.2": "低",
+        "0.3": "中",
+        "0.4": "高",
+        "0.5": "极高"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PILOT_Y_RATE": {
+      "shortDesc": "最大偏航速率",
+      "longDesc": "飞手控制的最大偏航角速度，单位度/秒，用于除特技模式外的飞手控制模式。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_ANGLE_MAX": {
+      "shortDesc": "最大允许倾角",
+      "longDesc": "位置/速度控制模式下允许的最大机体倾角，单位度；0 表示使用 ANGLE_MAX。",
+      "confidence": "needs-review",
+      "note": "4.7 参数名与默认值需按固件复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_D_POS_P": {
+      "shortDesc": "垂直位置控制 P 增益",
+      "longDesc": "垂直位置控制器 P 增益，把高度偏差换算成爬升/下降速率。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 PSC_D_POS_P（旧 PSC_POSZ_P）。",
+      "aliases": [
+        "PSC_POSZ_P"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_D_VEL_P": {
+      "shortDesc": "垂直速度控制 P 增益",
+      "longDesc": "垂直速度控制器 P 增益，把期望垂直速度与实际速度之差换算成目标加速度。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 PSC_D_VEL_P（旧 PSC_VELZ_P）。",
+      "aliases": [
+        "PSC_VELZ_P"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_NE_POS_P": {
+      "shortDesc": "水平位置控制 P 增益",
+      "longDesc": "水平位置控制器 P 增益，把位置偏差换算成目标速度，再交给水平速度控制器。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 PSC_NE_POS_P（旧 PSC_POSXY_P）；4.7 位置控制器重构，参数含义需按固件复核。",
+      "aliases": [
+        "PSC_POSXY_P"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_NE_VEL_D": {
+      "shortDesc": "水平速度控制 D 增益",
+      "longDesc": "水平速度控制器 D 增益，抑制速度短时变化。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 PSC_NE_VEL_D（旧 PSC_VELXY_D）。",
+      "aliases": [
+        "PSC_VELXY_D"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_NE_VEL_I": {
+      "shortDesc": "水平速度控制 I 增益",
+      "longDesc": "水平速度控制器 I 增益，消除期望速度与实际速度的长期偏差。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 PSC_NE_VEL_I（旧 PSC_VELXY_I）。",
+      "aliases": [
+        "PSC_VELXY_I"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PSC_NE_VEL_P": {
+      "shortDesc": "水平速度控制 P 增益",
+      "longDesc": "水平速度控制器 P 增益，把期望速度与实际速度之差换算成目标加速度。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 PSC_NE_VEL_P（旧 PSC_VELXY_P）。",
+      "aliases": [
+        "PSC_VELXY_P"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "PTCH2SRV_RLL": {
+      "shortDesc": "转弯俯仰补偿",
+      "longDesc": "转弯时附加的俯仰增益，用于防止转弯掉高或爬升；按 0.05 调整。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "PTCH2SRV_RMAX_DN": {
+      "shortDesc": "最大低头速率",
+      "longDesc": "姿态稳定模式下最大低头俯仰速率，单位度/秒；0 表示不限制。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "PTCH2SRV_RMAX_UP": {
+      "shortDesc": "最大抬头速率",
+      "longDesc": "姿态稳定模式下最大抬头俯仰速率，单位度/秒；0 表示不限制。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "PTCH2SRV_TCONST": {
+      "shortDesc": "俯仰时间常数",
+      "longDesc": "目标俯仰到实际俯仰的时间常数，单位秒；多数机型 0.5 较合适。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_ASSIST_SPEED": {
+      "shortDesc": "垂起辅助速度",
+      "longDesc": "低于该空速时垂起电机提供稳定和升力辅助，单位 m/s；0 表示仅在过渡期间辅助。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_ENABLE": {
+      "shortDesc": "启用 QuadPlane",
+      "longDesc": "启用垂直起降（QuadPlane）功能，默认多旋翼电机从输出 5 开始；2 表示进入 AUTO 时先处于 VTOL AUTO。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用",
+        "2": "启用并优先 VTOL AUTO"
+      },
+      "note": "4.7 垂直起降配置相关，需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_FRAME_CLASS": {
+      "shortDesc": "垂起机架类型",
+      "longDesc": "QuadPlane 多旋翼部分的机架类别。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "未定义",
+        "1": "四旋翼",
+        "2": "六旋翼",
+        "3": "八旋翼",
+        "4": "八旋翼共轴",
+        "5": "Y6 六旋翼",
+        "7": "三旋翼",
+        "10": "单/双旋翼",
+        "12": "十二旋翼",
+        "14": "十旋翼"
+      },
+      "note": "4.7 参数值与垂起机架配置需按固件复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_FRAME_TYPE": {
+      "shortDesc": "垂起机架布局",
+      "longDesc": "QuadPlane 多旋翼部分的电机混控布局。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "十字形 (+)",
+        "1": "X 形",
+        "2": "V 形",
+        "3": "H 形",
+        "4": "V 尾",
+        "5": "A 尾",
+        "10": "Y6B",
+        "11": "Y6F",
+        "12": "BetaFlight X",
+        "13": "DJI X",
+        "14": "顺时针 X",
+        "15": "I 形",
+        "18": "BetaFlight X 反向"
+      },
+      "note": "需按固件复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_LAND_SPEED": {
+      "shortDesc": "垂起着陆速度",
+      "longDesc": "QuadPlane 最终着陆阶段的下降速度，单位 cm/s。",
+      "confidence": "needs-review",
+      "note": "4.7 单位是否改为 m/s 需按固件复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_RTL_MODE": {
+      "shortDesc": "垂起返航模式",
+      "longDesc": "控制返航何时切换为 QRTL：1 进入返航半径后切换，2 VTOL 进近，3 始终 QRTL。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用",
+        "2": "VTOL 进近",
+        "3": "始终 QRTL"
+      },
+      "note": "安全相关：需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_TILT_ENABLE": {
+      "shortDesc": "启用倾转旋翼",
+      "longDesc": "启用倾转旋翼（Tiltrotor）功能。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "note": "需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "Q_TRANS_DECEL": {
+      "shortDesc": "垂起过渡减速度",
+      "longDesc": "固定翼转多旋翼时计算停止距离使用的减速度，单位 m/s²。",
+      "confidence": "needs-review",
+      "note": "需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "RALLY_INCL_HOME": {
+      "shortDesc": "返航点包含家",
+      "longDesc": "返航时是否把 Home 点也作为可用集结点（安全降落点）。",
+      "confidence": "high",
+      "values": {
+        "0": "不包含 Home",
+        "1": "包含 Home"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RALLY_LIMIT_KM": {
+      "shortDesc": "集结点最大距离",
+      "longDesc": "允许使用集结点（Rally Point）的最大距离，单位 km；超出则使用 Home 或按固件策略处理。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RALLY_TOTAL": {
+      "shortDesc": "集结点数量",
+      "longDesc": "当前已加载的集结点数量，由地面站写入，不要手动修改。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC10_OPTION": {
+      "shortDesc": "通道 10 功能",
+      "longDesc": "第 10 遥控通道的辅助功能，例如返航、降落、相机触发、降落伞等；0 表示无功能。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号较多，完整列表见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC11_OPTION": {
+      "shortDesc": "通道 11 功能",
+      "longDesc": "第 11 遥控通道的辅助功能，例如返航、降落、相机触发、降落伞等；0 表示无功能。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号较多，完整列表见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC12_OPTION": {
+      "shortDesc": "通道 12 功能",
+      "longDesc": "第 12 遥控通道的辅助功能，例如返航、降落、相机触发、降落伞等；0 表示无功能。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号较多，完整列表见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC1_DZ": {
+      "shortDesc": "通道 1 死区",
+      "longDesc": "通道 1 在中位或端点附近的 PWM 死区，单位微秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC1_MAX": {
+      "shortDesc": "通道 1 最大 PWM",
+      "longDesc": "通道 1 的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC1_MIN": {
+      "shortDesc": "通道 1 最小 PWM",
+      "longDesc": "通道 1 的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC1_REVERSED": {
+      "shortDesc": "通道 1 反向",
+      "longDesc": "是否反向通道 1 的输入（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC1_TRIM": {
+      "shortDesc": "通道 1 中位 PWM",
+      "longDesc": "通道 1 的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC2_DZ": {
+      "shortDesc": "通道 2 死区",
+      "longDesc": "通道 2 在中位或端点附近的 PWM 死区，单位微秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC2_MAX": {
+      "shortDesc": "通道 2 最大 PWM",
+      "longDesc": "通道 2 的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC2_MIN": {
+      "shortDesc": "通道 2 最小 PWM",
+      "longDesc": "通道 2 的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC2_REVERSED": {
+      "shortDesc": "通道 2 反向",
+      "longDesc": "是否反向通道 2 的输入（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC2_TRIM": {
+      "shortDesc": "通道 2 中位 PWM",
+      "longDesc": "通道 2 的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC3_DZ": {
+      "shortDesc": "通道 3 死区",
+      "longDesc": "通道 3 在中位或端点附近的 PWM 死区，单位微秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC3_MAX": {
+      "shortDesc": "通道 3 最大 PWM",
+      "longDesc": "通道 3 的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC3_MIN": {
+      "shortDesc": "通道 3 最小 PWM",
+      "longDesc": "通道 3 的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC3_REVERSED": {
+      "shortDesc": "通道 3 反向",
+      "longDesc": "是否反向通道 3 的输入（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC3_TRIM": {
+      "shortDesc": "通道 3 中位 PWM",
+      "longDesc": "通道 3 的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC4_DZ": {
+      "shortDesc": "通道 4 死区",
+      "longDesc": "通道 4 在中位或端点附近的 PWM 死区，单位微秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC4_MAX": {
+      "shortDesc": "通道 4 最大 PWM",
+      "longDesc": "通道 4 的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC4_MIN": {
+      "shortDesc": "通道 4 最小 PWM",
+      "longDesc": "通道 4 的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC4_REVERSED": {
+      "shortDesc": "通道 4 反向",
+      "longDesc": "是否反向通道 4 的输入（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC4_TRIM": {
+      "shortDesc": "通道 4 中位 PWM",
+      "longDesc": "通道 4 的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC5_MAX": {
+      "shortDesc": "通道 5 最大 PWM",
+      "longDesc": "通道 5 的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC5_MIN": {
+      "shortDesc": "通道 5 最小 PWM",
+      "longDesc": "通道 5 的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC5_REVERSED": {
+      "shortDesc": "通道 5 反向",
+      "longDesc": "是否反向通道 5 的输入（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC5_TRIM": {
+      "shortDesc": "通道 5 中位 PWM",
+      "longDesc": "通道 5 的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC6_MAX": {
+      "shortDesc": "通道 6 最大 PWM",
+      "longDesc": "通道 6 的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC6_MIN": {
+      "shortDesc": "通道 6 最小 PWM",
+      "longDesc": "通道 6 的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC6_REVERSED": {
+      "shortDesc": "通道 6 反向",
+      "longDesc": "是否反向通道 6 的输入（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC6_TRIM": {
+      "shortDesc": "通道 6 中位 PWM",
+      "longDesc": "通道 6 的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC7_OPTION": {
+      "shortDesc": "通道 7 功能",
+      "longDesc": "第 7 遥控通道的辅助功能，例如返航、降落、相机触发、降落伞等；0 表示无功能。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号较多，完整列表见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC8_OPTION": {
+      "shortDesc": "通道 8 功能",
+      "longDesc": "第 8 遥控通道的辅助功能，例如返航、降落、相机触发、降落伞等；0 表示无功能。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号较多，完整列表见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC9_OPTION": {
+      "shortDesc": "通道 9 功能",
+      "longDesc": "第 9 遥控通道的辅助功能，例如返航、降落、相机触发、降落伞等；0 表示无功能。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号较多，完整列表见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RCMAP_PITCH": {
+      "shortDesc": "俯仰通道",
+      "longDesc": "俯仰（升降舵）对应的遥控器通道号，默认 2；修改后需重启。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RCMAP_ROLL": {
+      "shortDesc": "横滚通道",
+      "longDesc": "横滚（副翼）对应的遥控器通道号，默认 1；修改后需重启。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RCMAP_THROTTLE": {
+      "shortDesc": "油门通道",
+      "longDesc": "油门对应的遥控器通道号，默认 3；修改后需重启。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RCMAP_YAW": {
+      "shortDesc": "偏航通道",
+      "longDesc": "偏航（方向舵）对应的遥控器通道号，默认 4；修改后需重启。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC_OPTIONS": {
+      "shortDesc": "遥控输入选项",
+      "longDesc": "遥控输入选项位掩码，例如忽略接收机/MAVLink 覆盖、记录原始字节、CRSF 遥测直通等。一般保持默认。",
+      "confidence": "needs-review",
+      "note": "接收机协议与安全相关，按需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC_OVERRIDE_TIME": {
+      "shortDesc": "遥控覆盖超时",
+      "longDesc": "RC 覆盖指令的超时时间，单位秒；0 禁用覆盖，-1 表示永不超时。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC_PROTOCOLS": {
+      "shortDesc": "启用的遥控协议",
+      "longDesc": "允许自动检测的遥控协议位掩码。通常设为 1（启用全部协议）；遇到误识别时只勾选实际使用的协议。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "全部",
+        "1": "PPM",
+        "2": "IBUS",
+        "3": "SBUS",
+        "4": "SBUS_NI",
+        "5": "DSM",
+        "6": "SUMD",
+        "7": "SRXL",
+        "8": "SRXL2",
+        "9": "CRSF",
+        "10": "ST24",
+        "11": "FPORT",
+        "12": "FPORT2",
+        "13": "FastSBUS"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "RC_SPEED": {
+      "shortDesc": "遥控输出刷新率",
+      "longDesc": "发送给电调的输出更新频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_ALTITUDE": {
+      "shortDesc": "返航高度",
+      "longDesc": "RTL 模式相对返航点的目标高度，单位米（4.7 起改为米，旧版 ALT_HOLD_RTL 为 cm）；-1 表示保持当前高度。",
+      "confidence": "needs-review",
+      "note": "4.7 改名 RTL_ALTITUDE 并改用米（旧 ALT_HOLD_RTL 为 cm），需按固件版本复核。",
+      "aliases": [
+        "ALT_HOLD_RTL"
+      ],
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "RTL_ALT_FINAL_M": {
+      "shortDesc": "返航最终高度",
+      "longDesc": "返航或任务结束后的最终阶段高度，单位米；设为 0 表示直接降落。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用米（旧 RTL_ALT_FINAL 为 cm），需按固件版本复核。",
+      "aliases": [
+        "RTL_ALT_FINAL"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_ALT_M": {
+      "shortDesc": "返航高度",
+      "longDesc": "返航前相对返航点爬升的最低高度，单位米（4.7 起改为米，旧版为 cm）；当前高度更高时按当前高度返航。",
+      "confidence": "needs-review",
+      "note": "4.7 改名为 RTL_ALT_M 并改用米；旧名 RTL_ALT，单位为 cm，需按固件版本复核。",
+      "aliases": [
+        "RTL_ALT"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_ALT_TYPE": {
+      "shortDesc": "返航高度类型",
+      "longDesc": "返航高度参考：0 相对返航点，1 相对地形（配合 WP_RFND_USE 选择测距仪或地形数据库）。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "相对返航点",
+        "1": "相对地形"
+      },
+      "note": "地形相关，需按机型配置复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_AUTOLAND": {
+      "shortDesc": "返航后自动着陆",
+      "longDesc": "到达返航点后是否自动开始着陆：1 先到家再降落，2 直接前往着陆序列，3 仅复飞时使用。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "先到家再降落",
+        "2": "直接前往着陆序列",
+        "3": "仅复飞时使用"
+      },
+      "note": "需配合 DO_LAND_START 任务项，按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "RTL_CLIMB_MIN": {
+      "shortDesc": "返航最小爬升",
+      "longDesc": "返航初始阶段强制爬升的高度，单位米；期间坡度限制为 LEVEL_ROLL_LIMIT。",
+      "confidence": "needs-review",
+      "note": "仅适用于 Plane；Copter 4.6 旧名 RTL_CLIMB_MIN（单位 cm）已映射到 Copter 4.7 的 RTL_CLIMB_MIN_M。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "RTL_CLIMB_MIN_M": {
+      "shortDesc": "返航最小爬升",
+      "longDesc": "返航初始阶段强制爬升的高度，单位米（4.7 起改为米，旧版为 cm）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用米（旧 RTL_CLIMB_MIN 为 cm）。Plane 4.7 另有同名 RTL_CLIMB_MIN（单位米），本条目仅用于 Copter，避免歧义。",
+      "aliases": [
+        "RTL_CLIMB_MIN"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_CONE_SLOPE": {
+      "shortDesc": "返航高度锥斜率",
+      "longDesc": "以返航点为顶点的圆锥斜率，限制返航过程中的最大爬升高度；0 禁用，1 平缓，3 陡峭。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "1": "平缓",
+        "3": "陡峭"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_LOIT_TIME": {
+      "shortDesc": "返航空中悬停时间",
+      "longDesc": "到达返航点上方后、开始最终下降前的悬停时间，单位毫秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_OPTIONS": {
+      "shortDesc": "返航选项",
+      "longDesc": "改变返航模式行为的选项位掩码，例如忽略飞手偏航输入。",
+      "confidence": "high",
+      "bitmask": {
+        "2": "忽略飞手偏航输入"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "RTL_RADIUS": {
+      "shortDesc": "返航盘旋半径",
+      "longDesc": "RTL 模式盘旋圆半径，单位米；0 表示使用 WP_LOITER_RAD，负值逆时针、正值顺时针。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "RTL_SPEED_MS": {
+      "shortDesc": "返航水平速度",
+      "longDesc": "返航时的水平目标速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）；设为 0 时使用 WP_SPD。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 RTL_SPEED 为 cm/s）。",
+      "aliases": [
+        "RTL_SPEED"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "SERIAL0_BAUD": {
+      "shortDesc": "USB 控制台波特率",
+      "longDesc": "USB 控制台使用的波特率。多数 STM32 板可支持到 1500 kbps；设置无法支持的速率可能导致无法连接。",
+      "confidence": "needs-review",
+      "values": {
+        "1": "1200",
+        "2": "2400",
+        "4": "4800",
+        "9": "9600",
+        "19": "19200",
+        "38": "38400",
+        "57": "57600",
+        "111": "111100",
+        "115": "115200",
+        "230": "230400",
+        "256": "256000",
+        "460": "460800",
+        "500": "500000",
+        "921": "921600",
+        "1500": "1500000"
+      },
+      "note": "板型相关。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL0_PROTOCOL": {
+      "shortDesc": "控制台协议",
+      "longDesc": "USB 控制台使用的协议：MAVLink1 或 MAVLink2。",
+      "confidence": "high",
+      "values": {
+        "1": "MAVLink1",
+        "2": "MAVLink2"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL1_BAUD": {
+      "shortDesc": "Telem1 波特率",
+      "longDesc": "Telem1 串口使用的波特率。",
+      "confidence": "needs-review",
+      "values": {
+        "1": "1200",
+        "2": "2400",
+        "4": "4800",
+        "9": "9600",
+        "19": "19200",
+        "38": "38400",
+        "57": "57600",
+        "111": "111100",
+        "115": "115200",
+        "230": "230400",
+        "256": "256000",
+        "460": "460800",
+        "500": "500000",
+        "921": "921600",
+        "1500": "1500000"
+      },
+      "note": "与连接设备匹配，按实际硬件复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL1_PROTOCOL": {
+      "shortDesc": "Telem1 协议",
+      "longDesc": "Telem1 串口协议选择，如 MAVLink、GPS、测距仪、ESC 遥测等。修改后需重启。",
+      "confidence": "needs-review",
+      "values": {
+        "-1": "无",
+        "1": "MAVLink1",
+        "2": "MAVLink2",
+        "3": "Frsky D",
+        "4": "Frsky SPort",
+        "5": "GPS",
+        "9": "测距仪",
+        "10": "FrSky SPort 直通",
+        "16": "ESC 遥测",
+        "18": "光流",
+        "23": "RCIN"
+      },
+      "note": "协议编号较多，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL2_BAUD": {
+      "shortDesc": "Telem2 波特率",
+      "longDesc": "Telem2 串口使用的波特率。",
+      "confidence": "needs-review",
+      "note": "与连接设备匹配。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL2_PROTOCOL": {
+      "shortDesc": "Telem2 协议",
+      "longDesc": "Telem2 串口协议选择。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "完整协议编号见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL3_BAUD": {
+      "shortDesc": "GPS 串口波特率",
+      "longDesc": "Serial3（默认 GPS）串口使用的波特率。",
+      "confidence": "needs-review",
+      "note": "与 GPS 模块匹配。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL3_PROTOCOL": {
+      "shortDesc": "GPS 串口协议",
+      "longDesc": "Serial3（默认 GPS）协议选择；默认用于 GPS。",
+      "confidence": "needs-review",
+      "note": "协议编号见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL4_BAUD": {
+      "shortDesc": "Serial4 波特率",
+      "longDesc": "Serial4 串口使用的波特率。",
+      "confidence": "needs-review",
+      "note": "与连接设备匹配。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL4_PROTOCOL": {
+      "shortDesc": "Serial4 协议",
+      "longDesc": "Serial4 串口协议选择。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "协议编号见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL5_BAUD": {
+      "shortDesc": "Serial5 波特率",
+      "longDesc": "Serial5 串口使用的波特率。",
+      "confidence": "needs-review",
+      "note": "与连接设备匹配。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERIAL5_PROTOCOL": {
+      "shortDesc": "Serial5 协议",
+      "longDesc": "Serial5 串口协议选择。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "协议编号见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO1_FUNCTION": {
+      "shortDesc": "输出 1 功能",
+      "longDesc": "第 1 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO1_MAX": {
+      "shortDesc": "输出 1 最大 PWM",
+      "longDesc": "第 1 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO1_MIN": {
+      "shortDesc": "输出 1 最小 PWM",
+      "longDesc": "第 1 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO1_REVERSED": {
+      "shortDesc": "输出 1 反向",
+      "longDesc": "是否反向第 1 路输出（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO1_TRIM": {
+      "shortDesc": "输出 1 中位 PWM",
+      "longDesc": "第 1 路输出的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO2_FUNCTION": {
+      "shortDesc": "输出 2 功能",
+      "longDesc": "第 2 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO2_MAX": {
+      "shortDesc": "输出 2 最大 PWM",
+      "longDesc": "第 2 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO2_MIN": {
+      "shortDesc": "输出 2 最小 PWM",
+      "longDesc": "第 2 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO2_REVERSED": {
+      "shortDesc": "输出 2 反向",
+      "longDesc": "是否反向第 2 路输出（0 正常，1 反向）。",
+      "confidence": "high",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO2_TRIM": {
+      "shortDesc": "输出 2 中位 PWM",
+      "longDesc": "第 2 路输出的中位（微调）PWM 脉宽，单位微秒，通常为 1500。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO3_FUNCTION": {
+      "shortDesc": "输出 3 功能",
+      "longDesc": "第 3 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO4_FUNCTION": {
+      "shortDesc": "输出 4 功能",
+      "longDesc": "第 4 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO5_FUNCTION": {
+      "shortDesc": "输出 5 功能",
+      "longDesc": "第 5 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO6_FUNCTION": {
+      "shortDesc": "输出 6 功能",
+      "longDesc": "第 6 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO7_FUNCTION": {
+      "shortDesc": "输出 7 功能",
+      "longDesc": "第 7 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO8_FUNCTION": {
+      "shortDesc": "输出 8 功能",
+      "longDesc": "第 8 路输出的功能分配，例如电机、舵机、云台、相机触发、降落伞等；0 表示由任务或 MAVLink 直接控制。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "功能编号与机型相关，完整列表见固件元数据。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO_DSHOT_ESC": {
+      "shortDesc": "DShot 电调类型",
+      "longDesc": "所有输出的 DShot 电调类型，决定可用 DShot 指令范围；0 为不使用 DShot 指令。",
+      "confidence": "high",
+      "values": {
+        "0": "无",
+        "1": "BLHeli32/KISS",
+        "2": "BLHeli_S"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO_DSHOT_RATE": {
+      "shortDesc": "DShot 输出速率",
+      "longDesc": "DShot 输出速率，以循环频率的倍数表示；0 为固定 1 kHz。",
+      "confidence": "high",
+      "values": {
+        "0": "1 kHz",
+        "1": "等于循环频率",
+        "2": "2 倍循环频率",
+        "3": "3 倍循环频率",
+        "4": "4 倍循环频率"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO_RATE": {
+      "shortDesc": "舵机输出频率",
+      "longDesc": "所有输出的默认输出频率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "SERVO_SBUS_RATE": {
+      "shortDesc": "SBUS 输出频率",
+      "longDesc": "SBUS 输出帧率，单位 Hz。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "TECS_APPR_SMAX": {
+      "shortDesc": "进近最大下沉率",
+      "longDesc": "着陆进近阶段的最大下沉率，单位 m/s；0 表示使用 TECS_SINK_MAX。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_CLMB_MAX": {
+      "shortDesc": "最大爬升率",
+      "longDesc": "TECS 请求的最大爬升率，单位 m/s；不要高于低电压时 THR_MAX、巡航空速下能达到的爬升率。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_INTEG_GAIN": {
+      "shortDesc": "TECS 积分增益",
+      "longDesc": "用于消除长期速度和高度误差的积分增益。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_LAND_ARSPD": {
+      "shortDesc": "着陆进近空速",
+      "longDesc": "自动着陆进近阶段的目标空速，单位 m/s；无空速计时改用 TECS_LAND_THR。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_LAND_DAMP": {
+      "shortDesc": "着陆俯仰阻尼",
+      "longDesc": "着陆最终阶段俯仰环路的阻尼增益，应大于 TECS_PTCH_DAMP。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_LAND_PMAX": {
+      "shortDesc": "着陆最大俯仰",
+      "longDesc": "自动着陆最终阶段允许的最大俯仰角，单位度；常用约 10°，0 表示使用 TECS_PITCH_MAX。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_LAND_SINK": {
+      "shortDesc": "着陆下沉率",
+      "longDesc": "自动着陆最终阶段的下沉率，单位 m/s。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_LAND_THR": {
+      "shortDesc": "着陆进近油门",
+      "longDesc": "无空速计时着陆进近阶段的巡航油门百分比；负值表示禁用并使用 TECS_LAND_ARSPD。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_PITCH_MAX": {
+      "shortDesc": "TECS 最大俯仰",
+      "longDesc": "自动油门模式下覆盖 LIM_PITCH_MAX 的俯仰上限，单位度；0 表示使用 LIM_PITCH_MAX。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_PITCH_MIN": {
+      "shortDesc": "TECS 最小俯仰",
+      "longDesc": "自动油门模式下覆盖 LIM_PITCH_MIN 的俯仰下限，单位度；0 表示使用 LIM_PITCH_MIN。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_PTCH_DAMP": {
+      "shortDesc": "TECS 俯仰阻尼",
+      "longDesc": "TECS 俯仰控制的阻尼增益，增大可抑制速度/高度振荡。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_RLL2THR": {
+      "shortDesc": "坡度油门补偿",
+      "longDesc": "由坡度角到油门的增益，用于补偿转弯阻力导致的速度损失；约为 45° 转弯下沉率（m/s）的 10 倍。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_SINK_MAX": {
+      "shortDesc": "最大下沉率",
+      "longDesc": "TECS 请求的最大下降率，单位 m/s；不要超过 THR_MIN、最小俯仰和最大空速下能维持的下降率。",
+      "confidence": "needs-review",
+      "note": "安全相关：需按机型滑翔性能复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_SINK_MIN": {
+      "shortDesc": "最小下沉率",
+      "longDesc": "在 THR_MIN 和巡航空速下的最小下沉率，单位 m/s。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_SPDWEIGHT": {
+      "shortDesc": "TECS 速度权重",
+      "longDesc": "俯仰与油门对高度/空速误差的混合：0 表示俯仰控高度、油门控空速；2 表示相反。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_THR_DAMP": {
+      "shortDesc": "TECS 油门阻尼",
+      "longDesc": "油门需求环路的阻尼增益，增大可增加油门活动以抑制速度和高度振荡。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TECS_TIME_CONST": {
+      "shortDesc": "TECS 时间常数",
+      "longDesc": "高度控制算法的时间常数，单位秒；越小高度修正越快，但可能超调。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TERRAIN_ENABLE": {
+      "shortDesc": "启用地形数据",
+      "longDesc": "启用后飞控会把地形数据缓存到 SD 卡；数据按需向地面站请求，地面站需支持地形请求并能提供地形数据库。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      },
+      "note": "与地面站地形支持和固件版本行为相关，需复核。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "TERRAIN_MARGIN": {
+      "shortDesc": "地形数据容差",
+      "longDesc": "接受地面站地形数据的余量，单位 m；用于兼容旧版地形数据精度。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "TERRAIN_OFS_MAX": {
+      "shortDesc": "地形高度最大修正",
+      "longDesc": "基于解锁时飞行器位于地面的假设，允许对地形高度做的最大修正，单位 m。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "TERRAIN_OPTIONS": {
+      "shortDesc": "地形选项",
+      "longDesc": "改变地形系统行为的选项位掩码，例如禁用下载。",
+      "confidence": "high",
+      "bitmask": {
+        "0": "禁用下载"
+      },
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "TERRAIN_SPACING": {
+      "shortDesc": "地形网格间距",
+      "longDesc": "地形数据网格点间距，单位米，决定 SD 卡地形数据的水平分辨率。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ]
+    },
+    "THROW_MOT_START": {
+      "shortDesc": "抛飞前电机状态",
+      "longDesc": "抛飞模式解锁后等待抛出期间电机状态：0 停止，1 以 MOT_SPIN_MIN 怠速旋转。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "停止",
+        "1": "旋转"
+      },
+      "note": "安全相关：需按操作流程复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "THROW_NEXTMODE": {
+      "shortDesc": "抛飞后切换模式",
+      "longDesc": "抛飞成功后切换到的飞行模式；默认保持在抛飞模式。",
+      "confidence": "high",
+      "values": {
+        "3": "自动",
+        "4": "引导",
+        "5": "盘旋",
+        "6": "返航",
+        "9": "降落",
+        "17": "刹停",
+        "18": "抛飞"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "THROW_TYPE": {
+      "shortDesc": "抛飞方式",
+      "longDesc": "抛飞（Throw）模式的类型：0 向上抛，1 向下投放。",
+      "confidence": "high",
+      "values": {
+        "0": "向上抛",
+        "1": "向下投放"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "THR_FAILSAFE": {
+      "shortDesc": "油门/遥控失控保护",
+      "longDesc": "0 禁用；1 启用，当油门低于 THR_FS_VALUE、接收机丢失有效脉冲或接收机报告失控时触发；2 启用但不执行失控动作。",
+      "confidence": "needs-review",
+      "values": {
+        "0": "禁用",
+        "1": "启用",
+        "2": "启用但不失控动作"
+      },
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "THR_FS_VALUE": {
+      "shortDesc": "油门失控阈值",
+      "longDesc": "油门输入通道低于该 PWM 值时触发油门失控保护，单位微秒；应明显低于正常最低油门。",
+      "confidence": "needs-review",
+      "note": "安全相关：需飞控工程师复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "THR_MAX": {
+      "shortDesc": "最大油门",
+      "longDesc": "除手动模式外使用的最大油门百分比。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "THR_MIN": {
+      "shortDesc": "最小油门",
+      "longDesc": "除手动模式外使用的最小油门百分比；负值在硬件支持时允许反推。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "THR_SLEWRATE": {
+      "shortDesc": "油门变化率",
+      "longDesc": "油门百分比每秒最大变化量，单位 %/s；越小变化越平缓。",
+      "confidence": "needs-review",
+      "note": "与动力系统响应相关，需按机型复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_ALT": {
+      "shortDesc": "起飞目标高度",
+      "longDesc": "TAKEOFF 模式的目标高度，单位米。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_DIST": {
+      "shortDesc": "起飞盘旋距离",
+      "longDesc": "起飞后开始盘旋的距离，单位米；盘旋点在起飞方向前方。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_FLAP_PCNT": {
+      "shortDesc": "起飞襟翼量",
+      "longDesc": "自动起飞时使用的襟翼百分比。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_LVL_ALT": {
+      "shortDesc": "起飞保持水平高度",
+      "longDesc": "TAKEOFF 模式下低于该高度时保持机翼水平，单位米。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_LVL_PITCH": {
+      "shortDesc": "起飞初始爬升俯仰",
+      "longDesc": "初始爬升到 TKOFF_LVL_ALT 的目标俯仰角，单位度。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_ROTATE_SPD": {
+      "shortDesc": "起飞抬轮空速",
+      "longDesc": "开始按任务爬升俯仰抬轮的空速，单位 m/s；0 表示起飞一开始就使用爬升俯仰。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_THR_DELAY": {
+      "shortDesc": "起飞油门延时",
+      "longDesc": "前向加速度检查通过后，延迟多久再检查地速，单位 0.1 秒。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_THR_MAX": {
+      "shortDesc": "起飞最大油门",
+      "longDesc": "自动起飞期间的最大油门百分比；0 表示使用 THR_MAX。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_THR_MINACC": {
+      "shortDesc": "起飞最小加速度",
+      "longDesc": "自动起飞中解除地面速度检查所需的最小前向加速度，单位 m/s²；0 表示禁用加速度检查（适合手抛）。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_THR_MINSPD": {
+      "shortDesc": "起飞最小地速",
+      "longDesc": "自动起飞解除油门抑制所需的最小 GPS 地速，单位 m/s；适合弹射起飞。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_THR_SLEW": {
+      "shortDesc": "起飞油门变化率",
+      "longDesc": "自动起飞期间的油门变化率，单位 %/s；0 表示使用 THR_SLEWRATE。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TKOFF_TIMEOUT": {
+      "shortDesc": "起飞超时",
+      "longDesc": "自动起飞超时时间，单位秒；超时且地速未达到约 4 m/s 则中止起飞并上锁；0 禁用超时。",
+      "confidence": "needs-review",
+      "note": "安全相关：需复核。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TRIM_THROTTLE": {
+      "shortDesc": "巡航油门",
+      "longDesc": "自动油门模式下维持巡航空速所需的油门百分比；电池电压下降时可能需要更大油门。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TUNE": {
+      "shortDesc": "通道 6 调参项",
+      "longDesc": "通过遥控器通道 6 旋钮调整的参数项，通常是 PID 增益；0 表示不调参。修改后需重启。",
+      "confidence": "needs-review",
+      "note": "可选参数组很多，完整编号见固件元数据；按需复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "TUNE_CHAN": {
+      "shortDesc": "发射机调参通道",
+      "longDesc": "用于发射机调参的遥控通道，应接旋钮或滑块，并使用 TUNE_CHAN_MIN/MAX 的 PWM 范围。",
+      "confidence": "high",
+      "values": {
+        "0": "禁用",
+        "5": "通道 5",
+        "6": "通道 6",
+        "7": "通道 7",
+        "8": "通道 8",
+        "9": "通道 9",
+        "10": "通道 10",
+        "11": "通道 11",
+        "12": "通道 12"
+      },
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TUNE_MAX": {
+      "shortDesc": "通道 6 调参最大值",
+      "longDesc": "通道 6 调参时被调参数的最大值。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "TUNE_MIN": {
+      "shortDesc": "通道 6 调参最小值",
+      "longDesc": "通道 6 调参时被调参数的最小值。",
+      "confidence": "high",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "TUNE_PARAM": {
+      "shortDesc": "发射机调参项",
+      "longDesc": "选择通过发射机调参的参数或参数组；大于 100 表示参数组，小于 50 主要供四旋翼垂起电机使用。",
+      "confidence": "needs-review",
+      "note": "编号较多，完整列表见固件元数据。",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "TUNE_RANGE": {
+      "shortDesc": "发射机调参范围",
+      "longDesc": "调参通道满量程对应的参数变化范围；2 表示从起始值的 0.5 倍到 2 倍。",
+      "confidence": "high",
+      "vehicles": [
+        "Plane"
+      ]
+    },
+    "WP_ACC": {
+      "shortDesc": "任务水平加速度",
+      "longDesc": "自动任务期间的水平加速度，单位 m/s²（4.7 起改为 m/s²，旧版为 cm/s²）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s²（旧 WPNAV_ACCEL 为 cm/s²）。",
+      "aliases": [
+        "WPNAV_ACCEL"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_ACC_Z": {
+      "shortDesc": "任务垂直加速度",
+      "longDesc": "自动任务期间的垂直加速度，单位 m/s²（4.7 起改为 m/s²，旧版为 cm/s²）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s²（旧 WPNAV_ACCEL_Z 为 cm/s²）。",
+      "aliases": [
+        "WPNAV_ACCEL_Z"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_JERK": {
+      "shortDesc": "任务水平加加速度",
+      "longDesc": "自动任务期间的水平加加速度（jerk），单位 m/s³。",
+      "confidence": "needs-review",
+      "note": "4.7 改名（旧 WPNAV_JERK），单位与范围需按固件复核。",
+      "aliases": [
+        "WPNAV_JERK"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_NAVALT_MIN": {
+      "shortDesc": "最小导航高度",
+      "longDesc": "允许开始导航的最低高度，单位米；用于自动起飞和自动降落。",
+      "confidence": "needs-review",
+      "note": "高度参考系需按固件复核。",
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_RADIUS_M": {
+      "shortDesc": "航点到达半径",
+      "longDesc": "判定到达航点的距离阈值，单位米（4.7 起改为米，旧版为 cm）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用米（旧 WPNAV_RADIUS 为 cm）。",
+      "aliases": [
+        "WPNAV_RADIUS"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_SPD": {
+      "shortDesc": "任务水平速度",
+      "longDesc": "自动任务期间的水平目标速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 WPNAV_SPEED 为 cm/s）。",
+      "aliases": [
+        "WPNAV_SPEED"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_SPD_DN": {
+      "shortDesc": "任务下降速度",
+      "longDesc": "自动任务期间的下降速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 WPNAV_SPEED_DN 为 cm/s）。",
+      "aliases": [
+        "WPNAV_SPEED_DN"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_SPD_UP": {
+      "shortDesc": "任务爬升速度",
+      "longDesc": "自动任务期间的爬升速度，单位 m/s（4.7 起改为 m/s，旧版为 cm/s）。",
+      "confidence": "needs-review",
+      "note": "4.7 改名并改用 m/s（旧 WPNAV_SPEED_UP 为 cm/s）。",
+      "aliases": [
+        "WPNAV_SPEED_UP"
+      ],
+      "vehicles": [
+        "Copter"
+      ]
+    },
+    "WP_YAW_BEHAVIOR": {
+      "shortDesc": "任务偏航行为",
+      "longDesc": "任务和返航期间自动控制偏航的方式：保持航向、对准下一航点、或沿 GPS 航迹。",
+      "confidence": "high",
+      "values": {
+        "0": "不改变偏航",
+        "1": "对准下一航点",
+        "2": "对准下一航点（返航除外）",
+        "3": "沿 GPS 航迹方向"
+      },
+      "vehicles": [
+        "Copter"
+      ]
+    }
+  }
+}

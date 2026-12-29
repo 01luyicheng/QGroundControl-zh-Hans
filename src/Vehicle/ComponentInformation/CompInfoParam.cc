@@ -7,6 +7,7 @@
 #include "FirmwarePlugin.h"
 #include "JsonParsing.h"
 #include "JsonSchemaValidator.h"
+#include "ParamZhTranslator.h"
 #include "ParameterMetaData.h"
 #include "QGCLoggingCategory.h"
 #include "Vehicle.h"
@@ -91,28 +92,37 @@ FactMetaData* CompInfoParam::factMetaDataForName(const QString& name, FactMetaDa
 
 FactMetaData* CompInfoParam::_resolveMetaData(const QString& name, FactMetaData::ValueType_t valueType)
 {
+    FactMetaData* resolvedMetaData = nullptr;
+
     if (_noJsonMetadata) {
         // No vehicle-provided metadata — use firmware-bundled metadata
         if (ParameterMetaData* fwMeta = _getParameterMetaData()) {
-            return fwMeta->getMetaDataForFact(name, valueType);
+            resolvedMetaData = fwMeta->getMetaDataForFact(name, valueType);
         }
     } else {
         // Vehicle provided JSON metadata — check exact match then indexed patterns
-        if (FactMetaData* found = _lookupJsonMetaData(name)) {
-            return found;
-        }
+        resolvedMetaData = _lookupJsonMetaData(name);
     }
 
-    // Generic fallback
-    auto* factMetaData = new FactMetaData(valueType, this);
-    const int sep = name.indexOf('_');
-    if (sep > 0) {
-        factMetaData->setGroup(name.left(sep));
+    if (!resolvedMetaData) {
+        // Generic fallback
+        auto* factMetaData = new FactMetaData(valueType, this);
+        const int sep = name.indexOf('_');
+        if (sep > 0) {
+            factMetaData->setGroup(name.left(sep));
+        }
+        if (compId != MAV_COMP_ID_AUTOPILOT1) {
+            factMetaData->setCategory(tr("Component %1").arg(compId));
+        }
+        resolvedMetaData = factMetaData;
     }
-    if (compId != MAV_COMP_ID_AUTOPILOT1) {
-        factMetaData->setCategory(tr("Component %1").arg(compId));
-    }
-    return factMetaData;
+
+    // Overlay the zh-Hans parameter description dictionary on every returned
+    // metadata (no-op unless the ui language is chinese). It only touches the
+    // short/long descriptions - never the name, enums or bitmasks.
+    ParamZhTranslator::apply(resolvedMetaData, vehicle ? vehicle->vehicleClass() : QGCMAVLink::VehicleClassGeneric);
+
+    return resolvedMetaData;
 }
 
 FactMetaData* CompInfoParam::_lookupJsonMetaData(const QString& name)

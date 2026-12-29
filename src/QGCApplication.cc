@@ -27,6 +27,7 @@
 #include "MAVLinkProtocol.h"
 #include "MavlinkSettings.h"
 #include "MultiVehicleManager.h"
+#include "ParamZhTranslator.h"
 #include "ParameterManager.h"
 #include "QGCCommandLineParser.h"
 #include "QGCCorePlugin.h"
@@ -247,6 +248,9 @@ void QGCApplication::setLanguage()
     // relying on the default QLocale alone is wrong when the selected language is
     // en_US (QLocale::setDefault() is skipped above) on a chinese system locale.
     StatusTextTranslator::setLocale(_locale);
+
+    // Same language gate for the zh-Hans parameter description dictionary.
+    ParamZhTranslator::setLocale(_locale);
 
     emit languageChanged(_locale);
 }
