@@ -46,6 +46,7 @@ private slots:
 
     void _gcj02RoundTrip_test_data();
     void _gcj02RoundTrip_test();
+    void _gcj02MatchesReference_test();
     void _gcj02OutsideApproximationIsIdentity_test();
 
     // Property-based tests

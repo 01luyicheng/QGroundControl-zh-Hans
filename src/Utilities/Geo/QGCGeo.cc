@@ -569,7 +569,7 @@ QGeoCoordinate wgs84ToGcj02Unchecked(const QGeoCoordinate& wgs84)
     const double sqrtMagic = std::sqrt(magic2);
 
     const double dLatDeg = (dLat * 180.0) / ((kGcj02A * (1.0 - kGcj02Ee)) / (magic2 * sqrtMagic) * kPi);
-    const double dLonDeg = (dLon * 180.0) / (kGcj02A / (sqrtMagic * std::cos(radLat)) * kPi);
+    const double dLonDeg = (dLon * 180.0) / (kGcj02A / sqrtMagic * std::cos(radLat) * kPi);
 
     return QGeoCoordinate(lat + dLatDeg, lon + dLonDeg, wgs84.altitude());
 }
