@@ -150,4 +150,6 @@ QList<QGeoCoordinate> interpolatePath(const QGeoCoordinate& from, const QGeoCoor
 /// @note Useful for midpoint: interpolateAtDistance(from, to, geodesicDistance(from, to) / 2)
 QGeoCoordinate interpolateAtDistance(const QGeoCoordinate& from, const QGeoCoordinate& to, double distance);
 
-// =====================================================================}  // namespace Geodesy
+// ============================================================================
+
+}  // namespace Geodesy
