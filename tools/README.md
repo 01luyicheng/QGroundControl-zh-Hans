@@ -64,6 +64,7 @@ tools/
 │   └── yamllint.yml         # YAML lint rules
 ├── debuggers/               # Debugger formatters, profiling, Android memory capture, Valgrind suppressions
 ├── generators/              # Code generation (MAVLink enums, config/settings QML)
+├── i18n/                    # i18n helpers: ts baseline, changed-placeholder checks
 ├── moccache/                # Content-addressed cache for Qt moc and qmlcachegen
 ├── qgc_tools/               # Shared policy: Python environment, configure presets, Docker variants
 ├── setup/                   # Environment setup scripts
