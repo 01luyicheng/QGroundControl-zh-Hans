@@ -601,7 +601,7 @@ void GeoTest::_gcj02MatchesReference_test()
 
     // A tenth of a millimetre. The inverse stops once its step is below 1e-10 degrees, so it is well within this.
     constexpr double tolerance = 1e-9;
-    const auto near = [tolerance](const QGeoCoordinate& actual, const QGeoCoordinate& expected) {
+    const auto near = [](const QGeoCoordinate& actual, const QGeoCoordinate& expected) {
         return (qAbs(actual.latitude() - expected.latitude()) < tolerance) && (qAbs(actual.longitude() - expected.longitude()) < tolerance);
     };
     const auto describe = [](const QGeoCoordinate& coordinate) { return QStringLiteral("%1 %2").arg(coordinate.latitude(), 0, 'f', 12).arg(coordinate.longitude(), 0, 'f', 12); };
