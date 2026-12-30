@@ -135,7 +135,7 @@ void ParameterManagerTest::_parameterLoadSucceeds()
 // The numeric parameter progress: how many of the total parameters were already read
 void ParameterManagerTest::_loadedParamCountsMatch()
 {
-    Vehicle* const vehicle = _connectAndWaitForVehicle(MockConfiguration::OptionNone);
+    Vehicle* const vehicle = _connectAndWaitForVehicle(MockConfiguration::FailNone);
     QVERIFY(vehicle);
     ParameterManager* const paramManager = vehicle->parameterManager();
     QVERIFY(paramManager);
