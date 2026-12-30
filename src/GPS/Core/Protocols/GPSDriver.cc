@@ -35,7 +35,7 @@ QString mismatchHint(const GPSReceiverSignatures& signatures, GPSType configured
     }
     QString evidence = match->evidence;
     evidence[0] = evidence[0].toUpper();
-    return QStringLiteral("%1 were received; this looks like a %2 receiver").arg(evidence, gpsReceiverName(match->family->type));
+    return QCoreApplication::translate("GPSDriver", "%1 were received; this looks like a %2 receiver").arg(evidence, gpsReceiverName(match->family->type));
 }
 
 }  // namespace
@@ -128,7 +128,9 @@ bool GPSDriver::_configure(GPSSurveyInspection* inspection, bool positionOutput)
     _state = std::make_unique<State>();
     if (!configuresBase) {
         if (_type != GPSType::ublox) {
-            _state->configurationError = inspection ? QStringLiteral("Survey inspection requires a u-blox base") : QStringLiteral("Position setup requires a u-blox receiver");
+            _state->configurationError = inspection
+                ? QCoreApplication::translate("GPSDriver", "Survey inspection requires a u-blox base")
+                : QCoreApplication::translate("GPSDriver", "Position setup requires a u-blox receiver");
             return false;
         }
         if (_config.baudRate && !gpsValidExplicitBaudRate(_config.baudRate)) {
@@ -205,7 +207,7 @@ bool GPSDriver::_configure(GPSSurveyInspection* inspection, bool positionOutput)
     }
 
     if (_config.baudRate && _transport.fixedBaudrate() && _config.baudRate != _transport.fixedBaudrate()) {
-        _state->configurationError = QStringLiteral("Selected baud rate differs from the transport's fixed baud rate");
+        _state->configurationError = QCoreApplication::translate("GPSDriver", "Selected baud rate differs from the transport's fixed baud rate");
         qCWarning(GPSDriverLog) << _state->configurationError;
         return false;
     }
@@ -214,7 +216,8 @@ bool GPSDriver::_configure(GPSSurveyInspection* inspection, bool positionOutput)
     }
     const GPSReceiverFamily* family = gpsReceiverFamily(_type);
     if (!family) {
-        _state->configurationError = QStringLiteral("Unsupported GPS type: %1").arg(QLatin1StringView(QMetaEnum::fromType<GPSType>().valueToKey(static_cast<int>(_type))));
+        _state->configurationError =
+            QCoreApplication::translate("GPSDriver", "Unsupported GPS type: %1").arg(QLatin1StringView(QMetaEnum::fromType<GPSType>().valueToKey(static_cast<int>(_type))));
         qCWarning(GPSDriverLog) << "Unsupported GPS type:" << _type;
         return false;
     }
@@ -289,7 +292,7 @@ bool GPSDriver::_configureDetected(GPSRuntimeIO io, GPSRuntimeObserver observer,
          .surveyAction = config.surveyAction,
          .detectedBaud = detection.baud,
          .expected = config.expected},
-        baudrate, QStringLiteral("Detected %1 receiver at %2 baud").arg(name).arg(detection.baud));
+        baudrate, QCoreApplication::translate("GPSDriver", "Detected %1 receiver at %2 baud").arg(name).arg(detection.baud));
 }
 
 bool GPSDriver::_configureFamily(const GPSReceiverFamily& family, GPSRuntimeIO io, GPSRuntimeObserver observer, const GPSConfig& config, unsigned baudrate, const QString& detected)
@@ -311,7 +314,7 @@ bool GPSDriver::_configureFamily(const GPSReceiverFamily& family, GPSRuntimeIO i
         const bool differentReceiver = _state->runtime->error() == GPSProtocolError::DifferentReceiver;
         // That text already names both receivers.
         if (!detected.isEmpty() && !differentReceiver) {
-            error = QStringLiteral("%1: %2").arg(detected, error);
+            error = QCoreApplication::translate("GPSDriver", "%1: %2").arg(detected, error);
         } else if (const QString hint = signatures ? mismatchHint(*signatures, family.type) : QString(); !hint.isEmpty()) {
             error += (error.endsWith(u'.') ? QStringLiteral(" ") : QStringLiteral(". ")) + hint;
         }

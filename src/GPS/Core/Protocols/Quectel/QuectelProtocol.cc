@@ -225,9 +225,9 @@ bool Protocol::Attempt::run(GPSConfig config, unsigned& baud)
     const auto* survey = std::get_if<GPSBaseStationConfig::SurveyIn>(&config.base.mode);
     if (std::holds_alternative<GPSBaseStationConfig::ReceiverAveraging>(config.base.mode) ||
         (survey && (survey->duration > Plan::MAXIMUM_SURVEY_DURATION || survey->accuracyMeters > Plan::MAXIMUM_SURVEY_ACCURACY_METERS))) {
-        return _fail(QStringLiteral(
-            "Unsupported LG290P configuration: use native 1 Hz observation count (maximum 86400) and "
-            "3D position accuracy threshold (maximum 1000 m), not receiver-managed survey"));
+        return _fail(QCoreApplication::translate("QuectelProtocol",
+                                                 "Unsupported LG290P configuration: use native 1 Hz observation count (maximum 86400) and "
+                                                 "3D position accuracy threshold (maximum 1000 m), not receiver-managed survey"));
     }
     const auto scope = _channel.deadlineScope(Plan::CONFIGURATION_TIMEOUT);
     _protocol._setBase(config.base.mode);
@@ -244,12 +244,12 @@ bool Protocol::Attempt::run(GPSConfig config, unsigned& baud)
             _channel.failNoAnswer(detection.probed);
             return _fail({});
         }
-        return _fail(QStringLiteral("No verified LG290P(03) identity; receiver configuration was not changed"));
+        return _fail(QCoreApplication::translate("QuectelProtocol", "No verified LG290P(03) identity; receiver configuration was not changed"));
     }
     baud = detection.baud;
     qCDebug(QuectelProtocolLog).noquote() << "Quectel receiver firmware:" << _protocol._firmware;
     if (!_verifyRole(false)) {
-        return _fail(QStringLiteral("LG290P receiver role query failed; no role change was attempted"));
+        return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P receiver role query failed; no role change was attempted"));
     }
 
     bool restarted = false;
@@ -257,48 +257,50 @@ bool Protocol::Attempt::run(GPSConfig config, unsigned& baud)
         // Work from saved settings, not another client's uncommitted changes. A role
         // readback alone cannot distinguish a pending role from the active one.
         if (!_restart(false)) {
-            return _fail(QStringLiteral("LG290P saved role query after restart failed; no persistent change was attempted"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P saved role query after restart failed; no persistent change was attempted"));
         }
         restarted = true;
     }
     if (_role != Plan::BASE_ROLE) {
         if (!config.allowPersistentChanges) {
-            return _fail(QStringLiteral("LG290P role mismatch: save the requested base role externally, reboot and reconnect. "
-                                        "Alternatively, explicitly allow persistent changes for this connection"),
+            return _fail(QCoreApplication::translate("QuectelProtocol",
+                                                     "LG290P role mismatch: save the requested base role externally, reboot and reconnect. "
+                                                     "Alternatively, explicitly allow persistent changes for this connection"),
                          GPSProtocolError::ConsentRequired);
         }
         if (!_changeRole()) {
-            return _fail(QStringLiteral("LG290P role change was rejected or its readback did not match"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P role change was rejected or its readback did not match"));
         }
         if (!_save()) {
-            return _fail(QStringLiteral("LG290P role save failed; receiver activation is not verified"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P role save failed; receiver activation is not verified"));
         }
         if (!_restart()) {
-            return _fail(QStringLiteral("LG290P saved role could not be verified after restart"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P saved role could not be verified after restart"));
         }
         restarted = true;
     }
 
     bool baseChanged = false;
     if (!_verifyBase(false)) {
-        return _fail(QStringLiteral("LG290P base settings query failed; no base change was attempted"));
+        return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P base settings query failed; no base change was attempted"));
     }
     if (!_baseMatches && !config.allowPersistentChanges) {
-        return _fail(QStringLiteral("LG290P base settings mismatch: provision/save the requested ECEF coordinates or survey "
-                                    "observation count/accuracy externally, or explicitly allow persistent changes for this "
-                                    "connection"),
+        return _fail(QCoreApplication::translate("QuectelProtocol",
+                                                 "LG290P base settings mismatch: provision/save the requested ECEF coordinates or survey "
+                                                 "observation count/accuracy externally, or explicitly allow persistent changes for this "
+                                                 "connection"),
                      GPSProtocolError::ConsentRequired);
     }
     if (!_baseMatches) {
         const QByteArray base = Plan::writeBase(config.base.mode, _protocol._fixedECEF, _baseHasDistance);
         if (!_changeBase(base, survey ? std::string_view{} : Plan::FIXED_BASE_LABEL)) {
-            return _fail(QStringLiteral("LG290P base change was rejected or its readback did not match"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P base change was rejected or its readback did not match"));
         }
         if (!_save()) {
-            return _fail(QStringLiteral("LG290P base save failed; receiver activation is not verified"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P base save failed; receiver activation is not verified"));
         }
         if (!_restartWithBase()) {
-            return _fail(QStringLiteral("LG290P saved base settings could not be verified after restart"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P saved base settings could not be verified after restart"));
         }
         baseChanged = true;
     }
@@ -306,22 +308,22 @@ bool Protocol::Attempt::run(GPSConfig config, unsigned& baud)
         qCDebug(QuectelProtocolLog) << "LG290P survey uses accepted 1 Hz observations, not wall time; accuracy filters individual 3D fixes. "
                                        "The receiver itself stores converged coordinates";
         if (!_acknowledge(_surveyRestart, Plan::RESTART_SURVEY_LABEL)) {
-            return _fail(QStringLiteral("LG290P rejected restarting the unchanged, externally saved survey"));
+            return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P rejected restarting the unchanged, externally saved survey"));
         }
         restarted = false;
     }
     if (!_verifySaved(restarted, baseChanged)) {
-        return _fail(QStringLiteral("LG290P restart/readback failed; saved role or base settings do not match the request"));
+        return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P restart/readback failed; saved role or base settings do not match the request"));
     }
 
     _protocol._monitorSurvey(_channel.context());
     const auto baseOutput = Plan::messageRates(Plan::BASE_OUTPUT);
     if (!_channel.runSequence(baseOutput).succeeded()) {
-        return _fail(QStringLiteral("LG290P base message output configuration/readback failed"));
+        return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P base message output configuration/readback failed"));
     }
     const auto nmeaOutput = Plan::messageRates(Plan::NMEA_OUTPUT);
     if (!_channel.runSequence(nmeaOutput).succeeded()) {
-        return _fail(QStringLiteral("LG290P NMEA output configuration/readback failed"));
+        return _fail(QCoreApplication::translate("QuectelProtocol", "LG290P NMEA output configuration/readback failed"));
     }
     _protocol._finishAttempt(_channel.context());
     return true;
@@ -493,7 +495,7 @@ bool Protocol::Attempt::_restart(bool requireRoleMatch)
         }
         const bool identified = _identify(Plan::RESTART_IDENTIFY_TIMEOUT);
         if (_protocol._restartRejected) {
-            _channel.setErrorDetail(QStringLiteral("LG290P rejected PQTMSRR."));
+            _channel.setErrorDetail(QCoreApplication::translate("QuectelProtocol", "LG290P rejected PQTMSRR."));
             break;
         }
         if (identified && _protocol._sawBoot) {
@@ -620,7 +622,7 @@ GPSReceiveUpdates Protocol::_decodeLine(std::string_view line, GPSDecodeContext&
                 _ready = false;
                 _phase = SurveyPhase::Off;
                 _revokeSurvey(context);
-                context.failControl(QStringLiteral("LG290P restarted; its base configuration is no longer verified"));
+                context.failControl(QCoreApplication::translate("QuectelProtocol", "LG290P restarted; its base configuration is no longer verified"));
             }
             return GPSReceiveUpdate::Activity;
         }

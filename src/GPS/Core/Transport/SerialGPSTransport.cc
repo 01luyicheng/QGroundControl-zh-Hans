@@ -142,9 +142,9 @@ bool SerialGPSTransport::_inputBudgetExhausted() const
 
 QString SerialGPSTransport::_errorDetail() const
 {
-    return _inputBudgetExhausted() ? QStringLiteral("Serial GPS input buffer exhausted; reconnect required to restore stream continuity")
+    return _inputBudgetExhausted() ? QCoreApplication::translate("SerialGPSTransport", "Serial GPS input buffer exhausted; reconnect required to restore stream continuity")
         : _serial                  ? _serial->errorString()
-                                   : QStringLiteral("Serial GPS connection is closed");
+                                   : QCoreApplication::translate("SerialGPSTransport", "Serial GPS connection is closed");
 }
 
 void SerialGPSTransport::waitWritten(QDeadlineTimer& deadline)

@@ -100,7 +100,7 @@ void GPSRelayDevice::linkReceived()
         return;
     }
     if (overflowed()) {
-        linkClosed(QStringLiteral("GPS input buffer exhausted; reconnect required to restore stream continuity"), GPSOpenStatus::Error);
+        linkClosed(QCoreApplication::translate("GPSRelayDevice", "GPS input buffer exhausted; reconnect required to restore stream continuity"), GPSOpenStatus::Error);
     } else if (_input->size() > 0) {
         emit readyRead();
     }

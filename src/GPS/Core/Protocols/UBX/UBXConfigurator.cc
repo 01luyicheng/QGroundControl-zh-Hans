@@ -162,7 +162,7 @@ bool Protocol::_readSurvey(GPSCommandChannel& channel)
         return true;
     }
     if (!result.succeeded()) {
-        channel.failControl(QStringLiteral("Could not verify u-blox survey status before configuration"));
+        channel.failControl(QCoreApplication::translate("UBXConfigurator", "Could not verify u-blox survey status before configuration"));
         return false;
     }
     return true;
@@ -241,7 +241,7 @@ bool Protocol::_continueSurvey(GPSCommandChannel& channel)
         ? _transactValset(channel, {.items = {{Cfg::MSGOUT_UBX_NAV_SVIN, Plan::SURVEY_STATUS_RATE}}}).succeeded()
         : _setMessageRateAcknowledged(channel, Plan::LEGACY_SURVEY_STATUS);
     if (enabled && !_hasSurvey()) {
-        channel.failControl(QStringLiteral("The receiver lost its survey while reconnecting"));
+        channel.failControl(QCoreApplication::translate("UBXConfigurator", "The receiver lost its survey while reconnecting"));
         return false;
     }
     return enabled;
@@ -400,7 +400,7 @@ std::optional<uint32_t> Protocol::_readSetting(GPSCommandChannel& channel, uint3
         return static_cast<uint32_t>(_controller.readback().values[0].value);
     }
     if (result.outcome != GPSCommandOutcome::Rejected) {
-        channel.failControl(QStringLiteral("Could not read the u-blox %1").arg(QString::fromLatin1(label)));
+        channel.failControl(QCoreApplication::translate("UBXConfigurator", "Could not read the u-blox %1").arg(QString::fromLatin1(label)));
     }
     return std::nullopt;
 }

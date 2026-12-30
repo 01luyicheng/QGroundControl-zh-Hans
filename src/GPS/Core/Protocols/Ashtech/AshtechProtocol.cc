@@ -288,7 +288,7 @@ void Protocol::_setUpBase(GPSCommandChannel& channel)
         _awaitingSurveyReceipt = false;
         if (!started) {
             _requestSurveyReceipts(false);
-            channel.failControl(QStringLiteral("No matching Ashtech survey-start receipt"));
+            channel.failControl(QCoreApplication::translate("AshtechProtocol", "No matching Ashtech survey-start receipt"));
             return;
         }
         if (!channel.runRequired(Plan::sequence(Plan::STATION, _port))) {

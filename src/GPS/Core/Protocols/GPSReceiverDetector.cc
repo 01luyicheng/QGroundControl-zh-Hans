@@ -149,7 +149,8 @@ GPSReceiverDetection GPSReceiverDetector::detect(unsigned baud, GPSReceiverHint 
         }
         if (status != GPSBaudStatus::Configured) {
             result.error = status == GPSBaudStatus::Cancelled ? GPSProtocolError::Cancelled : GPSProtocolError::Transport;
-            result.errorDetail = status == GPSBaudStatus::Cancelled ? QString() : QStringLiteral("Cannot set the receiver link to %1 baud").arg(rate);
+            result.errorDetail =
+                status == GPSBaudStatus::Cancelled ? QString() : QCoreApplication::translate("GPSReceiverDetector", "Cannot set the receiver link to %1 baud").arg(rate);
             return result;
         }
         tried.push_back(rate);

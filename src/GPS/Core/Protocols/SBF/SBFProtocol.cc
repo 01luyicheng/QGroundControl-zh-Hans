@@ -10,6 +10,7 @@
 
 #include <QtCore/QByteArray>
 #include <QtCore/QByteArrayView>
+#include <QtCore/QCoreApplication>
 #include <QtCore/QString>
 
 #include "GPSCommandChannel.h"
@@ -214,7 +215,7 @@ bool Protocol::_configureBase(GPSCommandChannel& channel, const GPSBaseStationCo
     }
     QByteArray port;
     if (!detectPort(channel, port)) {
-        channel.failControl(QStringLiteral("No command prompt from the Septentrio receiver"));
+        channel.failControl(QCoreApplication::translate("SBFProtocol", "No command prompt from the Septentrio receiver"));
         return false;
     }
     if (!channel.runRequired(SBF::Plan::port(port, baud))) {
@@ -365,7 +366,7 @@ GPSReceiveUpdates Protocol::_decodePosition(const GPSFrame& frame, GPSDecodeCont
         position.navigation.fixType = GPSPositionReport::FixType::NoFix;
         position.navigation.timestampUs = context.nowUs();
         qCWarning(SBFProtocolLog) << "Unsupported Septentrio position datum:" << unsigned(pvt.datum);
-        context.failControl(QStringLiteral("Septentrio position datum is not WGS84/ITRS"));
+        context.failControl(QCoreApplication::translate("SBFProtocol", "Septentrio position datum is not WGS84/ITRS"));
         _ready = false;
         context.stream().setEnabled(GPSFrameKind::RTCM3, false);
         context.publishSurvey(false, false, {});

@@ -4701,6 +4701,11 @@ Please place your vehicle in water, click the button, and wait. Note that the th
       <source>Trimble receiver sent no $PASHR,POS position output required for base setup</source>
       <translation>Trimble 接收机未发送基准站设置所需的 $PASHR,POS 位置输出</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Ashtech/AshtechProtocol.cc" line="291"/>
+      <source>No matching Ashtech survey-start receipt</source>
+      <translation>未收到匹配的 Ashtech 测量启动回执</translation>
+    </message>
   </context>
   <context>
     <name>AudioOutput</name>
@@ -9109,6 +9114,41 @@ VTOL</translation>
       <source>Receiver configuration failed</source>
       <translation>接收机配置失败</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="38"/>
+      <source>%1 were received; this looks like a %2 receiver</source>
+      <translation>收到了 %1，这看起来像 %2 接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="132"/>
+      <source>Survey inspection requires a u-blox base</source>
+      <translation>基站测量需要 u-blox 基准站</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="133"/>
+      <source>Position setup requires a u-blox receiver</source>
+      <translation>位置设置需要 u-blox 接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="210"/>
+      <source>Selected baud rate differs from the transport's fixed baud rate</source>
+      <translation>所选波特率与传输层固定波特率不同</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="219"/>
+      <source>Unsupported GPS type: %1</source>
+      <translation>不支持的 GPS 类型: %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="294"/>
+      <source>Detected %1 receiver at %2 baud</source>
+      <translation>检测到 %1 接收机，波特率 %2</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSDriver.cc" line="316"/>
+      <source>%1: %2</source>
+      <translation>%1: %2</translation>
+    </message>
   </context>
   <context>
     <name>GPSIndicator</name>
@@ -9587,6 +9627,26 @@ VTOL</translation>
       <extracomment>%1 is a receiver manufacturer; %2 explains the unsupported request</extracomment>
       <translation>检测到 %1 接收机：%2</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Core/Common/GPSReceiverConfig.cc" line="103"/>
+      <source>Select a valid serial baud rate</source>
+      <translation>请选择有效的串口波特率</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Common/GPSReceiverConfig.cc" line="105"/>
+      <source>The selected survey action requires a compatible u-blox base</source>
+      <translation>所选测量动作需要兼容的 u-blox 基准站</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Common/GPSReceiverConfig.cc" line="109"/>
+      <source>This receiver cannot select constellations for RTCM corrections</source>
+      <translation>此接收机不能为 RTCM 改正数据选择星座</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Common/GPSReceiverConfig.cc" line="125"/>
+      <source>Found %1 where the RTK base was %2, and left it unchanged. To use it as the base, check the base settings and antenna, then connect.</source>
+      <translation>检测到 %1，原 RTK 基准站为 %2，已保持不变。如要将其用作基准站，请检查基准站设置和天线，然后重新连接。</translation>
+    </message>
   </context>
   <context>
     <name>GPSReceiverConnectionPolicy</name>
@@ -9689,6 +9749,11 @@ VTOL</translation>
       <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="206"/>
       <source>The receiver link cannot run at %1 baud</source>
       <translation>接收机链路无法以 %1 波特率运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="152"/>
+      <source>Cannot set the receiver link to %1 baud</source>
+      <translation>无法将接收机链路设置为 %1 波特率</translation>
     </message>
   </context>
   <context>
@@ -24231,6 +24296,101 @@ Error description:
       <source> Receiver settings may have changed; no rollback was attempted.</source>
       <translation> 接收机设置可能已改变，未尝试回滚。</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="229"/>
+      <source>Unsupported LG290P configuration: use native 1 Hz observation count (maximum 86400) and 3D position accuracy threshold (maximum 1000 m), not receiver-managed survey</source>
+      <translation>不支持的 LG290P 配置：请使用原生 1 Hz 观测次数（最大 86400）和 3D 位置精度阈值（最大 1000 m），而非接收机自管测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="247"/>
+      <source>No verified LG290P(03) identity; receiver configuration was not changed</source>
+      <translation>未验证 LG290P(03) 身份；接收机配置未更改</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="252"/>
+      <source>LG290P receiver role query failed; no role change was attempted</source>
+      <translation>LG290P 接收机角色查询失败；未尝试更改角色</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="260"/>
+      <source>LG290P saved role query after restart failed; no persistent change was attempted</source>
+      <translation>LG290P 重启后保存角色查询失败；未尝试持久化更改</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="266"/>
+      <source>LG290P role mismatch: save the requested base role externally, reboot and reconnect. Alternatively, explicitly allow persistent changes for this connection</source>
+      <translation>LG290P 角色不匹配：请在外部保存请求的基准站角色，重启并重新连接。或者，为本连接显式允许持久化更改</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="271"/>
+      <source>LG290P role change was rejected or its readback did not match</source>
+      <translation>LG290P 角色更改被拒绝或读回不匹配</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="274"/>
+      <source>LG290P role save failed; receiver activation is not verified</source>
+      <translation>LG290P 角色保存失败；未验证接收机激活</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="277"/>
+      <source>LG290P saved role could not be verified after restart</source>
+      <translation>重启后无法验证 LG290P 保存的角色</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="284"/>
+      <source>LG290P base settings query failed; no base change was attempted</source>
+      <translation>LG290P 基准站设置查询失败；未尝试更改基准站</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="287"/>
+      <source>LG290P base settings mismatch: provision/save the requested ECEF coordinates or survey observation count/accuracy externally, or explicitly allow persistent changes for this connection</source>
+      <translation>LG290P 基准站设置不匹配：请在外部配置/保存请求的 ECEF 坐标或测量观测次数/精度，或为本连接显式允许持久化更改</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="295"/>
+      <source>LG290P base change was rejected or its readback did not match</source>
+      <translation>LG290P 基准站更改被拒绝或读回不匹配</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="298"/>
+      <source>LG290P base save failed; receiver activation is not verified</source>
+      <translation>LG290P 基准站保存失败；未验证接收机激活</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="301"/>
+      <source>LG290P saved base settings could not be verified after restart</source>
+      <translation>重启后无法验证 LG290P 保存的基准站设置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="309"/>
+      <source>LG290P rejected restarting the unchanged, externally saved survey</source>
+      <translation>LG290P 拒绝重启未更改且已在外部保存的测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="314"/>
+      <source>LG290P restart/readback failed; saved role or base settings do not match the request</source>
+      <translation>LG290P 重启/读回失败；保存的角色或基准站设置与请求不符</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="320"/>
+      <source>LG290P base message output configuration/readback failed</source>
+      <translation>LG290P 基准站消息输出配置/读回失败</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="324"/>
+      <source>LG290P NMEA output configuration/readback failed</source>
+      <translation>LG290P NMEA 输出配置/读回失败</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="496"/>
+      <source>LG290P rejected PQTMSRR.</source>
+      <translation>LG290P 拒绝了 PQTMSRR。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Quectel/QuectelProtocol.cc" line="623"/>
+      <source>LG290P restarted; its base configuration is no longer verified</source>
+      <translation>LG290P 已重启；其基准站配置不再被验证</translation>
+    </message>
   </context>
   <context>
     <name>RCChannelMonitor</name>
@@ -26000,6 +26160,16 @@ Error description:
       <extracomment>%1 is a serial device, such as /dev/ttyACM0 or COM3</extracomment>
       <translation>%1 正被其他程序使用</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Core/Transport/SerialGPSTransport.cc" line="145"/>
+      <source>Serial GPS input buffer exhausted; reconnect required to restore stream continuity</source>
+      <translation>串行 GPS 输入缓冲区已耗尽；需重连以恢复数据流连续性</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Transport/SerialGPSTransport.cc" line="147"/>
+      <source>Serial GPS connection is closed</source>
+      <translation>串行 GPS 连接已关闭</translation>
+    </message>
   </context>
   <context>
     <name>SerialLink</name>
@@ -27626,6 +27796,21 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="470"/>
       <source>u-blox receiver did not start RTCM output after the survey-in</source>
       <translation>基站测量后 u-blox 接收机未开始输出 RTCM</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="165"/>
+      <source>Could not verify u-blox survey status before configuration</source>
+      <translation>配置前无法验证 u-blox 测量状态</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="244"/>
+      <source>The receiver lost its survey while reconnecting</source>
+      <translation>重连时接收机丢失了测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="403"/>
+      <source>Could not read the u-blox %1</source>
+      <translation>无法读取 u-blox %1</translation>
     </message>
   </context>
   <context>
@@ -29689,4 +29874,94 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <translation>内部错误</translation>
     </message>
   </context>
+  <context>
+    <name>GPSCommandChannel</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="77"/>
+      <source>%1 receiver %2 '%3'</source>
+      <translation>%1 接收机 %2 “%3”</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="96"/>
+      <source>The %1 receiver link cannot run at the requested baud rate</source>
+      <translation>%1 接收机链路无法以请求的波特率运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="97"/>
+      <source>No %1 receiver answered at %2 baud</source>
+      <translation>没有 %1 接收机在 %2 波特率响应</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="256"/>
+      <source>Could not write to the %1 receiver</source>
+      <translation>无法向 %1 接收机写入</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="258"/>
+      <source>%1 receiver did not accept the full '%2' command</source>
+      <translation>%1 接收机未完整接受命令 '%2'</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="260"/>
+      <source>Could not write '%2' to the %1 receiver</source>
+      <translation>无法将 '%2' 写入 %1 接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSCommandChannel.cc" line="283"/>
+      <source>Cannot set the receiver link to %1 baud</source>
+      <translation>无法将接收机链路设置为 %1 波特率</translation>
+    </message>
+  </context>
+  <context>
+    <name>UBXDecoder</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXDecoder.cc" line="498"/>
+      <source>The u-blox receiver lost its survey. Reconnect to check the base position.</source>
+      <translation>u-blox 接收机丢失了测量。重连以检查基准站位置。</translation>
+    </message>
+  </context>
+  <context>
+    <name>PassiveProtocol</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Passive/PassiveProtocol.cc" line="121"/>
+      <source>The link cannot run at %1 baud</source>
+      <translation>链路无法以 %1 波特率运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Passive/PassiveProtocol.cc" line="190"/>
+      <source>The link cannot run at any of the supported baud rates</source>
+      <translation>链路无法以任何受支持的波特率运行</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/Passive/PassiveProtocol.cc" line="191"/>
+      <source>No NMEA, UBX, SBF or RTCM output arrived at %1 baud. Select the receiver's baud rate if it reports less often than every two seconds</source>
+      <translation>未在 %1 波特率处收到 NMEA、UBX、SBF 或 RTCM 输出。如果接收机报告频率低于每两秒一次，请选择接收机的波特率</translation>
+    </message>
+  </context>
+  <context>
+    <name>SBFProtocol</name>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/SBF/SBFProtocol.cc" line="218"/>
+      <source>No command prompt from the Septentrio receiver</source>
+      <translation>未收到 Septentrio 接收机的命令提示符</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/SBF/SBFProtocol.cc" line="369"/>
+      <source>Septentrio position datum is not WGS84/ITRS</source>
+      <translation>Septentrio 位置基准不是 WGS84/ITRS</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSRelayDevice</name>
+    <message>
+      <location filename="../src/GPS/Core/Transport/GPSRelayDevice.cc" line="103"/>
+      <source>GPS input buffer exhausted; reconnect required to restore stream continuity</source>
+      <translation>GPS 输入缓冲区已耗尽；需重连以恢复数据流连续性</translation>
+    </message>
+  </context>
+
+
+
+
+
 </TS>

@@ -7,6 +7,7 @@
 #include <variant>
 
 #include <QtCore/QByteArrayView>
+#include <QtCore/QCoreApplication>
 #include <QtCore/QString>
 
 #include "GPSFamilyProtocol.h"
@@ -494,7 +495,7 @@ GPSReceiveUpdates Protocol::_decodeSurveyIn(std::span<const uint8_t> payload, GP
     // A reset may leave navigation streaming even though the receiver has lost its time mode.
     if (_monitorSurvey && _hasSurvey() && !svin.active && !svin.valid) {
         _requests.rtcmActivation = false;
-        context.failControl(QStringLiteral("The u-blox receiver lost its survey. Reconnect to check the base position."));
+        context.failControl(QCoreApplication::translate("UBXDecoder", "The u-blox receiver lost its survey. Reconnect to check the base position."));
     }
     _surveyStatus = svin;
     // NAV-SVIN describes a survey, not the position accepted in fixed mode.

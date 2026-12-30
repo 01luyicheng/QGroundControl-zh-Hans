@@ -7,6 +7,8 @@
 #include <utility>
 #include <variant>
 
+#include <QtCore/QCoreApplication>
+
 #include "GPSCommandChannel.h"
 #include "GPSFamilyProtocol.h"
 #include "GPSNMEAStream.h"
@@ -116,7 +118,7 @@ public:
                 return false;
             }
         } else if (!channel.setBaudrate(baud)) {
-            channel.failControl(QStringLiteral("The link cannot run at %1 baud").arg(baud));
+            channel.failControl(QCoreApplication::translate("PassiveProtocol", "The link cannot run at %1 baud").arg(baud));
             return false;
         }
         _ready = true;
@@ -184,10 +186,12 @@ private:
         _listening = false;
         if (!listened.found) {
             // A link failure or a stop is already recorded, and stays.
-            channel.failControl(listened.probed.empty() ? QStringLiteral("The link cannot run at any of the supported baud rates")
-                                                        : QStringLiteral("No NMEA, UBX, SBF or RTCM output arrived at %1 baud. Select the receiver's baud "
-                                                                         "rate if it reports less often than every two seconds")
-                                                              .arg(gpsRateList(listened.probed)));
+            channel.failControl(
+                listened.probed.empty()
+                    ? QCoreApplication::translate("PassiveProtocol", "The link cannot run at any of the supported baud rates")
+                    : QCoreApplication::translate(
+                          "PassiveProtocol", "No NMEA, UBX, SBF or RTCM output arrived at %1 baud. Select the receiver's baud rate if it reports less often than every two seconds")
+                          .arg(gpsRateList(listened.probed)));
             return 0;
         }
         _listenedRate = listened.baud;

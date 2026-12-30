@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QScopeGuard>
 #include <QtCore/QScopedValueRollback>
 #include <QtCore/QStringList>
@@ -73,7 +74,7 @@ void GPSCommandChannel::failControl(const QString& detail)
 QString GPSCommandChannel::_commandFailure(const QByteArray& label, GPSCommandOutcome outcome) const
 {
     const QString verb = outcome == GPSCommandOutcome::Rejected ? QStringLiteral("rejected") : QStringLiteral("did not acknowledge");
-    return QStringLiteral("%1 receiver %2 '%3'").arg(gpsReceiverName(_runtime.family().type), verb, QString::fromUtf8(label));
+    return QCoreApplication::translate("GPSCommandChannel", "%1 receiver %2 '%3'").arg(gpsReceiverName(_runtime.family().type), verb, QString::fromUtf8(label));
 }
 
 void GPSCommandChannel::failSequence(const GPSCommandSequence::Result& result)
@@ -92,8 +93,8 @@ void GPSCommandChannel::_describeFailure()
 void GPSCommandChannel::failNoAnswer(std::span<const unsigned> rates)
 {
     const QString receiver = gpsReceiverName(_runtime.family().type);
-    failControl(rates.empty() ? QStringLiteral("The %1 receiver link cannot run at the requested baud rate").arg(receiver)
-                              : QStringLiteral("No %1 receiver answered at %2 baud").arg(receiver, gpsRateList(rates)));
+    failControl(rates.empty() ? QCoreApplication::translate("GPSCommandChannel", "The %1 receiver link cannot run at the requested baud rate").arg(receiver)
+                              : QCoreApplication::translate("GPSCommandChannel", "No %1 receiver answered at %2 baud").arg(receiver, gpsRateList(rates)));
 }
 
 bool GPSCommandChannel::acceptModel(const QByteArray& model, const QString& identity, const GPSKnownReceiver& expected)
@@ -252,11 +253,11 @@ bool GPSCommandChannel::write(QByteArrayView bytes)
         const QString receiver = gpsReceiverName(_runtime.family().type);
         const QString command = _commandCompleted ? QString() : QString::fromUtf8(_command.command);
         if (command.isEmpty()) {
-            _errorDetail = QStringLiteral("Could not write to the %1 receiver").arg(receiver);
+            _errorDetail = QCoreApplication::translate("GPSCommandChannel", "Could not write to the %1 receiver").arg(receiver);
         } else if (result.acceptedBytes > 0) {
-            _errorDetail = QStringLiteral("%1 receiver did not accept the full '%2' command").arg(receiver, command);
+            _errorDetail = QCoreApplication::translate("GPSCommandChannel", "%1 receiver did not accept the full '%2' command").arg(receiver, command);
         } else {
-            _errorDetail = QStringLiteral("Could not write '%2' to the %1 receiver").arg(receiver, command);
+            _errorDetail = QCoreApplication::translate("GPSCommandChannel", "Could not write '%2' to the %1 receiver").arg(receiver, command);
         }
     }
     finishCommand(result.status == GPSWriteStatus::Cancelled ? GPSCommandOutcome::Cancelled : GPSCommandOutcome::TransportError);
@@ -279,7 +280,7 @@ GPSBaudStatus GPSCommandChannel::_setBaudrate(unsigned baudrate)
         _error = GPSProtocolError::Cancelled;
     } else if (status == GPSBaudStatus::Error) {
         _error = GPSProtocolError::Transport;
-        _errorDetail = QStringLiteral("Cannot set the receiver link to %1 baud").arg(baudrate);
+        _errorDetail = QCoreApplication::translate("GPSCommandChannel", "Cannot set the receiver link to %1 baud").arg(baudrate);
     }
     return status;
 }
