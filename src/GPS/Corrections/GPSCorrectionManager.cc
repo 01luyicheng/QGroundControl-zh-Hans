@@ -76,7 +76,8 @@ GPSCorrectionManager::GPSCorrectionManager(QObject* parent, RuntimeScheduler* sc
     , _lineRate([scheduler = _scheduler]() { return scheduler->nowUs(); }, LINE_RATE_WINDOW)
     , _udpInput(this, _scheduler)
     , _caster(this, _scheduler)
-    , _alerts{.showAlert = alerts.showAlert ? alerts.showAlert : QGC::showCriticalVehicleMessage, .speak = alerts.speak ? alerts.speak : speakCorrectionAlert}
+    , _alerts{.showAlert = alerts.showAlert ? alerts.showAlert : [](const QString& alert) { QGC::showCriticalVehicleMessage(alert); },
+              .speak = alerts.speak ? alerts.speak : speakCorrectionAlert}
 {
     qCDebug(GPSCorrectionManagerLog) << this;
     connect(&_udpInput, &RTCMUdpInput::frameReceived, this, [this](const QString& sender, const QByteArray& data, qint64 receivedAtMs) {
