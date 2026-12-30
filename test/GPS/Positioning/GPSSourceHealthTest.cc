@@ -13,6 +13,7 @@
 #include "GPSObservation.h"
 #include "GPSReceiverReports.h"
 #include "GPSSourceHealth.h"
+#include "GeoidHeight.h"
 #include "ManualScheduler.h"
 #include "MonotonicClock.h"
 #include "Support/GPSTestHelpers.h"
@@ -124,12 +125,12 @@ void GPSSourceHealthTest::_logsOnlyHealthTransitions()
     ManualScheduler scheduler;
     GPSSourceHealth health(nullptr, &scheduler);
     QSignalSpy changed(&health, &GPSSourceHealth::positionChanged);
-    const QString category = QStringLiteral("GPS.Core.GPSSourceHealth");
+    const QString category = QStringLiteral("GPS.Positioning.GPSSourceHealth");
     const TestFixtures::LoggingCategoryFixture logging(category);
     const auto logCount = [&] { return GPSTest::debugMessages(category).size(); };
     const auto initialCount = logCount();
 
-    expectLogMessage("GPS.Core.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*NoData.*Usable")));
+    expectLogMessage("GPS.Positioning.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*NoData.*Usable")));
     health.updateObservation(observation(position(), scheduler, 60));
     verifyExpectedLogMessage();
     QCOMPARE(logCount(), initialCount + 1);
@@ -142,20 +143,20 @@ void GPSSourceHealthTest::_logsOnlyHealthTransitions()
     QCOMPARE(changed.size(), 4);
     QCOMPARE(health._observation().position.coordinate().latitude(), 49.123456);
 
-    expectLogMessage("GPS.Core.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Usable.*Stale")));
+    expectLogMessage("GPS.Positioning.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Usable.*Stale")));
     health.setFreshnessTimeout(50ms);
     verifyExpectedLogMessage();
     QCOMPARE(health.state(), GPSSourceHealth::State::Stale);
     QCOMPARE(logCount(), initialCount + 2);
-    expectLogMessage("GPS.Core.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Stale.*Usable")));
+    expectLogMessage("GPS.Positioning.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Stale.*Usable")));
     health.updateObservation(observation(position(), scheduler));
     verifyExpectedLogMessage();
     QCOMPARE(logCount(), initialCount + 3);
-    expectLogMessage("GPS.Core.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Usable.*Invalid")));
+    expectLogMessage("GPS.Positioning.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Usable.*Invalid")));
     health.invalidatePosition();
     verifyExpectedLogMessage();
     QCOMPARE(logCount(), initialCount + 4);
-    expectLogMessage("GPS.Core.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Invalid.*NoData")));
+    expectLogMessage("GPS.Positioning.GPSSourceHealth", QtDebugMsg, QRegularExpression(QStringLiteral("Position health changed:.*Invalid.*NoData")));
     health.reset();
     verifyExpectedLogMessage();
     QCOMPARE(logCount(), initialCount + 5);
@@ -169,7 +170,7 @@ void GPSSourceHealthTest::_logsOnlyHealthTransitions()
     }
 }
 
-UT_REGISTER_TEST(GPSSourceHealthTest, TestLabel::Unit)
+UT_REGISTER_TEST(GPSSourceHealthTest)
 
 void GPSSourceHealthTest::_retainedMeasurementExpires_data()
 {
@@ -316,8 +317,14 @@ void GPSSourceHealthTest::_consumerPolicies()
     const auto projected = observation.projected(use);
     QVERIFY(projected);
     QCOMPARE(accepted->position, projected->position);
+    // Only a caster still takes the position a base holds, for corrections near it.
+    observation.fixQuality = GPSFixQuality::Static;
+    health.updateObservation(observation);
+    QVERIFY(health.positionHeld());
+    QCOMPARE(health.acceptedObservation(use).has_value(), use == GPSObservation::PositionUse::Gga);
     QVERIFY(scheduler.advanceBy(std::chrono::seconds(5)));
     QVERIFY(!health.acceptedObservation(use));
+    QVERIFY(!health.positionHeld());
 }
 
 void GPSSourceHealthTest::_ggaDoesNotRequireAccuracy()
@@ -356,9 +363,10 @@ void GPSSourceHealthTest::_remoteIdDatum_data()
     QTest::addColumn<double>("ellipsoid");
     QTest::addColumn<double>("expected");
     QTest::addColumn<GPSAltitudeDatum>("expectedDatum");
-    // Without an ellipsoid height the altitude keeps its datum, which Remote ID checks.
+    // An altitude of unknown datum keeps it, which Remote ID checks.
     QTest::newRow("unknown") << GPSAltitudeDatum::Unknown << 500.0 << qQNaN() << 500.0 << GPSAltitudeDatum::Unknown;
-    QTest::newRow("msl-without-geoid") << GPSAltitudeDatum::MeanSeaLevel << 500.0 << qQNaN() << 500.0 << GPSAltitudeDatum::MeanSeaLevel;
+    QTest::newRow("msl-without-ellipsoid") << GPSAltitudeDatum::MeanSeaLevel << 500.0 << qQNaN() << 500.0 + geoidHeight(QGeoCoordinate(47, 8)).value_or(qQNaN())
+                                           << GPSAltitudeDatum::Ellipsoid;
     QTest::newRow("msl-with-ellipsoid") << GPSAltitudeDatum::MeanSeaLevel << 500.0 << 550.0 << 550.0 << GPSAltitudeDatum::Ellipsoid;
     QTest::newRow("ellipsoid-coordinate") << GPSAltitudeDatum::Ellipsoid << 550.0 << qQNaN() << 550.0 << GPSAltitudeDatum::Ellipsoid;
     QTest::newRow("ellipsoid-only") << GPSAltitudeDatum::MeanSeaLevel << qQNaN() << 550.0 << 550.0 << GPSAltitudeDatum::Ellipsoid;
@@ -525,6 +533,8 @@ void GPSSourceHealthTest::_navigationObservation()
     navigation.horizontalDop = 0.8f;
     navigation.speedMetersPerSecond = 2;
     navigation.courseRadians = -std::numbers::pi_v<float> / 2;
+    navigation.courseAccuracyRadians = std::numbers::pi_v<float> / 18;
+    navigation.velocityDownMetersPerSecond = -0.5f;
     navigation.satellitesUsed = 18;
     const auto observation = GPSObservation::fromNavigation(navigation, 1234);
     QVERIFY(observation.usable());
@@ -538,6 +548,21 @@ void GPSSourceHealthTest::_navigationObservation()
     QCOMPARE(observation.horizontalDop, std::optional<double>(0.8f));
     QCOMPARE(observation.satellitesUsed, std::optional<int>(18));
     QVERIFY(qAbs(observation.heading() - 270) < 1e-3);
+    QCOMPARE(observation.velocityDownMetersPerSecond, std::optional<double>(-0.5));
+    // A receiver that does not know its direction of travel reports a wide accuracy with it.
+    navigation.courseAccuracyRadians = std::numbers::pi_v<float>;
+    QVERIFY(qIsNaN(GPSObservation::fromNavigation(navigation, 1235).heading()));
+
+    // The antennas' heading is not the direction of travel.
+    QVERIFY(!observation.antennaHeadingDegrees);
+    navigation.headingDegrees = 12;
+    const auto turned = GPSObservation::fromNavigation(navigation, 1235);
+    QCOMPARE(turned.antennaHeadingDegrees, std::optional<double>(12));
+    QCOMPARE(turned.position.attribute(QGeoPositionInfo::Direction), observation.position.attribute(QGeoPositionInfo::Direction));
+    navigation.headingAccuracyDegrees = 30;
+    QVERIFY(GPSObservation::fromNavigation(navigation, 1235).antennaHeadingDegrees);
+    navigation.headingAccuracyDegrees = 31;
+    QVERIFY(!GPSObservation::fromNavigation(navigation, 1235).antennaHeadingDegrees);
 
     // NMEA receivers without GST report only DOP.
     navigation.fixType = GPSFixQuality::Differential;
@@ -547,8 +572,15 @@ void GPSSourceHealthTest::_navigationObservation()
     QVERIFY(dopOnly.usable());
     QCOMPARE(dopOnly.position.attribute(QGeoPositionInfo::HorizontalAccuracy), GPSObservation::accuracyFromDop(0.5f));
 
-    navigation.fixType = GPSFixQuality::NoFix;
+    // A receiver that reports only the ellipsoid height still gives one above mean sea level.
     navigation.altitudeMslMeters = std::numeric_limits<double>::quiet_NaN();
+    const auto ellipsoidOnly = GPSObservation::fromNavigation(navigation, 1236);
+    QCOMPARE(ellipsoidOnly.altitudeDatum, GPSAltitudeDatum::MeanSeaLevel);
+    QCOMPARE(ellipsoidOnly.position.coordinate().altitude(), 497.5 - geoidHeight(QGeoCoordinate(47.5, 8.25)).value_or(qQNaN()));
+    QCOMPARE(ellipsoidOnly.altitudeEllipsoidMeters, std::optional<double>(497.5));
+
+    navigation.fixType = GPSFixQuality::NoFix;
+    navigation.altitudeEllipsoidMeters = std::numeric_limits<double>::quiet_NaN();
     navigation.utcTimeUs = 0;
     const auto lost = GPSObservation::fromNavigation(navigation, 1235);
     QVERIFY(!lost.hasNavigationSolution());

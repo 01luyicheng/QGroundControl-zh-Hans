@@ -14,6 +14,8 @@ target_sources(
         AutoConnectSettings.h
         BatteryIndicatorSettings.cc
         BatteryIndicatorSettings.h
+        CameraSettings.cc
+        CameraSettings.h
         MavlinkActionsSettings.cc
         MavlinkActionsSettings.h
         FirmwareUpgradeSettings.cc
@@ -50,6 +52,7 @@ target_sources(
         RTKSettings.h
         NTRIPSettings.cc
         NTRIPSettings.h
+        SavedList.h
         SettingsGroup.cc
         SettingsGroup.h
         SettingsManager.cc
@@ -60,8 +63,6 @@ target_sources(
         VideoSettings.h
         MapsSettings.cc
         MapsSettings.h
-        Viewer3DSettings.cc
-        Viewer3DSettings.h
 )
 
 # ----------------------------------------------------------------------------

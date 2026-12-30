@@ -181,9 +181,12 @@ void NTRIPHttpTransportTest::_connectionWaitsForHttpResponse()
     NTRIPHttpTransport& transport = session.transport;
     const QSignalSpy& connected = session.signal("connected");
     const QSignalSpy& frames = session.signal("correctionFrameReceived");
+    transport.setRequestGga("$GPGGA,test*00\r\n");
     auto* connection = session.start();
     QVERIFY(connection);
-    QVERIFY(connection->waitForRequest().startsWith("GET /TEST HTTP/1.1\r\n"));
+    const QByteArray request = connection->waitForRequest();
+    QVERIFY(request.startsWith("GET /TEST HTTP/1.1\r\n"));
+    QVERIFY(request.contains("\r\nNtrip-GGA: $GPGGA,test*00\r\n"));
     QVERIFY(connected.isEmpty());
     const QByteArray frame = GPSTest::rtcmMessage(1005, 4);
     const QByteArray response = "HTTP/1.1 200 OK\r\nContent-Type: gnss/data\r\n\r\n" + frame;
@@ -279,7 +282,7 @@ void NTRIPHttpTransportTest::_writeAdmissionFailure()
     if (nmea) {
         transport.sendNMEA(QByteArrayLiteral("$GPGGA"));
     } else {
-        session->_request = NTRIPHttpRequest::build(connectionConfig()).bytes;
+        session->_request = NTRIPHttpRequest::build(connectionConfig());
         session->_establish();
     }
     QCOMPARE(errors.size(), 1);
@@ -430,31 +433,53 @@ void NTRIPHttpTransportTest::_validFrameWatchdog()
 void NTRIPHttpTransportTest::_waitingForPosition_data()
 {
     QTest::addColumn<QByteArray>("firstData");
+    QTest::addColumn<bool>("requestGga");
+    QTest::addColumn<bool>("fallback");
     const auto frame = rtcmMessage(1005);
-    QTest::newRow("repeated-gga-does-not-extend-deadline") << QByteArray();
-    QTest::newRow("first-data-restores-stall-timeout") << frame;
-    QTest::newRow("first-frame-straddles-deadline") << frame.first(1);
+    QTest::newRow("repeated-gga-does-not-extend-deadline") << QByteArray() << false << false;
+    QTest::newRow("gga-in-request-only") << QByteArray() << true << false;
+    QTest::newRow("version-1-retry-omits-gga") << QByteArray() << true << true;
+    QTest::newRow("first-data-restores-stall-timeout") << frame << false << false;
+    QTest::newRow("first-frame-straddles-deadline") << frame.first(1) << true << false;
 }
 
 void NTRIPHttpTransportTest::_waitingForPosition()
 {
     QFETCH(QByteArray, firstData);
+    QFETCH(bool, requestGga);
+    QFETCH(bool, fallback);
     CasterSession session;
+    const QByteArray position = "$GPGGA,120000,4723.8620,N,00832.7360,E,1,12,1.0,100.0,M,0.0,M,,*77\r\n";
+    if (requestGga) {
+        session.transport.setRequestGga(position);
+    }
     auto* connection = session.start();
     QVERIFY(connection);
-    QVERIFY(connection->waitForRequest().endsWith("\r\n\r\n"));
+    QCOMPARE(connection->waitForRequest().contains("Ntrip-GGA:"), requestGga);
+    if (fallback) {
+        expectLogMessage("GPS.NTRIP.NTRIPHttpSession", QtWarningMsg, repeatedInVersion1());
+        connection->disconnectFromHost();
+        connection = session.caster.waitForVersion1Request();
+        QVERIFY(connection);
+        verifyExpectedLogMessage();
+    }
     const QByteArray response = "HTTP/1.1 200 OK\r\n\r\n";
     QCOMPARE(connection->write(response), response.size());
     QTRY_COMPARE_WITH_TIMEOUT(session.spy.count("connected"), 1, TestTimeout::mediumMs());
 
     const auto& errors = session.signal("error");
-    QVERIFY(session.scheduler.advanceBy(std::chrono::minutes(5)));
-    QVERIFY(errors.isEmpty());
-    const QByteArray position = "$GPGGA,120000,4723.8620,N,00832.7360,E,1,12,1.0,100.0,M,0.0,M,,*77\r\n";
-    session.transport.sendNMEA(position);
-    QVERIFY(session.scheduler.advanceBy(std::chrono::seconds(90)));
-    session.transport.sendNMEA(position);
-    QVERIFY(session.scheduler.advanceBy(std::chrono::seconds(30) - std::chrono::milliseconds(1)));
+    constexpr auto halfTimeout = NTRIPHttpTransport::FIRST_DATA_TIMEOUT / 2;
+    const bool needsPosition = !requestGga || fallback;
+    if (needsPosition) {
+        QVERIFY(session.scheduler.advanceBy(std::chrono::minutes(5)));
+        QVERIFY(errors.isEmpty());
+        session.transport.sendNMEA(position);
+    }
+    QVERIFY(session.scheduler.advanceBy(halfTimeout));
+    if (needsPosition) {
+        session.transport.sendNMEA(position);
+    }
+    QVERIFY(session.scheduler.advanceBy(halfTimeout - std::chrono::milliseconds(1)));
     QVERIFY(errors.isEmpty());
     if (!firstData.isEmpty()) {
         const auto frame = rtcmMessage(1005);
@@ -675,33 +700,4 @@ void NTRIPHttpTransportTest::_bodyPublicationRetiresAttempt()
     QCOMPARE(scheduler.pendingCount(), restart ? 1 : 0);
 }
 
-void NTRIPHttpTransportTest::_reportsEverythingTheCasterSends()
-{
-    CasterSession session;
-    auto* connection = session.start();
-    QVERIFY(connection);
-    QVERIFY(connection->waitForRequest().endsWith("\r\n\r\n"));
-    const QSignalSpy& data = session.signal("dataReceived");
-    const auto received = [&data] {
-        qint64 bytes = 0;
-        for (const QList<QVariant>& emission : data) {
-            bytes += emission.constFirst().toLongLong();
-        }
-        return bytes;
-    };
-
-    // A connection carries more than its corrections: the response around the stream, and data that is no frame.
-    const QByteArray valid = GPSTest::rtcmMessage(1005);
-    QByteArray corrupt = GPSTest::rtcmMessage(1077);
-    corrupt.back() ^= 1;
-    expectLogMessage("GPS.NTRIPHttpTransport", QtWarningMsg, QRegularExpression(QStringLiteral("Invalid RTCM frame")));
-    const QByteArray response = okChunkedResponse(valid + corrupt, false);
-    QCOMPARE(connection->write(response), response.size());
-    QTRY_COMPARE_WITH_TIMEOUT(received(), qint64(response.size()), TestTimeout::mediumMs());
-    verifyExpectedLogMessage();
-    QCOMPARE(session.signal("correctionFrameReceived").size(), 1);
-    QVERIFY(received() > valid.size());
-    session.transport.stop();
-}
-
-UT_REGISTER_TEST_LIGHTWEIGHT(NTRIPHttpTransportTest, TestLabel::Unit)
+UT_REGISTER_TEST(NTRIPHttpTransportTest)

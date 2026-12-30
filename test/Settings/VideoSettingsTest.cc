@@ -1,11 +1,13 @@
 #include "VideoSettingsTest.h"
 
+#include <algorithm>
 #include <memory>
 
+#include <QtCore/QSettings>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
-#include "ColoredSvgImageProvider.h"
+#include "QmlFactory.h"
 #include "QtVideoRecorder.h"
 #include "VideoManager/VideoTestHelpers.h"
 #include "VideoSettings.h"
@@ -25,17 +27,48 @@ FactComboBox {
 
 }  // namespace
 
+void VideoSettingsTest::_testDecoderSettingsShownWithBackendThatTakesThem()
+{
+    VideoSettings videoSettings;
+    QVERIFY(!videoSettings.backendTakesDecoderSettings(VideoSettings::VideoBackendQtMultimedia));
+
+    const QVariantList backends = videoSettings.videoBackend()->enumValues();
+    const bool anyTakesThem =
+        std::any_of(backends.cbegin(), backends.cend(), [&videoSettings](const QVariant& backend) { return videoSettings.backendTakesDecoderSettings(backend.toInt()); });
+    QCOMPARE(videoSettings.forceVideoDecoder()->property("userVisible").toBool(), anyTakesThem);
+}
+
 void VideoSettingsTest::_videoFitEnumMatchesMetaData()
 {
     VideoSettings videoSettings;
     const Fact* const videoFit = videoSettings.videoFit();
-    QCOMPARE(videoFit->enumStrings(), QStringList({QStringLiteral("Fit Width"), QStringLiteral("Fit Height"), QStringLiteral("Fill"), QStringLiteral("No Crop")}));
+    // Nothing of the picture is cut off unless the user asks for it.
+    QCOMPARE(videoFit->rawDefaultValue().toInt(), static_cast<int>(VideoSettings::VideoFitWholePicture));
+    QCOMPARE(videoFit->enumStrings(), QStringList({QStringLiteral("Whole Picture"), QStringLiteral("Fill Window")}));
     const QVariantList values = videoFit->enumValues();
-    QCOMPARE(values.size(), 4);
-    QCOMPARE(values.at(0).toInt(), static_cast<int>(VideoSettings::VideoFitWidth));
-    QCOMPARE(values.at(1).toInt(), static_cast<int>(VideoSettings::VideoFitHeight));
-    QCOMPARE(values.at(2).toInt(), static_cast<int>(VideoSettings::VideoFitFill));
-    QCOMPARE(values.at(3).toInt(), static_cast<int>(VideoSettings::VideoFitNoCrop));
+    QCOMPARE(values.size(), 2);
+    QCOMPARE(values.at(0).toInt(), static_cast<int>(VideoSettings::VideoFitWholePicture));
+    QCOMPARE(values.at(1).toInt(), static_cast<int>(VideoSettings::VideoFitFillWindow));
+}
+
+void VideoSettingsTest::_retiredVideoFitsShowWholePicture()
+{
+    // SettingsFacts ignore QSettings under unit tests, so assert against the stored values rather than the fact.
+    QSettings settings;
+    settings.beginGroup(VideoSettings::settingsGroup);
+    const auto storedAfterStart = [&settings](int stored) {
+        settings.setValue(VideoSettings::videoFitName, stored);
+        const VideoSettings videoSettings;
+        return settings.value(VideoSettings::videoFitName);
+    };
+
+    // Fit Width and Fit Height of older versions give way to the default. The choices still offered are kept.
+    QVERIFY(!storedAfterStart(0).isValid());
+    QVERIFY(!storedAfterStart(1).isValid());
+    for (const int offered : {VideoSettings::VideoFitFillWindow, VideoSettings::VideoFitWholePicture}) {
+        QCOMPARE(storedAfterStart(offered).toInt(), offered);
+    }
+    settings.remove(VideoSettings::videoFitName);
 }
 
 void VideoSettingsTest::_forcedAspectRatioLabelsAreTheirRatios()
@@ -71,11 +104,9 @@ void VideoSettingsTest::_videoSourcesFollowCameras()
     QCOMPARE(fixedSources.first().toString(), QString::fromLatin1(VideoSettings::videoDisabled));
     QVERIFY(fixedSources.contains(QString::fromLatin1(VideoSettings::videoSourceRTSP)));
 
-    VideoTestHelpers::InlineQmlEngine engine;
-    // For the combo box's arrow.
-    engine.addImageProvider(QLatin1String(ColoredSvgImageProvider::ProviderId), new ColoredSvgImageProvider());
+    TestFixtures::QmlFactory engine;
     const std::unique_ptr<QObject> comboBox = engine.create(kVideoSourceComboBoxQml, {{QStringLiteral("fact"), QVariant::fromValue(videoSource)}});
-    QVERIFY2(comboBox, qPrintable(engine.error()));
+    QVERIFY2(comboBox, qPrintable(engine.lastError()));
 
     // Cameras plugged in are offered after the fixed sources, in the settings page's combo box too.
     cameras = {kTestCamera, kOtherTestCamera};
@@ -201,4 +232,4 @@ void VideoSettingsTest::_overriddenVideoSourcesAreKept()
     QCOMPARE(videoSource->enumValues(), sources);
 }
 
-UT_REGISTER_TEST(VideoSettingsTest, TestLabel::Unit)
+UT_REGISTER_TEST(VideoSettingsTest)

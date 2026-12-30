@@ -11,7 +11,7 @@
 #include "ParameterManager.h"
 #include "Vehicle.h"
 
-UT_REGISTER_TEST(BetaflightFirmwarePluginTest, TestLabel::Integration, TestLabel::Vehicle)
+UT_REGISTER_TEST(BetaflightFirmwarePluginTest)
 
 void BetaflightFirmwarePluginTest::init()
 {
@@ -68,7 +68,7 @@ void BetaflightFirmwarePluginTest::_flightModesUseBetaflightNames()
 {
     const QStringList expected = {
         QStringLiteral("Acro"),      QStringLiteral("Angle"), QStringLiteral("Horizon"), QStringLiteral("Alt Hold"), QStringLiteral("Pos Hold"),
-        QStringLiteral("Autopilot"), QStringLiteral("RTL"),   QStringLiteral("Guided"),  QStringLiteral("Land"),
+        QStringLiteral("Autopilot"), QStringLiteral("RTL"),   QStringLiteral("Guided"),  QStringLiteral("Land"),     QStringLiteral("Hold"),
     };
     QTRY_COMPARE_WITH_TIMEOUT(vehicle()->flightModes(), expected, TestTimeout::mediumMs());
     QCOMPARE(vehicle()->flightMode(), QStringLiteral("Angle"));
@@ -93,8 +93,6 @@ void BetaflightFirmwarePluginTest::_startMissionOnGroundSendsMissionStartWithout
 
 void BetaflightFirmwarePluginTest::_startMissionWhileFlyingSwitchesToAutopilot()
 {
-    ignoreLogMessage("Utilities.QGCSensors", QtWarningMsg, QRegularExpression(QStringLiteral("Failed to connect to pressure backend")));
-    ignoreLogMessage("Utilities.QGCSensors", QtWarningMsg, QRegularExpression(QStringLiteral("Error Initializing Pressure Sensor")));
     QVERIFY_TRUE_WAIT(!qIsNaN(vehicle()->altitudeAMSL()->rawValue().toDouble()), TestTimeout::mediumMs());
     vehicle()->guidedModeTakeoff(10.0);
     QVERIFY_TRUE_WAIT(vehicle()->underway(), TestTimeout::mediumMs());
@@ -136,10 +134,7 @@ void BetaflightFirmwarePluginTest::_parameterMetaDataLoaded()
 
 void BetaflightFirmwarePluginTest::_parameterChangeIsSaved()
 {
-    _setParameter(QStringLiteral("AP_LAND_RATE"), 30);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_setParameter(QStringLiteral("AP_LAND_RATE"), 30));
     QVERIFY_TRUE_WAIT(mockLink()->receivedMavCommandCount(MAV_CMD_PREFLIGHT_STORAGE) == 1, TestTimeout::mediumMs());
 }
 
@@ -148,10 +143,7 @@ void BetaflightFirmwarePluginTest::_parameterChangeWhileArmedIsSavedOnDisarm()
     mockLink()->setArmed(true);
     QVERIFY_TRUE_WAIT(vehicle()->armed(), TestTimeout::mediumMs());
 
-    _setParameter(QStringLiteral("AP_LAND_RATE"), 30);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_setParameter(QStringLiteral("AP_LAND_RATE"), 30));
     _flushCommandQueue();
     QCOMPARE(mockLink()->receivedMavCommandCount(MAV_CMD_PREFLIGHT_STORAGE), 0);
 
@@ -173,10 +165,7 @@ void BetaflightFirmwarePluginTest::_parameterChangesDuringSaveAreSaved()
 void BetaflightFirmwarePluginTest::_failedParameterSaveIsRetriedAfterDisarm()
 {
     mockLink()->setStorageCommandNoAck(true);
-    _setParameter(QStringLiteral("AP_LAND_RATE"), 30);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_setParameter(QStringLiteral("AP_LAND_RATE"), 30));
     QTRY_COMPARE_WITH_TIMEOUT(mockLink()->receivedMavCommandCount(MAV_CMD_PREFLIGHT_STORAGE), 1, TestTimeout::mediumMs());
 
     expectAppMessage(QRegularExpression(QStringLiteral("Unable to save Betaflight parameters")));
@@ -198,7 +187,7 @@ void BetaflightFirmwarePluginTest::_actionFlightModes()
     QCOMPARE(plugin->rtlFlightMode(), QStringLiteral("RTL"));
     QCOMPARE(plugin->landFlightMode(), QStringLiteral("Land"));
     QCOMPARE(plugin->takeOffFlightMode(), QStringLiteral("Takeoff"));
-    QCOMPARE(plugin->pauseFlightMode(), QStringLiteral("Guided"));
+    QCOMPARE(plugin->pauseFlightMode(), QStringLiteral("Hold"));
     QCOMPARE(plugin->gotoFlightMode(), QStringLiteral("Guided"));
     QCOMPARE(plugin->stabilizedFlightMode(), QStringLiteral("Angle"));
     QCOMPARE(plugin->takeControlFlightMode(), QStringLiteral("Pos Hold"));
@@ -220,6 +209,10 @@ void BetaflightFirmwarePluginTest::_guidedModeFollowsFlightMode()
 
     vehicle()->setGuidedMode(true);
     QTRY_COMPARE_WITH_TIMEOUT(vehicle()->flightMode(), QStringLiteral("Guided"), TestTimeout::mediumMs());
+    QVERIFY(_plugin()->isGuidedMode(vehicle()));
+
+    vehicle()->setFlightMode(QStringLiteral("Hold"));
+    QTRY_COMPARE_WITH_TIMEOUT(vehicle()->flightMode(), QStringLiteral("Hold"), TestTimeout::mediumMs());
     QVERIFY(_plugin()->isGuidedMode(vehicle()));
 }
 

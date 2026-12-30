@@ -1,5 +1,6 @@
 #include "VideoSettings.h"
 
+#include <QtCore/QSettings>
 #include <QtCore/QVariantList>
 #include <QtMultimedia/QMediaDevices>
 
@@ -14,8 +15,8 @@ bool hasPipelineSettings()
     return VideoBackend::instance().capabilities().pipelineSettings;
 }
 
-/// Whether a receiver of this build takes the decoder settings and the RTP jitter latency: GStreamer's or the
-/// experimental FFmpeg one.
+/// Whether a receiver of this build takes the decoder settings, the RTP jitter latency and self-signed certificates:
+/// GStreamer's or the experimental FFmpeg one.
 bool hasDecoderSettings()
 {
 #ifdef QGC_FFMPEG_VIDEO
@@ -29,6 +30,13 @@ bool hasDecoderSettings()
 
 DECLARE_SETTINGGROUP(Video, "Video")
 {
+    // Older versions also offered Fit Width (0) and Fit Height (1), which give way to the default.
+    QSettings settings;
+    settings.beginGroup(_settingsGroup);
+    if (settings.contains(videoFitName) && (settings.value(videoFitName).toInt() < VideoFitFillWindow)) {
+        settings.remove(videoFitName);
+    }
+
     _updateVideoSources();
     (void) connect(new QMediaDevices(this), &QMediaDevices::videoInputsChanged, this, &VideoSettings::_updateVideoSources);
 
@@ -138,17 +146,20 @@ void VideoSettings::_offerChoices(FactMetaData* metaData, Fact* fact, QVariantLi
     }
 }
 
+DECLARE_SETTINGSFACT(VideoSettings, videoRotation)
 DECLARE_SETTINGSFACT(VideoSettings, videoFit)
 DECLARE_SETTINGSFACT(VideoSettings, gridLines)
 DECLARE_SETTINGSFACT(VideoSettings, showTelemetryOverlay)
 DECLARE_SETTINGSFACT(VideoSettings, recordingFormat)
+DECLARE_SETTINGSFACT(VideoSettings, saveTelemetrySubtitles)
 DECLARE_SETTINGSFACT(VideoSettings, maxVideoSize)
 DECLARE_SETTINGSFACT(VideoSettings, enableStorageLimit)
 DECLARE_SETTINGSFACT(VideoSettings, disableWhenDisarmed)
 DECLARE_SETTINGSFACT(VideoSettings, udpUrl)
 DECLARE_SETTINGSFACT(VideoSettings, rtspUrl)
 DECLARE_SETTINGSFACT(VideoSettings, tcpUrl)
-DECLARE_SETTINGSFACT(VideoSettings, maxVideoTiles)
+DECLARE_SETTINGSFACT(VideoSettings, showAllCameras)
+DECLARE_SETTINGSFACT(VideoSettings, showAllStreams)
 DECLARE_SETTINGSFACT(VideoSettings, uvcTileCameraAsMainPicture)
 DECLARE_SETTINGSFACT(VideoSettings, uvcCameraRotation)
 DECLARE_SETTINGSFACT(VideoSettings, uvcCameraMirror)
@@ -204,6 +215,8 @@ DECLARE_SETTINGSFACT(VideoSettings, lowLatencyMode)
 DECLARE_VIDEO_SETTINGSFACT_VISIBLE(rtpJitterLatencyMs, hasDecoderSettings())
 DECLARE_VIDEO_SETTINGSFACT_VISIBLE(audioEnabled, hasPipelineSettings())
 DECLARE_SETTINGSFACT(VideoSettings, rtspAutoReconnect)
+DECLARE_VIDEO_SETTINGSFACT_VISIBLE(acceptSelfSignedCertificates, hasDecoderSettings())
+DECLARE_SETTINGSFACT(VideoSettings, trustedCertificates)
 DECLARE_VIDEO_SETTINGSFACT_VISIBLE(forceCpuVideoPath, VideoBackend::instance().capabilities().gpuVideoPath)
 
 // videoConversionElement reaches the receivers' display sinks as a construct-only property

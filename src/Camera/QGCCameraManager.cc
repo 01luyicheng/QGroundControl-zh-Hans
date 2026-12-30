@@ -1,11 +1,7 @@
 #include "QGCCameraManager.h"
 
-#include <cmath>
-#include <numbers>
-
 #include "CameraMetaData.h"
 #include "FirmwarePlugin.h"
-#include "GimbalControllerSettings.h"
 #include "Joystick.h"
 #include "JoystickManager.h"
 #include "MAVLinkLib.h"
@@ -13,18 +9,15 @@
 #include "MultiVehicleManager.h"
 #include "QGCLoggingCategory.h"
 #include "QGCVideoStreamInfo.h"
-#include "SettingsManager.h"
+#include "RuntimeScheduler.h"
 #include "SimulatedCameraControl.h"
 #include "Vehicle.h"
-
-constexpr double kPi = std::numbers::pi_v<double>;
 
 QGC_LOGGING_CATEGORY(CameraManagerLog, "Camera.QGCCameraManager")
 
 namespace {
 
 constexpr int kHeartbeatTickMs = 500;
-constexpr int kSilentTimeoutMs = 5000;
 constexpr int kMaxRetryCount = 10;
 
 }  // namespace
@@ -76,6 +69,8 @@ QGCCameraManager::QGCCameraManager(Vehicle* vehicle)
     : QObject(vehicle)
     , _vehicle(vehicle)
     , _simulatedCameraControl(new SimulatedCameraControl(vehicle, this))
+    , _stepScheduler(RuntimeScheduler::orDefault(nullptr, this))
+    , _lastCameraChangeMs(_stepScheduler->nowMs())
 {
     qCDebug(CameraManagerLog) << this;
 
@@ -91,7 +86,6 @@ QGCCameraManager::QGCCameraManager(Vehicle* vehicle)
     _camerasLostHeartbeatTimer.setSingleShot(false);
     _lastZoomChange.start();
     _lastFocusChange.start();
-    _lastCameraChange.start();
     _camerasLostHeartbeatTimer.start(kHeartbeatTickMs);
 }
 
@@ -131,9 +125,24 @@ QGCCameraManager::CameraInfoRequestContext* QGCCameraManager::cameraInfoContext(
 void QGCCameraManager::setCurrentCamera(int sel)
 {
     if ((sel != _currentCameraIndex) && (sel >= 0) && (sel < _cameras.count())) {
+        // The target is chosen on the current camera's video
+        MavlinkCameraControlInterface* const previous = currentCameraInstance();
+        if (previous && (previous->trackingState() == MavlinkCameraControlInterface::TRACKING_CHOOSING)) {
+            previous->toggleTracking();
+        }
         _currentCameraIndex = sel;
         emit currentCameraChanged();
         emit streamChanged();
+    }
+}
+
+void QGCCameraManager::stopTracking()
+{
+    for (int i = 0; i < _cameras.count(); i++) {
+        auto* const camera = _cameras.value<MavlinkCameraControlInterface*>(i);
+        if (camera && (camera->trackingState() == MavlinkCameraControlInterface::TRACKING_ACTIVE)) {
+            camera->stopTracking();
+        }
     }
 }
 
@@ -234,7 +243,7 @@ void QGCCameraManager::_handleHeartbeat(const mavlink_message_t& message)
         return;
     }
 
-    if (pInfo->lastHeartbeat.elapsed() > kSilentTimeoutMs) {
+    if (pInfo->lastHeartbeat.elapsed() > _silentTimeoutMs) {
         qCDebug(CameraManagerLog) << "Camera" << QGCMAVLink::compIdToString(message.compid) << "reappeared after being silent. Resetting retry count and requesting info.";
         pInfo->retryCount = 0;
         pInfo->backoffTimer.stop();
@@ -265,16 +274,6 @@ QGCVideoStreamInfo* QGCCameraManager::currentStreamInstance()
     return nullptr;
 }
 
-QGCVideoStreamInfo* QGCCameraManager::thermalStreamInstance()
-{
-    MavlinkCameraControlInterface* pCamera = currentCameraInstance();
-    if (pCamera) {
-        QGCVideoStreamInfo* pInfo = pCamera->thermalStreamInstance();
-        return pInfo;
-    }
-    return nullptr;
-}
-
 MavlinkCameraControlInterface* QGCCameraManager::_findCamera(int id)
 {
     for (int i = 0; i < _cameras.count(); i++) {
@@ -295,6 +294,28 @@ MavlinkCameraControlInterface* QGCCameraManager::_findCamera(int id)
     return nullptr;
 }
 
+QString QGCCameraManager::cameraLabel(const MavlinkCameraControlInterface* camera) const
+{
+    QString name = camera->modelName();
+    for (int i = 0; i < _cameras.count(); i++) {
+        const auto* const other = _cameras.value<const MavlinkCameraControlInterface*>(i);
+        if (other && (other != camera) && (other->modelName() == name)) {
+            return QStringLiteral("%1 (%2)").arg(name).arg(camera->compID());
+        }
+    }
+    return name;
+}
+
+QStringList QGCCameraManager::cameraLabels() const
+{
+    QStringList labels;
+    for (int i = 0; i < _cameras.count(); i++) {
+        const auto* const camera = _cameras.value<const MavlinkCameraControlInterface*>(i);
+        labels.append(camera ? cameraLabel(camera) : QString());
+    }
+    return labels;
+}
+
 void QGCCameraManager::_addCameraControlToLists(MavlinkCameraControlInterface* cameraControl)
 {
     if (qobject_cast<SimulatedCameraControl*>(cameraControl)) {
@@ -304,14 +325,12 @@ void QGCCameraManager::_addCameraControlToLists(MavlinkCameraControlInterface* c
     }
 
     _cameras.append(cameraControl);
-    _cameraLabels.append(cameraControl->modelName());
     emit camerasChanged();
     emit cameraLabelsChanged();
 
     // If simulated camera is in list, remove it when a real camera appears
     if ((_cameras.count() == 2) && (_cameras[0] == _simulatedCameraControl)) {
         (void) _cameras.removeAt(0);
-        (void) _cameraLabels.removeAt(0);
         emit camerasChanged();
         emit cameraLabelsChanged();
         emit currentCameraChanged();
@@ -344,16 +363,6 @@ void QGCCameraManager::_handleCameraInfo(const mavlink_message_t& message)
         _cameraInfoRequest[sCompID]->backoffTimer.stop();
         qCDebug(CameraManagerLog) << "Success for compId" << QGCMAVLink::compIdToString(message.compid) << "- reset retry counter";
     }
-
-    double aspect = std::numeric_limits<double>::quiet_NaN();
-
-    if (info.resolution_h > 0 && info.resolution_v > 0) {
-        aspect = double(info.resolution_v) / double(info.resolution_h);
-    } else if (info.sensor_size_h > 0.f && info.sensor_size_v > 0.f) {
-        aspect = double(info.sensor_size_v) / double(info.sensor_size_h);
-    }
-
-    _aspectByCompId.insert(message.compid, aspect);
 }
 
 void QGCCameraManager::_checkForLostCameras()
@@ -361,7 +370,7 @@ void QGCCameraManager::_checkForLostCameras()
     QList<QString> stale;
     for (auto it = _cameraInfoRequest.cbegin(), end = _cameraInfoRequest.cend(); it != end; ++it) {
         const auto* info = it.value();
-        if (info && info->infoReceived && (info->lastHeartbeat.elapsed() > kSilentTimeoutMs)) {
+        if (info && info->infoReceived && (info->lastHeartbeat.elapsed() > _silentTimeoutMs)) {
             stale.push_back(it.key());
         }
     }
@@ -383,7 +392,6 @@ void QGCCameraManager::_checkForLostCameras()
             if (idx >= 0) {
                 qCDebug(CameraManagerLog) << "Removing lost camera" << QGCMAVLink::compIdToString(pInfo->compID);
                 removedAny = true;
-                (void) _cameraLabels.removeAt(idx);
                 (void) _cameras.removeAt(idx);
                 pCamera->deleteLater();
             }
@@ -762,10 +770,25 @@ void QGCCameraManager::_stopFocus()
     }
 }
 
+void QGCCameraManager::setStepScheduler(RuntimeScheduler& scheduler)
+{
+    _stepScheduler = &scheduler;
+    _lastCameraChangeMs = scheduler.nowMs();
+}
+
+bool QGCCameraManager::_beginStep()
+{
+    const qint64 nowMs = _stepScheduler->nowMs();
+    if (nowMs - _lastCameraChangeMs <= 1000) {
+        return false;
+    }
+    _lastCameraChangeMs = nowMs;
+    return true;
+}
+
 void QGCCameraManager::_stepCamera(int direction)
 {
-    if (_lastCameraChange.elapsed() > 1000) {
-        _lastCameraChange.start();
+    if (_beginStep()) {
         qCDebug(CameraManagerLog) << "Step Camera" << direction;
         int camera = _currentCameraIndex + direction;
         if (camera < 0) {
@@ -779,15 +802,15 @@ void QGCCameraManager::_stepCamera(int direction)
 
 void QGCCameraManager::_stepStream(int direction)
 {
-    if (_lastCameraChange.elapsed() > 1000) {
-        _lastCameraChange.start();
+    if (_beginStep()) {
         MavlinkCameraControlInterface* pCamera = currentCameraInstance();
         if (pCamera) {
             qCDebug(CameraManagerLog) << "Step Camera Stream" << direction;
+            const int streamCount = static_cast<int>(pCamera->selectableStreams().size());
             int stream = pCamera->currentStream() + direction;
             if (stream < 0) {
-                stream = pCamera->streams()->count() - 1;
-            } else if (stream >= pCamera->streams()->count()) {
+                stream = streamCount - 1;
+            } else if (stream >= streamCount) {
                 stream = 0;
             }
             pCamera->setCurrentStream(stream);
@@ -817,44 +840,12 @@ void QGCCameraManager::requestCameraFovForComp(int compId)
     _vehicle->requestMessage(_requestFovOnZoom_Handler, /*user*/ this, compId, MAVLINK_MSG_ID_CAMERA_FOV_STATUS);
 }
 
-//-----------------------------------------------------------------------------
-double QGCCameraManager::aspectForComp(int compId) const
-{
-    auto it = _aspectByCompId.constFind(compId);
-    return (it == _aspectByCompId.cend()) ? std::numeric_limits<double>::quiet_NaN() : it.value();
-}
-
-double QGCCameraManager::currentCameraAspect()
-{
-    if (auto* cam = currentCameraInstance()) {
-        return aspectForComp(cam->compID());
-    }
-    return std::numeric_limits<double>::quiet_NaN();
-}
 void QGCCameraManager::_handleCameraFovStatus(const mavlink_message_t& message)
 {
     mavlink_camera_fov_status_t fov{};
     mavlink_msg_camera_fov_status_decode(&message, &fov);
 
-    if (!std::isfinite(fov.hfov) || fov.hfov <= 0.0 || fov.hfov >= 180.0) {
-        return;
+    if (MavlinkCameraControlInterface* const camera = _findCamera(message.compid)) {
+        camera->handleCameraFovStatus(fov);
     }
-
-    double aspect = aspectForComp(message.compid);
-    if (!std::isfinite(aspect) || aspect <= 0.0) {
-        aspect = 16.0 / 9.0;
-    }
-
-    const double hfovRad = fov.hfov * kPi / 180.0;
-    const double vfovRad = 2.0 * std::atan(std::tan(hfovRad * 0.5) * aspect);
-    const double vfovDeg = vfovRad * 180.0 / kPi;
-
-    if (!std::isfinite(vfovDeg) || vfovDeg <= 0.0 || vfovDeg >= 180.0) {
-        qCWarning(CameraManagerLog) << "Invalid calculated VFOV:" << vfovDeg << "hfov:" << fov.hfov << "aspect:" << aspect << "compId:" << message.compid;
-        return;
-    }
-
-    auto* settings = SettingsManager::instance()->gimbalControllerSettings();
-    settings->cameraHFov()->setRawValue(fov.hfov);
-    settings->cameraVFov()->setRawValue(vfovDeg);
 }

@@ -13,6 +13,7 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QString>
 
+#include "CoordinateUnits.h"
 #include "GPSCommandChannel.h"
 #include "GPSNMEAFamilyProtocol.h"
 #include "GPSProtocolEvent.h"
@@ -759,7 +760,7 @@ bool Protocol::_handleSurvey(std::string_view body, GPSDecodeContext& context)
     GPSSurveyReport report{};
     // Fixed mode's MeanAcc=0 describes supplied coordinates, not measured position uncertainty.
     if (survey && validity != 0 && observations != 0 && coordinatesKnown) {
-        report.meanAccuracyMeters = GPSProtocolMath::roundedToMillimeters(accuracy);
+        report.meanAccuracyMeters = CoordinateUnits::roundedToMillimeters(accuracy);
     }
     // Base positioning is fixed at 1 Hz. Gaps do not count as accepted observation seconds.
     report.duration = std::chrono::seconds(observations);

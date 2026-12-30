@@ -1,6 +1,5 @@
 #include "UDPLink.h"
 
-#include <QtCore/QMutexLocker>
 #include <QtCore/QThread>
 #include <QtNetwork/QHostInfo>
 #include <QtNetwork/QNetworkDatagram>
@@ -12,6 +11,7 @@
 #include "QGCLoggingCategory.h"
 #include "QGCNetworkHelper.h"
 #include "SettingsManager.h"
+#include "UdpPeer.h"
 
 QGC_LOGGING_CATEGORY(UDPLinkLog, "Comms.UDPLink")
 
@@ -376,6 +376,7 @@ void UDPWorker::disconnectLink()
     (void) _socket->leaveMulticastGroup(_multicastGroup);
     _socket->close();
 
+    QGCMutexLocker locker(_sessionTargetsMutex);
     _sessionTargets.clear();
 }
 
@@ -386,7 +387,7 @@ void UDPWorker::writeData(const QByteArray& data)
         return;
     }
 
-    QMutexLocker locker(&_sessionTargetsMutex);
+    QGCMutexLocker locker(_sessionTargetsMutex);
 
     // Send to all manually targeted systems
     for (const std::shared_ptr<UDPClient>& target : _udpConfig->targetHosts()) {
@@ -430,14 +431,11 @@ void UDPWorker::_onSocketDisconnected()
 
 void UDPWorker::_onSocketReadyRead()
 {
-    if (!isConnected()) {
-        emit errorOccurred(tr("Could Not Read Data - Link is Disconnected!"));
+    if (_drainScheduled) {
         return;
     }
-
-    const qint64 byteCount = _socket->pendingDatagramSize();
-    if (byteCount <= 0) {
-        emit errorOccurred(tr("Could Not Read Data - No Data Available!"));
+    if (!isConnected()) {
+        emit errorOccurred(tr("Could Not Read Data - Link is Disconnected!"));
         return;
     }
 
@@ -445,9 +443,11 @@ void UDPWorker::_onSocketReadyRead()
     buffer.reserve(BUFFER_TRIGGER_SIZE);
     QElapsedTimer timer;
     timer.start();
-    bool received = false;
-    while (_socket->hasPendingDatagrams()) {
+    // The socket stays silent until its first pending datagram is read, so read one that has no data as well
+    UdpDrainBudget budget;
+    while (budget.available() && _socket->hasPendingDatagrams()) {
         const QNetworkDatagram datagramIn = _socket->receiveDatagram();
+        budget.consume(datagramIn.data().size());
         if (datagramIn.isNull() || datagramIn.data().isEmpty()) {
             continue;
         }
@@ -455,7 +455,6 @@ void UDPWorker::_onSocketReadyRead()
         (void) buffer.append(datagramIn.data());
 
         if ((buffer.size() > BUFFER_TRIGGER_SIZE) || (timer.elapsed() > RECEIVE_TIME_LIMIT_MS)) {
-            received = true;
             emit dataReceived(buffer);
             buffer.clear();
             (void) timer.restart();
@@ -464,7 +463,7 @@ void UDPWorker::_onSocketReadyRead()
         const bool ipLocal = datagramIn.senderAddress().isLoopback() || _localAddresses.contains(datagramIn.senderAddress());
         const QHostAddress senderAddress = ipLocal ? QHostAddress(QHostAddress::SpecialAddress::LocalHost) : datagramIn.senderAddress();
 
-        QMutexLocker locker(&_sessionTargetsMutex);
+        QGCMutexLocker locker(_sessionTargetsMutex);
         if (!containsTarget(_sessionTargets, senderAddress, datagramIn.senderPort())) {
             qCDebug(UDPLinkLog) << "UDP Adding target:" << senderAddress << datagramIn.senderPort();
             _sessionTargets.append(std::make_shared<UDPClient>(senderAddress, datagramIn.senderPort()));
@@ -472,12 +471,22 @@ void UDPWorker::_onSocketReadyRead()
         locker.unlock();
     }
 
-    if (!received && buffer.isEmpty()) {
-        qCWarning(UDPLinkLog) << "No Data Available to Read!";
-        return;
+    if (!buffer.isEmpty()) {
+        emit dataReceived(buffer);
     }
-
-    emit dataReceived(buffer);
+    // A socket with unread datagrams need not emit readyRead again. Yield to pending writes and disconnects.
+    if (isConnected() && _socket->hasPendingDatagrams()) {
+        _drainScheduled = true;
+        (void) QMetaObject::invokeMethod(
+            this,
+            [this]() {
+                _drainScheduled = false;
+                if (isConnected()) {
+                    _onSocketReadyRead();
+                }
+            },
+            Qt::QueuedConnection);
+    }
 }
 
 void UDPWorker::_onSocketBytesWritten(qint64 bytes)
@@ -487,6 +496,13 @@ void UDPWorker::_onSocketBytesWritten(qint64 bytes)
 
 void UDPWorker::_onSocketErrorOccurred(QUdpSocket::SocketError error)
 {
+    // Windows reports that nothing listens at an address sent to. The link still serves its other targets, and this
+    // one once it starts.
+    if (error == QUdpSocket::ConnectionRefusedError) {
+        qCDebug(UDPLinkLog) << "UDP target is not listening";
+        return;
+    }
+
     const QString errorString = _socket->errorString();
     qCWarning(UDPLinkLog) << "UDP Link error:" << error << _socket->errorString();
 

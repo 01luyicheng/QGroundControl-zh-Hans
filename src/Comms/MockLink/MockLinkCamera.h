@@ -1,11 +1,14 @@
 #pragma once
 
+#include <array>
 #include <cmath>
 
-#include <QtCore/QMutex>
+#include <QtCore/QByteArray>
+#include <QtCore/QList>
 
 #include "MAVLinkLib.h"
 #include "MockConfiguration.h"
+#include "QGCMutex.h"
 
 class MockLink;
 
@@ -39,6 +42,10 @@ class MockLink;
 ///   MAV_CMD_RESET_CAMERA_SETTINGS
 ///   MAV_CMD_CAMERA_TRACK_POINT / TRACK_RECTANGLE / STOP_TRACKING
 ///
+/// MockConfiguration::cameraHasDefinition gives camera 1 a camera definition file, which
+/// MockLinkFTP serves at kDefinitionPath, and answers PARAM_EXT_REQUEST_LIST,
+/// PARAM_EXT_REQUEST_READ and PARAM_EXT_SET for its exposure settings.
+///
 /// Simulated storage: 16 GiB total, 8 GiB free, SD card.
 ///
 /// Spec-minimal (MAVLink camera protocol v2): CAMERA_CAPTURE_STATUS is only sent
@@ -59,6 +66,17 @@ public:
         // clang-format on
     };
 
+    /// Where MockLinkFTP serves the camera definition file of a camera that has one
+    static constexpr const char* kDefinitionPath = "/camera.xml";
+
+    /// A setting of the camera definition file, as PARAM_EXT messages carry it
+    struct CameraSetting
+    {
+        QByteArray id;
+        uint8_t type = MAV_PARAM_EXT_TYPE_UINT32;  ///< MAV_PARAM_EXT_TYPE enum
+        std::array<char, MAVLINK_MSG_PARAM_EXT_SET_FIELD_PARAM_VALUE_LEN> value{};
+    };
+
     /// Per-camera simulated state
     struct CameraState
     {
@@ -68,6 +86,8 @@ public:
         bool recording = false;
         int imagesCaptured = 0;
         float zoomLevel = 1.0f;
+        int zoomDirection = 0;                    ///< Continuous zoom: 1 tele, -1 wide, 0 stopped
+        qint64 zoomAdvancedMs = 0;                ///< When continuous zoom last brought zoomLevel up to date
         float focusLevel = NAN;                   ///< NaN: focus is not supported, so its level is unknown
         uint8_t image_status = ImageCaptureIdle;  ///< ImageCaptureStatus enum
         float image_interval = 0.0f;              ///< Interval between image captures (seconds)
@@ -77,6 +97,8 @@ public:
         uint32_t transmittedStreams = 1;          ///< Bit (stream id - 1) per stream; stream 1 at boot
         uint8_t streamCount = kNumStreams;        ///< Streams advertised, with the ids 1 to streamCount
         uint8_t thermalStreamId = 0;              ///< The stream that is a thermal one (0 = none)
+        uint8_t gimbalDeviceId = 0;               ///< The gimbal the camera is on (0 = none)
+        QList<CameraSetting> settings;            ///< Empty: the camera has no camera definition file
 
         // Tracking state
         uint8_t trackingMode = CAMERA_TRACKING_MODE_NONE;  ///< CAMERA_TRACKING_MODE enum
@@ -96,7 +118,8 @@ public:
 
     explicit MockLinkCamera(MockLink* mockLink, bool captureVideo = true, bool captureImage = true, bool hasModes = true, bool hasVideoStream = true,
                             bool canCaptureImageInVideoMode = true, bool canCaptureVideoInImageMode = false, bool hasBasicZoom = true, bool hasTrackingPoint = false,
-                            bool hasTrackingRectangle = false, MockConfiguration::CameraThermalStream thermalStream = MockConfiguration::CameraThermalStreamNone);
+                            bool hasTrackingRectangle = false, MockConfiguration::CameraThermalStream thermalStream = MockConfiguration::CameraThermalStreamNone,
+                            bool hasDefinition = false);
     ~MockLinkCamera() = default;
 
     /// Send heartbeats for all simulated camera components (call from 10Hz tasks)
@@ -113,6 +136,9 @@ public:
     /// MAV_CMD_VIDEO_STOP_STREAMING, another one after MAV_CMD_VIDEO_START_STREAMING.
     bool streamTransmitted(uint8_t compId, uint8_t streamId);
 
+    /// Puts camera @p compId on a gimbal, before the camera is asked for its information.
+    void setGimbalDeviceId(uint8_t compId, uint8_t gimbalDeviceId);
+
 private:
     /// Handle a COMMAND_LONG that targets a camera component.
     /// @return true if the command was handled (ack already sent)
@@ -122,17 +148,24 @@ private:
     /// @return true if the message ID was handled
     bool _handleRequestMessage(const mavlink_command_long_t& request, uint8_t targetCompId);
 
-    void _sendCameraInformation(uint8_t compId);
-    void _sendCameraSettings(uint8_t compId);
+    /// Handle PARAM_EXT_REQUEST_LIST, PARAM_EXT_REQUEST_READ and PARAM_EXT_SET for a camera's settings.
+    /// @return true if the message targets a camera
+    bool _handleParamExt(const mavlink_message_t& msg);
+    void _sendParamExtValue(uint8_t compId, const CameraSetting& setting, uint16_t count, uint16_t index) QGC_REQUIRES(_camerasMutex);
+
+    void _sendCameraInformation(uint8_t compId) QGC_REQUIRES(_camerasMutex);
+    void _sendCameraSettings(uint8_t compId) QGC_REQUIRES(_camerasMutex);
     void _sendStorageInformation(uint8_t compId);
-    void _sendCameraCaptureStatus(uint8_t compId);
-    void _sendCameraImageCaptured(uint8_t compId);
-    void _sendVideoStreamInformation(uint8_t compId, uint8_t streamId);
-    void _sendVideoStreamStatus(uint8_t compId, uint8_t streamId);
-    void _sendCameraTrackingImageStatus(uint8_t compId);
+    void _sendCameraCaptureStatus(uint8_t compId) QGC_REQUIRES(_camerasMutex);
+    void _sendCameraImageCaptured(uint8_t compId) QGC_REQUIRES(_camerasMutex);
+    void _sendVideoStreamInformation(uint8_t compId, uint8_t streamId) QGC_REQUIRES(_camerasMutex);
+    void _sendVideoStreamStatus(uint8_t compId, uint8_t streamId) QGC_REQUIRES(_camerasMutex);
+    void _sendCameraTrackingImageStatus(uint8_t compId) QGC_REQUIRES(_camerasMutex);
     void _sendCommandAck(uint8_t compId, uint16_t command, uint8_t result, int requestedMsgId = -1);
 
-    CameraState* _findCamera(uint8_t compId);
+    CameraState* _findCamera(uint8_t compId) QGC_REQUIRES(_camerasMutex);
+    /// Moves @p cam's zoom level on by the continuous zoom since it was last brought up to date.
+    static void _advanceContinuousZoom(CameraState* cam);
     /// The VIDEO_STREAM_STATUS_FLAGS of the thermal stream.
     uint16_t _thermalStreamFlags() const;
     static const char* _imageCaptureStatusToString(uint8_t status);
@@ -144,13 +177,14 @@ private:
     static constexpr float kZoomMinPercent = 0.0f;       ///< CAMERA_SETTINGS.zoomLevel range
     static constexpr float kZoomMaxPercent = 100.0f;
     static constexpr float kZoomStepPercent = 10.0f;     ///< Zoom range change per ZOOM_TYPE_STEP
+    static constexpr float kZoomContinuousPercentPerSecond = 20.0f;
 
     MockLink* _mockLink = nullptr;
     const MockConfiguration::CameraThermalStream _thermalStream;
-    CameraState _cameras[kNumCameras];  ///< Simulated cameras
+    CameraState _cameras[kNumCameras] QGC_GUARDED_BY(_camerasMutex);  ///< Simulated cameras
     /// Protects _cameras array from race conditions between:
     ///   - Main thread: _handleCameraCommand() modifying camera state on MAVLink commands
     ///   - Worker thread: run10HzTasks() reading capture status and updating capture counts
     ///   Race example: Main sets singleShotStartMs while Worker checks it for completion
-    QMutex _camerasMutex;
+    QGCMutex _camerasMutex;
 };

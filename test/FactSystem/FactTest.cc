@@ -2,7 +2,6 @@
 
 #include <cstdlib>
 
-#include <QtCore/QScopeGuard>
 #include <QtTest/QSignalSpy>
 
 #include "Fact.h"
@@ -117,6 +116,27 @@ void FactTest::_setCookedValueWithTranslator_test()
     QCOMPARE_FUZZY(fact.cookedValue().toDouble(), 180.0, 1e-5);
 }
 
+void FactTest::_areaUnitsHectaresRoundTrip_test()
+{
+    Fact* const areaUnitsFact = SettingsManager::instance()->unitsSettings()->areaUnits();
+    const QVariant savedUnits = areaUnitsFact->rawValue();
+    const auto restoreUnits = qScopeGuard([areaUnitsFact, savedUnits] { areaUnitsFact->setRawValue(savedUnits); });
+    areaUnitsFact->setRawValue(UnitsSettings::AreaUnitsHectares);
+
+    constexpr double squareMeters = 25000.0;
+    const double hectares = FactMetaData::squareMetersToAppSettingsAreaUnits(squareMeters).toDouble();
+    QCOMPARE_FUZZY(hectares, 2.5, 1e-9);
+    QCOMPARE_FUZZY(FactMetaData::appSettingsAreaUnitsToSquareMeters(hectares).toDouble(), squareMeters, 1e-9);
+
+    Fact fact(0, "Area", FactMetaData::valueTypeDouble);
+    fact.metaData()->setRawUnits("m^2");
+    fact.setRawValue(squareMeters);
+    QCOMPARE_FUZZY(fact.cookedValue().toDouble(), hectares, 1e-9);
+
+    fact.setCookedValue(fact.cookedValue());
+    QCOMPARE_FUZZY(fact.rawValue().toDouble(), squareMeters, 1e-9);
+}
+
 void FactTest::_rawToCooked_test()
 {
     // Converts an arbitrary raw value through the fact's own translator
@@ -136,8 +156,6 @@ void FactTest::_rawToCooked_test()
 void FactTest::_appSettingsUnitsChanged_test()
 {
     Fact* const verticalUnitsFact = SettingsManager::instance()->unitsSettings()->verticalDistanceUnits();
-    const QVariant savedUnits = verticalUnitsFact->rawValue();
-    const auto restoreUnits = qScopeGuard([verticalUnitsFact, savedUnits] { verticalUnitsFact->setRawValue(savedUnits); });
     verticalUnitsFact->setRawValue(UnitsSettings::VerticalDistanceUnitsMeters);
 
     Fact fact(0, "Altitude", FactMetaData::valueTypeDouble);
@@ -150,9 +168,6 @@ void FactTest::_appSettingsUnitsChanged_test()
     QSignalSpy cookedValuesSpy(&fact, &Fact::cookedValuesChanged);
     QSignalSpy valueSpy(&fact, &Fact::valueChanged);
     QSignalSpy rawValueSpy(&fact, &Fact::rawValueChanged);
-    QVERIFY(cookedValuesSpy.isValid());
-    QVERIFY(valueSpy.isValid());
-    QVERIFY(rawValueSpy.isValid());
 
     verticalUnitsFact->setRawValue(UnitsSettings::VerticalDistanceUnitsFeet);
 
@@ -258,7 +273,6 @@ void FactTest::_enumIndexUnknownValueNoSyncSignal_test()
     fact.setRawValue(QVariant(42));  // Not in enum list
 
     QSignalSpy spy(&fact, &Fact::enumsChanged);
-    QVERIFY(spy.isValid());
 
     // Reading enumIndex for an unknown value adds an "Unknown" entry to the enum list.
     // The enumsChanged signal must NOT be emitted synchronously during the read, since
@@ -269,7 +283,7 @@ void FactTest::_enumIndexUnknownValueNoSyncSignal_test()
     QCOMPARE(spy.count(), 0);
 
     // Signal must still arrive once the event loop runs
-    QTRY_COMPARE_WITH_TIMEOUT(spy.count(), 1, 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(spy.count(), 1, TestTimeout::mediumMs());
 }
 
 void FactTest::_valueChangedSignal_test()
@@ -277,7 +291,6 @@ void FactTest::_valueChangedSignal_test()
     Fact fact(0, "SigParam", FactMetaData::valueTypeInt32);
 
     QSignalSpy spy(&fact, &Fact::valueChanged);
-    QVERIFY(spy.isValid());
 
     fact.setRawValue(QVariant(42));
     QCOMPARE(spy.count(), 1);
@@ -291,7 +304,6 @@ void FactTest::_rawValueChangedSignal_test()
     Fact fact(0, "SigParam", FactMetaData::valueTypeInt32);
 
     QSignalSpy spy(&fact, &Fact::rawValueChanged);
-    QVERIFY(spy.isValid());
 
     fact.setRawValue(QVariant(42));
     QCOMPARE(spy.count(), 1);
@@ -305,7 +317,6 @@ void FactTest::_noSignalOnSameValue_test()
     fact.setRawValue(QVariant(42));
 
     QSignalSpy spy(&fact, &Fact::valueChanged);
-    QVERIFY(spy.isValid());
 
     // Setting same value should not emit
     fact.setRawValue(QVariant(42));
@@ -394,4 +405,4 @@ void FactTest::_rawValueStringFullPrecisionDouble_test()
     QCOMPARE(fact.rawValueStringFullPrecision(), QStringLiteral("0"));
 }
 
-UT_REGISTER_TEST(FactTest, TestLabel::Unit)
+UT_REGISTER_TEST(FactTest)

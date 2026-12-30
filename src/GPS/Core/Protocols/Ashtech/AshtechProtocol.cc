@@ -304,7 +304,7 @@ void Protocol::_setUpBase(GPSCommandChannel& channel)
 
 void Protocol::_activateRTCMOutput(GPSCommandChannel& channel)
 {
-    (void) channel.runRequired(Plan::sequence(Plan::RTCM_OUTPUTS, _port));
+    (void) channel.runRequired(Plan::rtcmOutput(_base.correctionConstellations, _port));
 }
 
 GPSCommandOutcome Protocol::_portReply(std::string_view reply)
@@ -505,7 +505,8 @@ std::optional<GPSReceiveUpdates> Protocol::_handlePosition(const NMEA::Sentence&
             navigation.fixType = GPSPositionReport::FixType::RTKFixed;
 
         } else {
-            navigation.fixType = gpsFixQualityFromValue(3 + *quality);
+            // POS defines no quality 4, which would otherwise read as GPSFixQuality::Static.
+            navigation.fixType = *quality == 4 ? GPSPositionReport::FixType::Unknown : gpsFixQualityFromValue(3 + *quality);
         }
 
         _receiverPositions = true;
@@ -639,10 +640,9 @@ void Protocol::_failBase(GPSDecodeContext& context, const QString& reason)
 
 void Protocol::_expire(GPSDecodeContext& context)
 {
-    const auto now = context.nowUs();
-    _expireMetadata(now);
+    _expireMetadata(context.nowUs());
     // Other NMEA traffic can keep a link alive indefinitely without the POS output that starts base setup.
-    if (_ready && !_baseSetupDone && !context.failed() && !MonotonicClock::withinAge(_positionOutputAtUs, now, STATUS_MAX_AGE)) {
+    if (_ready && !_baseSetupDone && !context.failed() && _statusOverdue(_positionOutputAtUs, context)) {
         _failBase(context, QCoreApplication::translate("AshtechProtocol", "Trimble receiver sent no $PASHR,POS position output required for base setup"));
     }
 }

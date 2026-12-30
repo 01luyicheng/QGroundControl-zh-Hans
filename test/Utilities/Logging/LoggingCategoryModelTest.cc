@@ -3,6 +3,7 @@
 #include <atomic>
 #include <thread>
 
+#include <QtCore/QLoggingCategory>
 #include <QtCore/QThread>
 #include <QtCore/QUuid>
 #include <QtTest/QSignalSpy>
@@ -241,7 +242,7 @@ void LoggingCategoryModelTest::_testTreeModelRoleNames()
     QCOMPARE(names.value(static_cast<int>(Roles::EnabledRole)), QByteArrayLiteral("categoryEnabled"));
 }
 
-UT_REGISTER_TEST(LoggingCategoryModelTest, TestLabel::Unit, TestLabel::Utilities)
+UT_REGISTER_TEST(LoggingCategoryModelTest)
 
 void LoggingCategoryModelTest::_testWorkerRegistrationUpdatesManagerModels()
 {
@@ -275,4 +276,15 @@ void LoggingCategoryModelTest::_testWorkerRegistrationUpdatesManagerModels()
     const auto root = tree->match(tree->index(0, 0), static_cast<int>(LoggingCategoryTreeModel::Roles::FullNameRole), name, 2, Qt::MatchExactly | Qt::MatchRecursive);
     QCOMPARE(root.size(), 1);
     QCOMPARE(flat->findByFullName(name)->thread(), manager->thread());
+}
+
+void LoggingCategoryModelTest::_testQtPrintsNoStreamUrls()
+{
+    // Qt's player prints them, passwords included, where this category's info messages are on.
+    const QLoggingCategory mediaDataHolder("qt.multimedia.ffmpeg.mediadataholder");
+    QVERIFY(!mediaDataHolder.isInfoEnabled());
+    QVERIFY(mediaDataHolder.isWarningEnabled());
+    // Qt's other categories keep theirs.
+    const QLoggingCategory other("qt.multimedia.ffmpeg");
+    QVERIFY(other.isInfoEnabled());
 }

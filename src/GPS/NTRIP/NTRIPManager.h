@@ -5,7 +5,6 @@
 #include <memory>
 #include <optional>
 
-#include <QtCore/QHash>
 #include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
@@ -13,10 +12,11 @@
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #include <QtPositioning/QGeoCoordinate>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "ExponentialBackoff.h"
-#include "NTRIPConfiguration.h"
+#include "NTRIPCasterSelector.h"
+#include "NTRIPConnectionConfig.h"
 #include "NTRIPConnectionStats.h"
 #include "NTRIPGgaReporter.h"
 #include "NTRIPSourceTableController.h"
@@ -47,12 +47,9 @@ struct NTRIPManagerDependencies
     QGCNetworkAvailabilityMonitor* network = nullptr;
 };
 
-/// Manages the NTRIP caster connection lifecycle as an explicit event-driven
-/// state machine. All connection state changes flow through `_dispatch()` and
-/// the transition table in NTRIPManager.cc — there is no second, internal
-/// state enum. Entry actions own per-state side effects: each Connecting entry
-/// opens a new transport and registers it as the NTRIP correction source,
-/// teardown retires both, and the manager schedules reconnects.
+/// Manages the NTRIP caster connection. Every change of the connection state goes through _enterState(), whose entry
+/// actions own the side effects: each Connecting entry opens a new transport and registers it as the NTRIP correction
+/// source, teardown retires both, and Reconnecting schedules the next attempt.
 class NTRIPManager : public QObject
 {
     Q_OBJECT
@@ -71,15 +68,12 @@ class NTRIPManager : public QObject
     Q_PROPERTY(QString          streamMountpoint     READ streamMountpoint     NOTIFY streamMountpointChanged   FINAL)
     Q_PROPERTY(QString          securityWarning      READ securityWarning      NOTIFY securityWarningChanged    FINAL)
     Q_PROPERTY(QString          ggaSource            READ ggaSource            NOTIFY ggaSourceChanged          FINAL)
-    Q_PROPERTY(QString          dataUsage            READ dataUsage            NOTIFY dataUsageChanged          FINAL)
-    Q_PROPERTY(bool             dataLimitWarning     READ dataLimitWarning     NOTIFY dataLimitWarningChanged   FINAL)
     Q_PROPERTY(QStringList      failoverIssues       READ failoverIssues       NOTIFY failoverIssuesChanged     FINAL)
     Q_PROPERTY(QString          activeBackup         READ activeBackup         NOTIFY activeBackupChanged       FINAL)
     Q_PROPERTY(QString          messageFilterError   READ messageFilterError   NOTIFY messageFilterErrorChanged FINAL)
     // clang-format on
 
     friend class NTRIPManagerTest;
-    friend class NTRIPDataUsageTest;
 
 public:
     /// Public connection status. Numeric values are stable — QML binds against them.
@@ -93,30 +87,7 @@ public:
     };
     Q_ENUM(ConnectionStatus)
 
-    /// Internal state-machine events, public only so the log names them. Each represents an external stimulus; the
-    /// transition table in _dispatch() maps (state, event) to the next state.
-    enum class Event
-    {
-        StartRequested,       ///< Settings enable went true, or the user retried an error.
-        StopRequested,        ///< Settings enable went false, or the manager shut down.
-        ConfigInvalid,        ///< Connection configuration failed validation.
-        TransportConnected,   ///< NTRIPTransport emitted connected().
-        TransportError,       ///< NTRIPTransport emitted a retryable error.
-        TransportFatalError,  ///< NTRIPTransport emitted a non-retryable error.
-        ReconnectDue,         ///< The reconnect delay elapsed or the network returned.
-        ReconnectGaveUp,      ///< The reconnect attempt ceiling was reached.
-        NoVehicle,            ///< Vehicle-only streaming has no connected vehicle.
-        DataCapReached,       ///< Reached the configured stream download limit.
-        HotReconfigure,       ///< Transport-affecting setting changed while connected; reconnect in place.
-    };
-    Q_ENUM(Event)
-
-    struct SavedCaster
-    {
-        QString name;
-        NTRIPConnectionConfig connection;
-        bool operator==(const SavedCaster&) const = default;
-    };
+    using SavedCaster = NTRIPCasterSelector::SavedCaster;
 
     /// The NTRIP settings as values; the application's settings binding supplies them.
     struct Configuration
@@ -125,11 +96,9 @@ public:
         NTRIPConnectionConfig connection;
         NTRIPRTCMFilterConfig filter;
         NTRIPGgaReporter::Configuration gga;
-        QString version1Casters = {};
         bool failover = false;
         QList<SavedCaster> savedCasters = {};
         bool requireVehicle = false;
-        quint32 dataCapMB = 0;  ///< Incoming bytes per run in decimal megabytes. Zero disables the limit.
         bool operator==(const Configuration&) const = default;
     };
 
@@ -159,12 +128,12 @@ public:
 
     /// Reports whether any vehicle is connected, independently of the active GGA source.
     void setVehicleConnected(bool connected);
-    QString dataUsage() const;
-
-    bool dataLimitWarning() const;
+    /// Reports whether a ground station receiver that takes corrections is connected. It counts like a vehicle for
+    /// Configuration::requireVehicle.
+    void setReceiverConnected(bool connected);
     /// One reason per saved caster in priority order. Empty entries are ready for failover.
     QStringList failoverIssues() const { return _failoverIssues; }
-    QString activeBackup() const { return _connectionStatus == ConnectionStatus::Connected && _savedCaster ? _savedCaster->name : QString(); }
+    QString activeBackup() const { return _connectionStatus == ConnectionStatus::Connected && _casters.savedCaster() ? _casters.savedCaster()->name : QString(); }
 
     QString messageFilterError() const { return _messageFilterError; }
 
@@ -186,6 +155,8 @@ public:
 
     /// Retry a user-visible error, preserving the enabled setting for subsequent automatic retries.
     Q_INVOKABLE void retryNTRIP();
+    /// Leaves the connected backup for the caster of the settings; failover can bring a backup back.
+    Q_INVOKABLE void returnToPrimary();
     /// Permanently retire this manager, including deferred settings work.
     void shutdown();
 
@@ -195,8 +166,6 @@ signals:
     void statusMessageChanged();
     void securityWarningChanged();
     void ggaSourceChanged();
-    void dataUsageChanged();
-    void dataLimitWarningChanged();
     void failoverIssuesChanged();
     void activeBackupChanged();
     void messageFilterErrorChanged();
@@ -204,9 +173,16 @@ signals:
     void enableRequested();
     /// The trusted self-signed caster certificate changed, or was forgotten (empty); the settings should store it.
     void certificatePinChanged(const QString& pin);
-    void version1CastersChanged(const QString& casters);
 
 private:
+    /// What a Reconnecting stream waits for instead of its retry timer.
+    enum class ReconnectWait
+    {
+        None,
+        Vehicle,
+        Network,
+    };
+
     /// What the change signals last announced.
     struct Notified
     {
@@ -214,8 +190,6 @@ private:
         QString message;
         QString streamMountpoint;
         QString activeBackup;
-        QString dataUsage;
-        bool dataLimitWarning = false;
         QString securityWarning;
     };
 
@@ -228,13 +202,8 @@ private:
     /// Stops, cancelling deferred settings work and reconnects, and publishes the result.
     void _stop();
 
-    /// Dispatch an event. Returns true if a transition was found and taken.
-    /// Events with no matching row for the current state are ignored (debug log).
-    bool _dispatch(Event ev, const QString& detail = {}, std::chrono::milliseconds retryAfter = {});
-
-    /// Commit a state change before invoking entry actions, so recursive dispatches from entry
-    /// actions observe the new state.
-    void _enterState(ConnectionStatus to, const QString& detail, std::chrono::milliseconds retryAfter = {});
+    /// Commits the state and its message, then runs the entry action. Entering the current state again reruns it.
+    void _enterState(ConnectionStatus to, const QString& detail = {}, std::chrono::milliseconds retryAfter = {});
 
     /// Per-state side effects (open or retire the transport, schedule reconnect, etc.).
     void _onEnterState(ConnectionStatus to, std::chrono::milliseconds retryAfter);
@@ -248,38 +217,32 @@ private:
     /// Ends the correction source, retires the transport, and stops GGA and statistics.
     void _stopStreaming();
 
-    // The single-shot reconnect timer fires ReconnectDue; a failure after the attempt ceiling fires ReconnectGaveUp.
+    // A failure after this many attempts ends in Error, unless this connection has delivered corrections: a long
+    // outage must not end it.
     static constexpr int MAX_RECONNECT_ATTEMPTS = 100;
 
     void _scheduleReconnect(std::chrono::milliseconds retryAfter = {});
 
     void _cancelReconnect();
 
-    // Consecutive retryable failures without a correction before trying another caster.
-    static constexpr int FAILOVER_ATTEMPTS = 3;
-    const NTRIPConnectionConfig& _casterConnection() const;
-    QString _failoverIssue(qsizetype index) const;
-    void _refreshFailoverIssues();
-    std::chrono::milliseconds _retryDelay(const NTRIPConnectionConfig& connection) const;
-    void _expireRetryDelays();
-    void _goToNextCaster();
+    /// Hands the selector the configuration's casters; call whenever they change.
+    void _updateCasters();
     void _useEnteredCaster();
+    void _refreshFailoverIssues();
+    /// Refreshes the failover issues again when the next caster's requested delay ends.
+    void _expireRetryDelays();
 
     static constexpr std::chrono::seconds VEHICLE_HOLD{10};
-    bool _shouldWaitForVehicle() const { return _configuration.requireVehicle && !_vehicleConnected; }
+    bool _shouldWaitForVehicle() const { return _configuration.requireVehicle && !_vehicleConnected && !_receiverConnected; }
+    void _setConnected(bool vehicle, bool receiver);
     bool _deferReconnect();
     void _resumeReconnect();
-    static constexpr quint64 BYTES_PER_MB = 1'000'000;
-    static constexpr quint64 _hundredthsOfMB(quint64 bytes) { return bytes / (BYTES_PER_MB / 100); }
-    bool _dataCapReached() const;
-    void _stopAtDataCap();
-    void _onDataReceived(qint64 bytes);
-    void _publishUsage();
+    void _reconnect();
 
     bool _shouldWaitForNetwork() const;
     bool _casterIsLoopback() const;
 
-    bool _reconnectExhausted() const { return _reconnectBackoff.attempts() >= MAX_RECONNECT_ATTEMPTS; }
+    bool _reconnectExhausted() const { return !_correctionsDelivered && _reconnectBackoff.attempts() >= MAX_RECONNECT_ATTEMPTS; }
 
     void _onTransportConnected();
     void _onTransportError(const NTRIPFailure& failure);
@@ -325,18 +288,14 @@ private:
     ExponentialBackoff _reconnectBackoff{std::chrono::seconds(1), 2, std::chrono::seconds(30), NTRIPFailure::MAX_RETRY_AFTER};
     QString _lastFailureDetail;  ///< The latest transport failure, for the give-up message.
     qint64 _reconnectAtMs = 0;
-    std::optional<SavedCaster> _savedCaster;
-    QList<NTRIPConnectionConfig> _castersLeftOut;
+    NTRIPCasterSelector _casters;
     QStringList _failoverIssues;
-    QHash<QString, qint64> _retryUntilMs;
-    int _casterFailures = 0;
-    bool _streamServed = false;
-    quint64 _linkBytes = 0;
+    ReconnectWait _reconnectWait = ReconnectWait::None;
+    bool _streamServed = false;          ///< By the caster in use.
+    bool _correctionsDelivered = false;  ///< By any caster since the connection was started or reconfigured.
     bool _vehicleConnected = false;
-    bool _waitingForVehicle = false;
-    bool _stoppedAtCap = false;
+    bool _receiverConnected = false;
     bool _reconfigureStream = false;
-    bool _waitingForNetwork = false;
     bool _initialized = false;
     bool _shutdown = false;
 };

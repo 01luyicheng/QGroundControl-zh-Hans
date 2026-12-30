@@ -3,11 +3,12 @@
 #include <QtCore/QRegularExpression>
 #include <QtNetwork/QNetworkDatagram>
 #include <QtNetwork/QNetworkInterface>
+#include <QtNetwork/QTcpServer>
+#include <QtNetwork/QTcpSocket>
 #include <QtNetwork/QUdpSocket>
 #include <QtTest/QSignalSpy>
 
 #include "Corrections/Support/CorrectionFixture.h"
-#include "Fixtures/RAIIFixtures.h"
 #include "GPSCorrectionManager.h"
 #include "GPSCorrectionSettings.h"
 #include "GPSReceiver.h"
@@ -27,19 +28,19 @@ using namespace GPSTest;
 
 namespace {
 
-void configureUdp(TestFixtures::SettingsFixture& saved, GPSCorrectionSettings* settings, quint16 port)
+void configureUdp(GPSCorrectionSettings* settings, quint16 port)
 {
-    saved.setFactValue(SettingsManager::instance()->ntripSettings()->ntripServerConnectEnabled(), false);
-    saved.setFactValue(settings->rtcmUdpInputEnabled(), true);
-    saved.setFactValue(settings->rtcmUdpInputPort(), port);
-    saved.setFactValue(settings->correctionSource(), GPSCorrectionSettings::HighestPriority);
+    SettingsManager::instance()->ntripSettings()->ntripServerConnectEnabled()->setRawValue(false);
+    settings->rtcmUdpInputEnabled()->setRawValue(true);
+    settings->rtcmUdpInputPort()->setRawValue(port);
+    settings->correctionSource()->setRawValue(GPSCorrectionSettings::HighestPriority);
 }
 
-void configureUdpOutput(TestFixtures::SettingsFixture& saved, GPSCorrectionSettings* settings, const QString& address, quint16 port)
+void configureUdpOutput(GPSCorrectionSettings* settings, const QString& address, quint16 port)
 {
-    saved.setFactValue(settings->rtcmUdpOutputAddress(), address);
-    saved.setFactValue(settings->rtcmUdpOutputPort(), port);
-    saved.setFactValue(settings->rtcmUdpOutputEnabled(), true);
+    settings->rtcmUdpOutputAddress()->setRawValue(address);
+    settings->rtcmUdpOutputPort()->setRawValue(port);
+    settings->rtcmUdpOutputEnabled()->setRawValue(true);
 }
 
 const UdpForwarder* udpForwarding(const GPSCorrectionManager& corrections)
@@ -248,6 +249,53 @@ void GPSCorrectionManagerTest::_noVehicleOutputFollowsSelection()
     QCOMPARE(changed.size(), 4);
 }
 
+void GPSCorrectionManagerTest::_warnsWhenLinkIsTooSlow()
+{
+    using namespace std::chrono_literals;
+    CorrectionFixture fixture;
+    auto& corrections = fixture.corrections;
+    // Each second takes two full fragments and a terminator, each with 14 bytes of MAVLink framing: 402 bytes, or 4020
+    // baud, which is all that corrections may take of this rate.
+    const auto frame = rtcmMessage(1077, 352);
+    constexpr qint32 NEEDED_BAUD = 5025;
+    const auto stream = [&](std::chrono::seconds duration) { return fixture.streamFor(duration, {}, {frame}); };
+    fixture.links = {{.name = QStringLiteral("Fast"), .load = {.baud = NEEDED_BAUD}}, {.name = QStringLiteral("Network")}};
+    QSignalSpy changed(&corrections, &GPSCorrectionManager::linkCapacityWarningChanged);
+
+    QVERIFY(stream(21s));
+    QCOMPARE(corrections.linkCapacityWarning(), QString());
+    fixture.links.append({.name = QStringLiteral("Slow"), .load = {.baud = 2500}});
+    fixture.links.append({.name = QStringLiteral("Slower than needed"), .load = {.baud = NEEDED_BAUD - 1}});
+    QVERIFY(stream(1s));
+    QVERIFY2(corrections.linkCapacityWarning().contains(QStringLiteral("201% of the capacity they have on link Slow at 2500 baud")), qPrintable(corrections.linkCapacityWarning()));
+    fixture.links.remove(2);
+    QVERIFY(stream(1s));
+    QVERIFY2(
+        corrections.linkCapacityWarning().contains(QStringLiteral("101% of the capacity they have on link Slower than needed")), qPrintable(corrections.linkCapacityWarning()));
+    fixture.links.removeLast();
+    QVERIFY(stream(1s));
+    QCOMPARE(corrections.linkCapacityWarning(), QString());
+
+    // A stale stream needs nothing, and a resumed one is judged only after a full window.
+    fixture.links.first().load.baud = NEEDED_BAUD - 1;
+    QVERIFY(stream(1s));
+    QVERIFY(!corrections.linkCapacityWarning().isEmpty());
+    QVERIFY(fixture.scheduler.advanceBy(GPSCorrectionSelector::FRESHNESS_TIMEOUT));
+    QCOMPARE(corrections.linkCapacityWarning(), QString());
+    QVERIFY(stream(9s));
+    QCOMPARE(corrections.linkCapacityWarning(), QString());
+    QVERIFY(stream(2s));
+    QVERIFY(!corrections.linkCapacityWarning().isEmpty());
+    QCOMPARE(changed.size(), 6);
+
+    // A link without a baud rate is named once it keeps reporting a backlog.
+    fixture.links = {{.name = QStringLiteral("Idle")}, {.name = QStringLiteral("Network"), .load = {.bytesToWrite = 4000}}};
+    QVERIFY(fixture.streamFor(1s, {{1077, 9}}));
+    QCOMPARE(corrections.linkCapacityWarning(), QString());
+    QVERIFY(fixture.streamFor(2s, {{1077, 9}}));
+    QVERIFY2(corrections.linkCapacityWarning().startsWith(QStringLiteral("Link Network cannot keep up")), qPrintable(corrections.linkCapacityWarning()));
+}
+
 void GPSCorrectionManagerTest::_tellsUserWhenVehiclesLoseCorrections()
 {
     using namespace std::chrono_literals;
@@ -306,13 +354,12 @@ void GPSCorrectionManagerTest::_tellsUserWhenVehiclesLoseCorrections()
 
 void GPSCorrectionManagerTest::_sourcesShareForwarder()
 {
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    configureUdp(saved, settings, 0);
+    configureUdp(settings, 0);
     auto* ntripSettings = SettingsManager::instance()->ntripSettings();
-    saved.setFactValue(ntripSettings->ntripServerHostAddress(), QStringLiteral("caster.example.com"));
-    saved.setFactValue(ntripSettings->ntripMountpoint(), QStringLiteral("TEST"));
-    saved.setFactValue(settings->rtcmUdpOutputEnabled(), false);
+    ntripSettings->ntripServerHostAddress()->setRawValue(QStringLiteral("caster.example.com"));
+    ntripSettings->ntripMountpoint()->setRawValue(QStringLiteral("TEST"));
+    settings->rtcmUdpOutputEnabled()->setRawValue(false);
     GPSCorrectionManager corrections;
     NTRIPManager ntrip(nullptr, nullptr, {.corrections = &corrections});
     GPSSettingsBindings::bindNtrip(ntripSettings, &ntrip);
@@ -373,9 +420,8 @@ void GPSCorrectionManagerTest::_sourcesShareForwarder()
 
 void GPSCorrectionManagerTest::_udpSettingsAndShutdown()
 {
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    configureUdp(saved, settings, 0);
+    configureUdp(settings, 0);
     GPSCorrectionManager corrections;
     corrections.rtcmMavlink()->setOutputProvider([]() { return QList<RTCMMAVLink::Output>{{.send = [](const GPSRTCMPacket&) { return true; }}}; });
     GPSSettingsBindings::bindCorrections(settings, &corrections);
@@ -455,6 +501,68 @@ void GPSCorrectionManagerTest::_udpInputRetriesUnavailablePort()
     QCOMPARE(changes.size(), 3);
 }
 
+void GPSCorrectionManagerTest::_casterServesSelectedStream()
+{
+    QTcpServer holder;
+    QVERIFY(holder.listen(QHostAddress::Any, 0));
+    const quint16 port = holder.serverPort();
+    CorrectionFixture fixture;
+    GPSCorrectionManager& corrections = fixture.corrections;
+    QSignalSpy changes(&corrections, &GPSCorrectionManager::casterChanged);
+    const GPSCorrectionManager::Configuration enabled{.udpInput = {}, .udpOutput = {}, .caster = {.enabled = true, .port = port, .password = QStringLiteral("secret")}};
+
+    expectLogMessage("GPS.Corrections.GPSCorrectionManager", QtWarningMsg, QRegularExpression(QStringLiteral("NTRIP caster unavailable:.*%1").arg(port)));
+    corrections.setConfiguration(enabled);
+    verifyExpectedLogMessage();
+    QVERIFY(corrections.casterError().contains(QString::number(port)));
+    QVERIFY(!corrections.casterListening());
+    // Each tick retries; a repeated failure neither warns nor notifies again.
+    QVERIFY(advanceTick(fixture.scheduler));
+    QCOMPARE(changes.size(), 1);
+    holder.close();
+    QVERIFY(advanceTick(fixture.scheduler));
+    QVERIFY(corrections.casterError().isEmpty());
+    QVERIFY(corrections.casterListening());
+    QCOMPARE(changes.size(), 2);
+
+    QTcpSocket client;
+    client.connectToHost(QHostAddress::LocalHost, port);
+    client.write("GET /QGC HTTP/1.0\r\nAuthorization: Basic " + QByteArray("user:secret").toBase64() + "\r\n\r\n");
+    QTRY_COMPARE_WITH_TIMEOUT(corrections.casterClientCount(), 1, TestTimeout::mediumMs());
+    QCOMPARE(changes.size(), 3);
+
+    // Automatic routing prefers the local base, so NTRIP clients get the same stream as vehicles.
+    const auto local = corrections.openSource(GPSCorrectionSettings::LocalReceiver, {});
+    const QByteArray selected = rtcmMessage(1005, 20);
+    local->submit(selected, fixture.scheduler.nowMs());
+    fixture.submit(rtcmMessage(1077, 30));
+    const QByteArray expected = "ICY 200 OK\r\n\r\n" + selected;
+    QTRY_VERIFY_WITH_TIMEOUT(client.bytesAvailable() >= expected.size(), TestTimeout::mediumMs());
+
+    corrections.setConfiguration({});
+    QVERIFY(!corrections.casterListening());
+    QTRY_COMPARE_WITH_TIMEOUT(client.state(), QAbstractSocket::UnconnectedState, TestTimeout::mediumMs());
+    QCOMPARE(client.readAll(), expected);
+
+    corrections.setConfiguration(enabled);
+    QVERIFY(corrections.casterListening());
+    corrections.shutdown();
+    QVERIFY(!corrections.casterListening());
+}
+
+void GPSCorrectionManagerTest::_casterNeedsPassword()
+{
+    GPSCorrectionManager corrections;
+    QSignalSpy changes(&corrections, &GPSCorrectionManager::casterChanged);
+    corrections.setConfiguration({.udpInput = {}, .udpOutput = {}, .caster = {.enabled = true}});
+    QVERIFY(!corrections.casterListening());
+    QVERIFY(corrections.casterError().contains(QStringLiteral("password")));
+    QCOMPARE(changes.size(), 1);
+    corrections.setConfiguration({});
+    QVERIFY(corrections.casterError().isEmpty());
+    QCOMPARE(changes.size(), 2);
+}
+
 void GPSCorrectionManagerTest::_settingsOwnRouting_data()
 {
     QTest::addColumn<int>("configuredSource");
@@ -470,11 +578,10 @@ void GPSCorrectionManagerTest::_settingsOwnRouting()
 {
     QFETCH(int, configuredSource);
     QFETCH(GPSCorrectionSettings::CorrectionSource, routedSource);
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    saved.setFactValue(settings->rtcmUdpInputEnabled(), false);
-    saved.setFactValue(settings->rtcmUdpOutputEnabled(), false);
-    saved.setFactValue(settings->correctionSource(), configuredSource);
+    settings->rtcmUdpInputEnabled()->setRawValue(false);
+    settings->rtcmUdpOutputEnabled()->setRawValue(false);
+    settings->correctionSource()->setRawValue(configuredSource);
     GPSCorrectionManager corrections;
     QList<QByteArray> sent;
     captureVehiclePackets(corrections, sent);
@@ -500,13 +607,12 @@ void GPSCorrectionManagerTest::_settingsOwnRouting()
 
 void GPSCorrectionManagerTest::_udpOutputForwardsSelectedStream()
 {
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    saved.setFactValue(settings->rtcmUdpInputEnabled(), false);
-    saved.setFactValue(settings->correctionSource(), GPSCorrectionSettings::HighestPriority);
+    settings->rtcmUdpInputEnabled()->setRawValue(false);
+    settings->correctionSource()->setRawValue(GPSCorrectionSettings::HighestPriority);
     QUdpSocket destination;
     QVERIFY(destination.bind(QHostAddress::LocalHost, 0));
-    configureUdpOutput(saved, settings, QStringLiteral("127.0.0.1"), destination.localPort());
+    configureUdpOutput(settings, QStringLiteral("127.0.0.1"), destination.localPort());
     GPSCorrectionManager corrections;
     GPSSettingsBindings::bindCorrections(settings, &corrections);
     QVERIFY(corrections.udpOutputError().isEmpty());
@@ -578,16 +684,15 @@ void GPSCorrectionManagerTest::_udpOutputReportsSendFailure()
 
 void GPSCorrectionManagerTest::_udpOutputSkipsOwnInput()
 {
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    configureUdp(saved, settings, 0);
+    configureUdp(settings, 0);
     GPSCorrectionManager corrections;
     GPSSettingsBindings::bindCorrections(settings, &corrections);
     const quint16 port = _listenOnUnusedPort(settings, corrections);
     QVERIFY(port);
     QSignalSpy outputChanges(&corrections, &GPSCorrectionManager::udpOutputChanged);
     expectLogMessage("GPS.Corrections.GPSCorrectionManager", QtWarningMsg, QRegularExpression(QStringLiteral("own UDP input port")));
-    configureUdpOutput(saved, settings, QStringLiteral("127.0.0.1"), port);
+    configureUdpOutput(settings, QStringLiteral("127.0.0.1"), port);
     verifyExpectedLogMessage();
     QVERIFY(!udpForwarding(corrections)->isEnabled());
     QVERIFY(corrections.udpOutputError().contains(QString::number(port)));
@@ -644,15 +749,14 @@ void GPSCorrectionManagerTest::_udpOutputSkipsHostTargets()
     if (target.isEmpty()) {
         QSKIP("This host has no non-loopback IPv4 interface");
     }
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    configureUdp(saved, settings, 0);
+    configureUdp(settings, 0);
     GPSCorrectionManager corrections;
     GPSSettingsBindings::bindCorrections(settings, &corrections);
     const quint16 port = _listenOnUnusedPort(settings, corrections);
     QVERIFY(port);
     expectLogMessage("GPS.Corrections.GPSCorrectionManager", QtWarningMsg, QRegularExpression(QStringLiteral("own UDP input port")));
-    configureUdpOutput(saved, settings, target, port);
+    configureUdpOutput(settings, target, port);
     verifyExpectedLogMessage();
     QVERIFY(!udpForwarding(corrections)->isEnabled());
     const auto error = corrections.udpOutputError();
@@ -683,10 +787,9 @@ void GPSCorrectionManagerTest::_udpOutputEndpointChanges()
     QFETCH(QString, address);
     QFETCH(quint16, port);
     QFETCH(bool, expectedEnabled);
-    TestFixtures::SettingsFixture saved;
     auto* settings = SettingsManager::instance()->gpsCorrectionSettings();
-    saved.setFactValue(settings->rtcmUdpInputEnabled(), false);
-    configureUdpOutput(saved, settings, initialAddress, 13320);
+    settings->rtcmUdpInputEnabled()->setRawValue(false);
+    configureUdpOutput(settings, initialAddress, 13320);
     GPSCorrectionManager corrections;
     GPSSettingsBindings::bindCorrections(settings, &corrections);
     const UdpForwarder* const forwarding = udpForwarding(corrections);
@@ -848,6 +951,93 @@ void GPSCorrectionManagerTest::_messageRateForLargeBatches()
     QCOMPARE(corrections.messageCounts(), (QList<RTCMMessageCount>{{1077, 28, 0.2}}));
 }
 
+void GPSCorrectionManagerTest::_legacySatelliteCounts()
+{
+    CorrectionFixture fixture;
+    fixture.submit(rtcmLegacyObservation(1004, 11));
+    fixture.submit(rtcmLegacyObservation(1012, 7));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(fixture.corrections.streamContent(), QStringLiteral(u"GPS\u00a011, GLONASS\u00a07"));
+    fixture.submit(rtcmLegacyObservation(1001, 8));
+    fixture.submit(rtcmLegacyObservation(1009, 0));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(fixture.corrections.streamContent(), QStringLiteral(u"GPS\u00a08, GLONASS\u00a07"));
+}
+
+void GPSCorrectionManagerTest::_referenceChanges()
+{
+    CorrectionFixture fixture;
+    auto& corrections = fixture.corrections;
+    QSignalSpy changes(&corrections, &GPSCorrectionManager::referenceChanged);
+    fixture.submit(rtcmEquatorStation(0));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(changes.count(), 1);
+    fixture.submit(rtcmEquatorStation(0, false, 15000));
+    fixture.submit(rtcmEquatorStation(0));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(changes.count(), 1);
+    fixture.submit(rtcmEquatorStation(10000));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(changes.count(), 2);
+    fixture.submit(rtcmStation1006());
+    fixture.submit(rtcmEquatorStation(10000));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(changes.count(), 3);
+    QCOMPARE(corrections.stationStatus().previousId, 4095);
+
+    // Reopen the same endpoint between refreshes with identical coordinates.
+    const auto published = corrections.referenceRevision();
+    fixture.source.reset();
+    fixture.source = corrections.openSource(GPSCorrectionSettings::Ntrip, {});
+    fixture.submit(rtcmEquatorStation(10000));
+    const auto incoming = corrections.currentReferenceRevision();
+    QVERIFY(incoming != published);
+    QCOMPARE(corrections.referenceRevision(), published);
+    QCOMPARE(changes.count(), 3);
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(corrections.referenceRevision(), incoming);
+    QCOMPARE(changes.count(), 4);
+    QCOMPARE(corrections.stationStatus().previousId, -1);
+}
+
+void GPSCorrectionManagerTest::_stationReportsFollowObservations()
+{
+    using namespace std::chrono_literals;
+    CorrectionFixture fixture;
+    auto& corrections = fixture.corrections;
+    QSignalSpy changes(&corrections, &GPSCorrectionManager::stationStatusChanged);
+    fixture.submit(rtcmMsmFrame(1077, 5));
+    fixture.submit(rtcmStation1006());  // Pending metadata for the next station.
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(corrections.stationStatus().id, 0);
+    QCOMPARE(corrections.stationStatus().positionAgeSeconds, -1);
+    QVERIFY(!corrections.basePosition().isValid());
+    fixture.submit(rtcmMsmFrame(1077, 6));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(changes.size(), 1);
+
+    const auto next = rtcmMsmFrame(1077, {.satelliteMask = 3, .stationId = 4095});
+    QVERIFY(fixture.streamFor(59s, {}, {next}));
+    QCOMPARE(corrections.stationStatus().id, 4095);
+    QCOMPARE(corrections.stationStatus().previousId, 0);
+    QCOMPARE(corrections.stationStatus().antennaHeightMeters, 3.2769);
+    QCOMPARE(corrections.stationStatus().positionAgeSeconds, 59);
+    QVERIFY(corrections.basePosition().isValid());
+    QVERIFY(fixture.streamFor(1s, {}, {next}));
+    QCOMPARE(corrections.stationStatus().positionAgeSeconds, 60);
+    QCOMPARE(corrections.stationStatus().antennaHeightMeters, -1.);
+    QVERIFY(!corrections.basePosition().isValid());
+    QCOMPARE(corrections.state(), GPSCorrectionManager::State::Fresh);
+
+    fixture.submit(rtcmEquatorStation(0, true, 0, 4095));
+    QVERIFY(advanceDiagnostics(fixture.scheduler));
+    QCOMPARE(corrections.stationStatus().antennaHeightMeters, 0.);
+    QCOMPARE(corrections.stationStatus().positionAgeSeconds, 0);
+    QVERIFY(corrections.basePosition().isValid());
+    QVERIFY(fixture.scheduler.advanceBy(GPSCorrectionSelector::FRESHNESS_TIMEOUT + 1s));
+    QCOMPARE(corrections.stationStatus(), RTCMStationStatus{});
+}
+
 void GPSCorrectionManagerTest::_describesWhatTheStreamCarries()
 {
     using namespace std::chrono_literals;
@@ -898,4 +1088,4 @@ void GPSCorrectionManagerTest::_describesWhatTheStreamCarries()
     QCOMPARE(corrections.streamWarning(), QString());
 }
 
-UT_REGISTER_TEST(GPSCorrectionManagerTest, TestLabel::Unit)
+UT_REGISTER_TEST(GPSCorrectionManagerTest)

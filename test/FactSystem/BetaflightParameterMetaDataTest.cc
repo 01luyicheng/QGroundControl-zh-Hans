@@ -11,7 +11,7 @@
 
 using namespace Qt::StringLiterals;
 
-UT_REGISTER_TEST(BetaflightParameterMetaDataTest, TestLabel::Unit)
+UT_REGISTER_TEST(BetaflightParameterMetaDataTest)
 
 namespace {
 

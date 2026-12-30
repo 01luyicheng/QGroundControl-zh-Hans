@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QtCore/QObject>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "FactPanelController.h"
 #include "QmlObjectListModel.h"
@@ -22,23 +22,12 @@ class APMAirframeComponentController : public FactPanelController
     Q_PROPERTY(QmlObjectListModel* frameClassModel MEMBER _frameClassModel CONSTANT)
     // clang-format on
 
-#ifdef QGC_UNITTEST_BUILD
-    friend class APMAirframeComponentControllerTest;  // Unit test
-#endif
-
 public:
     explicit APMAirframeComponentController(QObject* parent = nullptr);
     ~APMAirframeComponentController();
 
-    Q_INVOKABLE void loadParameters(const QString& paramFile);
-
-private slots:
-    void _githubJsonDownloadComplete(bool success, const QString& localFile, const QString& errorMsg);
-    void _paramFileDownloadComplete(bool success, const QString& localFile, const QString& errorMsg);
-
 private:
     void _fillFrameClasses();
-    void _loadParametersFromDownloadFile(const QString& downloadedParamFile);
 
     Fact* _frameClassFact = nullptr;
     Fact* _frameTypeFact = nullptr;

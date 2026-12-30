@@ -29,12 +29,17 @@ private slots:
     void _testEmergencyStopReplacesDisarmInFlight_data();
     void _testEmergencyStopReplacesDisarmInFlight();
     void _testActionsDisabledWhileVehicleNotReady();
+    void _testVehicleIconMatchesType_data();
+    void _testVehicleIconMatchesType();
+    void _testVehicleIconOpensStatus();
     void _testTakeoffLandShareSlot();
     void _testArmRequiresEnforcedChecklist();
     void _testDisarmReachableWithoutParameters();
     void _testRebootRequiredIndicator_data();
     void _testRebootRequiredIndicator();
     void _testIndicatorDrawerClosesOnVehicleDisconnect();
+    void _testRemoteIDLocationErrorLeadsToItsSettings();
+    void _testGPSSignalsOpenAnalyzePage();
     void _testVehicleMessagesMarkReadAndClear();
     void _testMockLinkBootStatusTextShowsNonCriticalIndicator();
     void _testChecklistBadgeShownBesideOtherProblems();
@@ -62,7 +67,7 @@ private:
     bool _startChecklistUI(QPointer<MockLink>& mockLink, Vehicle*& vehicle);
 
     /// Tears down what _startChecklistUI set up.
-    void _stopChecklistUI(QPointer<MockLink>& mockLink);
+    void _stopChecklistUI();
 
     /// Opens the main status dropdown and selects its checklist tab. Returns nullptr if there is no checklist tab.
     QQuickItem* _openChecklistTab();

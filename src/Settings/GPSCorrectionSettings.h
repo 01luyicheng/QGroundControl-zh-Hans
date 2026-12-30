@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "SettingsGroup.h"
 
@@ -39,6 +39,9 @@ public:
     DEFINE_SETTINGFACT(rtcmUdpOutputEnabled)
     DEFINE_SETTINGFACT(rtcmUdpOutputAddress)
     DEFINE_SETTINGFACT(rtcmUdpOutputPort)
+    DEFINE_SETTINGFACT(rtcmCasterEnabled)
+    DEFINE_SETTINGFACT(rtcmCasterPort)
+    DEFINE_SETTINGFACT(rtcmCasterPassword)
     DEFINE_SETTINGFACT(correctionSource)
     DEFINE_SETTINGFACT(correctionVehicles)
 };

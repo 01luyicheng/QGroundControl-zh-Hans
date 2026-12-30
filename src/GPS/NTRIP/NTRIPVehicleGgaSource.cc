@@ -3,7 +3,7 @@
 #include <QtCore/QDateTime>
 #include <QtCore/QPointer>
 
-#include "GPSProtocolMath.h"
+#include "CoordinateUnits.h"
 #include "GPSSourceHealth.h"
 #include "LinkInterface.h"
 #include "MAVLinkLib.h"
@@ -135,7 +135,11 @@ void NTRIPVehicleGgaSource::setVehicle(Vehicle* vehicle)
     }
     if (auto* gps = vehicle->gpsFactGroup()) {
         _gpsConnection = connect(gps, &VehicleGPSFactGroup::positionReported, this, [this, gps](const QGeoPositionInfo& position, int fixType) {
-            _gps = GpsReport{.position = position, .fixType = fixType, .horizontalDop = gps->hdop()->rawValue().toDouble(), .receivedAtUs = _scheduler->nowUs()};
+            _gps = GpsReport{.position = position,
+                             .fixType = fixType,
+                             .horizontalDop = gps->hdop()->rawValue().toDouble(),
+                             .satellites = gps->count()->rawValue().toInt(),
+                             .receivedAtUs = _scheduler->nowUs()};
         });
     }
     _messageConnection = connect(vehicle, &Vehicle::mavlinkMessageReceived, this, [this](const mavlink_message_t& message) {
@@ -151,7 +155,7 @@ void NTRIPVehicleGgaSource::setVehicle(Vehicle* vehicle)
         }
         _estimate = EstimateReport{
             .coordinate =
-                QGeoCoordinate(GPSProtocolMath::degreesFromE7(position.lat), GPSProtocolMath::degreesFromE7(position.lon), GPSProtocolMath::metersFromMillimeters(position.alt)),
+                QGeoCoordinate(CoordinateUnits::degreesFromE7(position.lat), CoordinateUnits::degreesFromE7(position.lon), CoordinateUnits::metersFromMillimeters(position.alt)),
             .receivedAtUs = _scheduler->nowUs()};
     });
 }
@@ -170,6 +174,10 @@ std::optional<GPSObservation> NTRIPVehicleGgaSource::gpsObservation() const
     observation.receiverFixValid = observation.fixQuality != GPSObservation::FixQuality::NoFix;
     if (qIsFinite(_gps->horizontalDop)) {
         observation.horizontalDop = _gps->horizontalDop;
+    }
+    // MAVLink names this count satellites visible, but PX4 and ArduPilot report those used.
+    if (_gps->satellites > 0) {
+        observation.satellitesUsed = _gps->satellites;
     }
     return observation.projected(GPSObservation::PositionUse::Gga);
 }

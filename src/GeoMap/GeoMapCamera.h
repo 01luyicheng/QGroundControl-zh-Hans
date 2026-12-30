@@ -13,13 +13,14 @@
 
 #include <QtCore/QObject>
 #include <QtCore/QPointF>
+#include <QtCore/QRectF>
 #include <QtCore/QSizeF>
 #include <QtCore/qnumeric.h>
 #include <QtGui/QQuaternion>
 #include <QtGui/QVector3D>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtPositioning/QGeoRectangle>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 /// Camera pose model for the GeoMap engine.
 ///
@@ -29,7 +30,7 @@
 /// the cursor for the duration of the gesture.
 ///
 /// Scene space is Web Mercator meters (TileMath), z up, ground plane z=0.
-/// Camera position convention (matches the Viewer3D orbit camera):
+/// Camera position convention:
 ///   cameraPosition = center + distance * (sin(tilt)sin(heading), -sin(tilt)cos(heading), cos(tilt))
 /// tilt 0 = top-down, tilt kMaxTilt = most oblique 3D view. Angles in degrees.
 class GeoMapCamera : public QObject
@@ -83,7 +84,8 @@ public:
 
     QGeoCoordinate center() const;
     /// The world repeats east-west: the view moves to the copy of center nearest to where it is, so a center
-    /// across the antimeridian is a short move over it rather than a trip around the world.
+    /// across the antimeridian is a short move over it rather than a trip around the world. An invalid center is
+    /// ignored: every later one is placed relative to it, so the view could not come back from it.
     void setCenter(const QGeoCoordinate& center);
 
     /// The center in world meters. Its x is unwrapped (see TileMath): it leaves the canonical world when the view
@@ -238,6 +240,10 @@ public:
     /// screen, keeping heading and tilt. No-op for an invalid region or when the
     /// viewport is not set.
     Q_INVOKABLE void fitToRegion(const QGeoRectangle& region);
+
+    /// Distance needed to include a point at its rendered elevation without changing the camera pivot or orientation.
+    /// The usable screen rectangle must enclose the center of the viewport.
+    Q_INVOKABLE double distanceToFitPoint(const QGeoCoordinate& coordinate, double worldZ, const QRectF& available) const;
 
     /// Derived camera position in world space (mercator meters, z up).
     /// Float precision — for rendering/debug display; internal math is double.

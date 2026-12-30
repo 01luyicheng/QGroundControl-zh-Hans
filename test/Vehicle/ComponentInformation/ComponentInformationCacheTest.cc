@@ -1,10 +1,12 @@
 #include "ComponentInformationCacheTest.h"
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QRegularExpression>
 #include <QtCore/QStandardPaths>
 #include <QtCore/QUuid>
 
 #include "ComponentInformationCache.h"
+#include "Fixtures/FileFixtures.h"
 #include "UnitTest.h"
 
 ComponentInformationCacheTest::ComponentInformationCacheTest()
@@ -60,6 +62,7 @@ void ComponentInformationCacheTest::_basic_test()
     QVERIFY(f.open(QFile::ReadOnly | QFile::Text));
     QTextStream in(&f);
     QVERIFY(in.readAll() == _tmpFiles[0].content);
+    f.close();  // Windows keeps an open file, which the next test would find in its cache
     _cleanup();
 }
 
@@ -132,4 +135,42 @@ void ComponentInformationCacheTest::_multi_test()
     _cleanup();
 }
 
-UT_REGISTER_TEST(ComponentInformationCacheTest, TestLabel::Unit, TestLabel::Vehicle)
+// QGC can exit after writing a part of the data, before it writes the meta file
+void ComponentInformationCacheTest::_insertReplacesIncompleteEntry()
+{
+    _setup();
+    ComponentInformationCache cache(_cacheDir, 10);
+    const TmpFile& file = _tmpFiles[0];
+    const QString cachedPath = cache.insert(file.cacheTag, file.path);
+    QVERIFY(TestFixtures::writeFile(cachedPath, "Cut off"));
+    const QStringList metaFiles = QDir(_cacheDir).entryList({file.cacheTag + QStringLiteral("*.meta")}, QDir::Files);
+    QCOMPARE(metaFiles.count(), 1);
+    QVERIFY(QFile::remove(QDir(_cacheDir).filePath(metaFiles.first())));
+
+    ComponentInformationCache nextRun(_cacheDir, 10);
+    QCOMPARE(nextRun.access(file.cacheTag), QString());
+    QVERIFY(TestFixtures::writeFile(file.path, file.content.toUtf8()));
+    QCOMPARE(nextRun.insert(file.cacheTag, file.path), cachedPath);
+    QCOMPARE(TestFixtures::readFile(cachedPath), file.content.toUtf8());
+    QCOMPARE(nextRun.access(file.cacheTag), cachedPath);
+    QVERIFY(!QFile::exists(file.path));
+    _cleanup();
+}
+
+// The caller gets no path back, so nothing else could remove the file
+void ComponentInformationCacheTest::_failedInsertRemovesFile()
+{
+    _setup();
+    ComponentInformationCache cache(_cacheDir, 10);
+    const TmpFile& file = _tmpFiles[0];
+    // A folder with the name of the data file cannot be replaced by it
+    QVERIFY(QDir(_cacheDir).mkpath(file.cacheTag + QStringLiteral(".cache")));
+
+    expectLogMessage("Utilities.QGCFileHelper", QtWarningMsg, QRegularExpression(QStringLiteral("atomicWrite: failed to open")));
+    QCOMPARE(cache.insert(file.cacheTag, file.path), QString());
+    verifyExpectedLogMessage();
+    QVERIFY(!QFile::exists(file.path));
+    _cleanup();
+}
+
+UT_REGISTER_TEST(ComponentInformationCacheTest)

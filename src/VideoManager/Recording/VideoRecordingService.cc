@@ -8,7 +8,6 @@
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QFutureWatcher>
-#include <QtCore/QStorageInfo>
 
 #include "AppMessages.h"
 #include "AppSettings.h"
@@ -21,6 +20,10 @@
 #include "VideoSettings.h"
 #include "VideoStreamController.h"
 
+#ifdef Q_OS_ANDROID
+#include "AndroidInterface.h"
+#endif
+
 QGC_LOGGING_CATEGORY(VideoRecordingServiceLog, "Video.VideoRecordingService")
 
 namespace {
@@ -32,20 +35,12 @@ constexpr std::chrono::minutes kBeingWritten{1};
 constexpr std::chrono::seconds kFreeSpaceInterval{10};
 constexpr qint64 kFreeSpaceFloorMB = VideoRecordingService::kFreeSpaceFloor / (1024 * 1024);
 
-/// The bytes free on the volume of @p directory; -1 when that isn't known: no volume is found for it, or the volume
-/// tells no size of its own, as some network and virtual file systems do, which report nothing free either.
-qint64 volumeFreeSpace(const QString& directory)
-{
-    const qint64 available = QGCFileHelper::availableDiskSpace(directory);
-    return (QStorageInfo(directory).bytesTotal() > 0) ? available : -1;
-}
-
 }  // namespace
 
 VideoRecordingService::VideoRecordingService(const QList<VideoStreamController*>& sources, QObject* parent)
     : QObject(parent)
     , _subtitleWriter(new SubtitleWriter(this))
-    , _freeSpace(&volumeFreeSpace)
+    , _freeSpace(&QGCFileHelper::availableDiskSpace)
 {
     for (VideoStreamController* source : sources) {
         addSource(source);
@@ -63,12 +58,13 @@ void VideoRecordingService::addSource(VideoStreamController* source)
 {
     _sources.append(source);
     _connectRecordings(source);
-    // The telemetry goes with the video on display: the primary stream, or the camera in its place.
-    if (source->role() != VideoStreamController::Role::Thermal) {
-        _connectSubtitles(source);
-    }
+    _connectSubtitles(source);
     (void) connect(source, &QObject::destroyed, this, [this, source] {
         (void) _sources.removeOne(source);
+        if (source == _subtitleSource) {
+            _subtitleSource = nullptr;
+            _subtitleWriter->stopCapturingTelemetry();
+        }
         _updateRecording();
     });
 }
@@ -77,6 +73,9 @@ void VideoRecordingService::_connectSubtitles(VideoStreamController* source)
 {
     // Each file, including a stream's parts after a reconnect, gets its own subtitle file.
     (void) connect(source, &VideoStreamController::recordingStarted, this, [this, source](const QString& file) {
+        if ((source != _subtitleSource) || !SettingsManager::instance()->videoSettings()->saveTelemetrySubtitles()->rawValue().toBool()) {
+            return;
+        }
         // The recording holds the video as it arrives, without the rotation its outputs add.
         const VideoReceiver* const receiver = source->receiver();
         _subtitleWriter->startCapturingTelemetry(file, receiver ? receiver->videoSize() : QSize());
@@ -86,8 +85,8 @@ void VideoRecordingService::_connectSubtitles(VideoStreamController* source)
             _subtitleWriter->stopCapturingTelemetry();
         }
     });
-    (void) connect(source, &VideoStreamController::recordingChanged, this, [this](bool recording) {
-        if (!recording) {
+    (void) connect(source, &VideoStreamController::recordingChanged, this, [this, source](bool recording) {
+        if (!recording && (source == _subtitleSource)) {
             _subtitleWriter->stopCapturingTelemetry();
         }
     });
@@ -102,6 +101,12 @@ void VideoRecordingService::_connectRecordings(VideoStreamController* source)
     });
     (void) connect(source, &VideoStreamController::recordingFinished, this, [this](const QString& file, const QString& error) {
         _recordingFiles.remove(file);
+#ifdef Q_OS_ANDROID
+        // One that failed may still play up to there.
+        if (QFileInfo(file).size() > 0) {
+            AndroidInterface::scanMediaFile(file);
+        }
+#endif
         if (error.isEmpty()) {
             qCDebug(VideoRecordingServiceLog) << "Recorded" << file;
             return;
@@ -200,13 +205,20 @@ void VideoRecordingService::_startRecording(const QString& baseName, bool pruned
         return;
     }
 
+    VideoStreamController* mainPicture = nullptr;
     QList<VideoStreamController*> sources;
     for (VideoStreamController* source : std::as_const(_sources)) {
-        if (source->canRecord() && !source->tile()) {
+        if (!source->canRecord()) {
+            continue;
+        }
+        if (!source->tile()) {
+            mainPicture = source;
+        }
+        if (!source->tile() || source->goesWithMainPicture()) {
             sources.append(source);
         }
     }
-    if (sources.isEmpty()) {
+    if (!mainPicture) {
         QGC::showAppMessage(tr("Unable to record video: no video stream is active."));
         return;
     }
@@ -234,6 +246,7 @@ void VideoRecordingService::_startRecording(const QString& baseName, bool pruned
     }
 
     const QString name = baseName.isEmpty() ? uniqueBaseName(directory, QDateTime::currentDateTime()) : baseName;
+    _subtitleSource = mainPicture;
     for (VideoStreamController* source : std::as_const(sources)) {
         source->startRecording(recordingFile(directory, name, source, format), format, encoding);
     }

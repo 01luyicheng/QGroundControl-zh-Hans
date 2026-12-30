@@ -1,6 +1,7 @@
 #pragma once
 
 #include <utility>
+#include <variant>
 
 #include <QtCore/QList>
 #include <QtCore/QString>
@@ -23,6 +24,14 @@ inline GPSPositionReport fixReport(GPSFixQuality fixType)
 {
     GPSPositionReport report;
     report.navigation.fixType = fixType;
+    return report;
+}
+
+inline GPSPositionReport fixReport(GPSFixQuality fixType, double latitude, double longitude)
+{
+    auto report = fixReport(fixType);
+    report.navigation.latitudeDegrees = latitude;
+    report.navigation.longitudeDegrees = longitude;
     return report;
 }
 
@@ -168,6 +177,20 @@ struct ScriptedGPSReceiver
         : receiver(nullptr, scheduler, dependencies)
     {
         receiver.setWorkerFactory(workers.workerFactory());
+    }
+
+    /// Connect and report the configured fixed position as valid, releasing correction output.
+    [[nodiscard]] ScriptedReceiverWorker* startFixedBase(const GPSReceiver::Configuration& configuration)
+    {
+        if (!std::holds_alternative<GPSBaseStationConfig::Fixed>(configuration.base.mode) || !connectOverTcp(receiver, configuration)) {
+            return nullptr;
+        }
+        auto* worker = workers.current();
+        if (worker) {
+            worker->ready();
+            worker->survey({.valid = true});
+        }
+        return worker;
     }
 
     GPSReceiver receiver;

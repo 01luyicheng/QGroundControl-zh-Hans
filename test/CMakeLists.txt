@@ -12,6 +12,9 @@ endif()
 # Tests build in their own object library so only they carry QtTest in a precompiled header;
 # the application executable still links every test object and runs the suite.
 add_library(QGCUnitTests OBJECT UnitTestList.cc UnitTestList.h)
+if(NOT QGC_CUSTOM_BUILD)
+    qgc_optimize_autogen_sources(QGCUnitTests)
+endif()
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE QGCUnitTests)
 
 # Tests compile against everything the application does, including what its libraries propagate.
@@ -52,14 +55,16 @@ include(QGCTest)
 include(Coverage)
 include(Sanitizers)
 
-# Sanitizers add significant runtime overhead; expand CTest per-test limits to
-# avoid false timeout failures in CI sanitizer jobs.
+# Sanitizers, coverage and Windows' debug runtime and Qt add significant runtime overhead; expand CTest per-test
+# limits to avoid false timeout failures in the CI jobs that use them.
 if(QGC_ENABLE_ASAN
    OR QGC_ENABLE_UBSAN
    OR QGC_ENABLE_TSAN
    OR QGC_ENABLE_MSAN
+   OR QGC_ENABLE_COVERAGE
+   OR (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Debug")
 )
-    # Preserve longer user timeouts while allowing for sanitizer overhead.
+    # Preserve longer user timeouts while allowing for the instrumentation.
     macro(_qgc_raise_test_timeout variable minimum description)
         if(${variable} LESS ${minimum})
             set(${variable}
@@ -108,9 +113,10 @@ add_subdirectory(QmlControls)
 add_subdirectory(Settings)
 add_subdirectory(Terrain)
 add_subdirectory(Utilities)
-add_subdirectory(Viewer3D)
 add_subdirectory(Vehicle)
 add_subdirectory(QmlUITests)
+qgc_generate_test_labels(QGCUnitTests)
+qgc_track_test_moc_sources(QGCUnitTests)
 
 # ----------------------------------------------------------------------------
 # Test Target Dependencies

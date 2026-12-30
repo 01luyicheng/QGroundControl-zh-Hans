@@ -1,7 +1,5 @@
 #pragma once
 
-#include <functional>
-
 #include <QtCore/QJniEnvironment>
 #include <QtCore/QString>
 
@@ -13,6 +11,8 @@ QString getSDCardPath();
 /// The shared Documents folder, empty when it is known to be unavailable. Asks for the storage access that goes
 /// with it, all files access only once ever; the save path follows the answer.
 QString getDocumentsPath();
+/// Shows the finished photo or recording @p file to the apps that list media, as the gallery does. Any thread.
+void scanMediaFile(const QString& file);
 void setKeepScreenOn(bool on);
 
 /// What should go on while the app is in the background, where Android freezes an app and cuts its network.
@@ -26,7 +26,6 @@ enum class BackgroundWork
 /// alive in the background, and the CPU and Wi-Fi awake with the screen off. Qt still pauses the main thread
 /// there: what other threads do goes on, as a video recording does.
 void setBackgroundWork(BackgroundWork work, bool active);
-void openFileImportDialog(const QString& destPath, std::function<void(const QString&)> callback);
 
 constexpr const char* kJniQGCActivityClassName = "org/mavlink/qgroundcontrol/QGCActivity";
 

@@ -50,6 +50,9 @@ GPSReceiverConfigError validateOptions(const GPSReceiverConfig& config, const GP
         if (config.base.compactObservations && !capabilities.compactObservations) {
             return GPSReceiverConfigError::UnsupportedCompactObservations;
         }
+        if (config.base.correctionConstellations != GPS_ALL_CORRECTION_CONSTELLATIONS && !capabilities.correctionConstellations) {
+            return GPSReceiverConfigError::UnsupportedCorrectionConstellations;
+        }
         const GPSReceiverConfigError error = gpsValidateBaseStationConfig(config.base);
         if (error != GPSReceiverConfigError::None) {
             return error;
@@ -72,6 +75,12 @@ GPSReceiverConfigError gpsValidateReceiverConfig(GPSType type, const GPSReceiver
     if (!capabilities.recognized) {
         return GPSReceiverConfigError::UnknownReceiver;
     }
+    if (config.surveyAction != GPSSurveyAction::Protect && type != GPSType::ublox && type != GPSType::automatic) {
+        return GPSReceiverConfigError::UnsupportedSurveyAction;
+    }
+    if (config.surveyAction == GPSSurveyAction::Continue && !std::holds_alternative<GPSBaseStationConfig::SurveyIn>(config.base.mode)) {
+        return GPSReceiverConfigError::UnsupportedSurveyAction;
+    }
     return validateOptions(config, capabilities, type == GPSType::passive);
 }
 
@@ -92,8 +101,12 @@ QString gpsReceiverConfigErrorText(GPSReceiverConfigError error)
         return QCoreApplication::translate("GPSReceiverConfig", "Enter a receiver averaging duration between 1 and 3600 seconds");
     case GPSReceiverConfigError::InvalidBaudRate:
         return QCoreApplication::translate("GPSReceiverConfig", "Select a valid serial baud rate");
+    case GPSReceiverConfigError::UnsupportedSurveyAction:
+        return QCoreApplication::translate("GPSReceiverConfig", "The selected survey action requires a compatible u-blox base");
     case GPSReceiverConfigError::UnsupportedPersistentConfiguration:
         return QCoreApplication::translate("GPSReceiverConfig", "This driver does not support persistent receiver configuration");
+    case GPSReceiverConfigError::UnsupportedCorrectionConstellations:
+        return QCoreApplication::translate("GPSReceiverConfig", "This receiver cannot select constellations for RTCM corrections");
     case GPSReceiverConfigError::UnsupportedCompactObservations:
         return QCoreApplication::translate("GPSReceiverConfig", "This receiver cannot send compact (MSM4) RTCM corrections");
     }
@@ -105,6 +118,14 @@ QString gpsReceiverConfigError(GPSType type, const GPSReceiverConfig& config)
     return gpsReceiverConfigErrorText(gpsValidateReceiverConfig(type, config));
 }
 
+QString gpsDifferentReceiverText(const QString& found, const GPSKnownReceiver& expected)
+{
+    //: %1 and %2 are receivers, such as "ZED-F9P HPG 1.51" or "Septentrio"
+    return QCoreApplication::translate(
+               "GPSReceiverConfig", "Found %1 where the RTK base was %2, and left it unchanged. To use it as the base, check the base settings and antenna, then connect.")
+        .arg(found, expected.identity.isEmpty() ? gpsReceiverName(expected.family) : expected.identity);
+}
+
 GPSReceiverConfig gpsReceiverConfigForDetected(GPSType detected, GPSReceiverConfig config, bool* compactFallback)
 {
     const GPSReceiverCapabilities capabilities = gpsReceiverCapabilities(detected);
@@ -112,6 +133,9 @@ GPSReceiverConfig gpsReceiverConfigForDetected(GPSType detected, GPSReceiverConf
     const bool fallback = config.base.compactObservations && !capabilities.compactObservations;
     if (fallback) {
         config.base.compactObservations = false;
+    }
+    if (!capabilities.correctionConstellations) {
+        config.base.correctionConstellations = GPS_ALL_CORRECTION_CONSTELLATIONS;
     }
     if (compactFallback) {
         *compactFallback = fallback;

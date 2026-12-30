@@ -6,16 +6,32 @@ import QGroundControl.Controls
 import QGroundControl.FlyView
 import QGroundControl.FlightMap
 import QGroundControl.GeoMap
-import QGroundControl.Viewer3D
 
 // This is the ui overlay layer for the widgets/tools for Fly View
 Item {
     id: _root
 
-    property rect   pipViewRect:            Qt.rect(0, height, 0, 0)
+    /// The strip of tiles in the bottom left corner, or the button that shows it, in this layer's coordinates.
+    property rect   tileStripRect:          Qt.rect(0, height, 0, 0)
     property var    occluders:              _occluders
     property var    mapControl
-    property var    viewer3DCameraController
+    /// Width of one tile.
+    property real   tileWidth:              0
+    /// The Fly View's camera strip, which has the top right corner, in this layer's coordinates.
+    property rect   cameraStripRect:        Qt.rect(width, 0, 0, 0)
+    /// The camera controls at the right edge, in this layer's coordinates.
+    property rect   cameraControlsRect:     Qt.rect(width, 0, 0, 0)
+
+    readonly property bool multiVehiclePanelInUse: topRightPanel.inUse
+    /// Space above the camera controls: the camera strip and the terrain progress
+    readonly property real cameraControlsTopMargin: _cameraStripBottom + (terrainProgressHolder.height > 0 ? terrainProgressHolder.height + _toolsMargin : 0)
+    /// Space below the camera controls: the bottom right widgets and the right virtual joystick
+    readonly property real cameraControlsBottomMargin: Math.max(bottomRightRowLayout.height, height - _occluders.virtualJoystickRight.y) + _toolsMargin
+    /// Space below the tiles: none beside the bottom right widgets, which they go above where not one tile fits there
+    readonly property real tileStripBottomMargin: _tilesFitBesideBottomRight ? 0 : bottomRightRowLayout.height + _toolsMargin
+    /// Space right of the tiles: the bottom right widgets
+    readonly property real tileStripRightMargin: _tilesFitBesideBottomRight && bottomRightRowLayout.width > 0 ? bottomRightRowLayout.width + _toolsMargin : 0
+    readonly property bool _tilesFitBesideBottomRight: width - bottomRightRowLayout.width - _toolsMargin >= tileWidth
 
     // Height of the map's top-left camera/scale row, so the map can place
     // transient notices below the controls instead of covering them.
@@ -30,24 +46,47 @@ Item {
     property real   _margins:               ScreenTools.defaultFontPixelWidth / 2
     property real   _toolsMargin:           ScreenTools.defaultFontPixelWidth * 0.75
     property real   _rightPanelWidth:       ScreenTools.defaultFontPixelWidth * 30
-    property bool   _layoutSpacing:         ScreenTools.defaultFontPixelWidth
+    property real   _layoutSpacing:         ScreenTools.defaultFontPixelWidth
     property bool   _showSingleVehicleUI:   true
+
+    /// Width of the widgets in the top right corner.
+    readonly property real topRightWidth:   topRightPanel.inUse ? topRightPanel.width : terrainProgressHolder.width
+
+    /// Where the widgets below the camera strip start
+    readonly property real _cameraStripBottom: cameraStripRect.height > 0 ? cameraStripRect.y + cameraStripRect.height + _toolsMargin : 0
+
+    /// Width of the widgets in the top left corner that stay while the video has the full view.
+    readonly property real topLeftWidth: toolStrip.visible ? toolStrip.x + toolStrip.width : 0
+
+    /// Height that the tiles cover at the bottom
+    readonly property real _tileStripHeight: tileStripRect.height > 0 ? height - tileStripRect.y : 0
+
+    function _uniteRects(a, b) {
+        if (a.width <= 0 || a.height <= 0) {
+            return b
+        }
+        if (b.width <= 0 || b.height <= 0) {
+            return a
+        }
+        const left = Math.min(a.x, b.x)
+        const top = Math.min(a.y, b.y)
+        return Qt.rect(left, top, Math.max(a.x + a.width, b.x + b.width) - left, Math.max(a.y + a.height, b.y + b.height) - top)
+    }
 
     FlyViewOccluders {
         id:         _occluders
-        pipView:    pipViewRect
+        tileStrip:  tileStripRect
         toolStrip:  toolStrip.visible ? Qt.rect(toolStrip.x, toolStrip.y, toolStrip.width, toolStrip.height) : Qt.rect(0, 0, 0, 0)
         mapScale:   mapScaleRow.coversMap ? Qt.rect(mapScaleRow.x, mapScaleRow.y, mapScaleRow.width, mapScaleRow.height) : Qt.rect(mapScaleRow.x, mapScaleRow.y, 0, 0)
         topRight: {
-            if (topRightPanel.visible) {
-                return Qt.rect(topRightPanel.x, topRightPanel.y, topRightPanel.width, topRightPanel.height)
-            }
-            const column = topRightColumnLayout
-            return column.visible ? Qt.rect(column.x, column.y, column.width, column.childrenRect.height) : Qt.rect(_root.width, 0, 0, 0)
+            const widget = topRightPanel.visible ? topRightPanel : terrainProgressHolder
+            const rect = _root._uniteRects(_root.cameraStripRect, Qt.rect(widget.x, widget.y, widget.width, widget.height))
+            return rect.width > 0 && rect.height > 0 ? rect : Qt.rect(_root.width, 0, 0, 0)
         }
+        cameraControls: _root.cameraControlsRect
         bottomRight: {
             const row = bottomRightRowLayout
-            return row.visible ? Qt.rect(row.x, row.y, row.width, row.height) : Qt.rect(_root.width, _root.height, 0, 0)
+            return row.visible && row.width > 0 && row.height > 0 ? Qt.rect(row.x, row.y, row.width, row.height) : Qt.rect(_root.width, _root.height, 0, 0)
         }
         // The loader spans the full width but only the stick pads at each end cover the map
         virtualJoystickLeft: {
@@ -62,17 +101,29 @@ Item {
 
     FlyViewTopRightPanel {
         id:                     topRightPanel
+        objectName:             "flyViewTopRightPanel"
         anchors.top:            parent.top
+        anchors.topMargin:      _cameraStripBottom
         anchors.right:          parent.right
-        maximumHeight:          parent.height - (bottomRightRowLayout.height + _margins * 4)
+        maximumHeight:          parent.height - _cameraStripBottom - (Math.max(bottomRightRowLayout.height, _reachedByTiles ? _tileStripHeight : 0) + _margins * 4)
+
+        readonly property bool _reachedByTiles: tileStripRect.x + tileStripRect.width > parent.width - width
     }
 
-    FlyViewTopRightColumnLayout {
-        id:                 topRightColumnLayout
+    // Between the camera strip and the camera controls. Its size follows TerrainProgress, which shows and hides itself.
+    Item {
+        id:                 terrainProgressHolder
         anchors.top:        parent.top
+        anchors.topMargin:  _cameraStripBottom
         anchors.right:      parent.right
-        spacing:            _layoutSpacing
-        visible:           !topRightPanel.visible
+        width:              terrainProgress.visible ? terrainProgress.implicitWidth : 0
+        height:             terrainProgress.visible ? terrainProgress.implicitHeight : 0
+        visible:            !topRightPanel.visible
+
+        TerrainProgress {
+            id:             terrainProgress
+            anchors.fill:   parent
+        }
     }
 
     FlyViewBottomRightRowLayout {
@@ -114,10 +165,7 @@ Item {
         property bool autoCenterThrottle:      QGroundControl.settingsManager.appSettings.virtualJoystickAutoCenterThrottle.rawValue
         property bool leftHandedMode:          QGroundControl.settingsManager.appSettings.virtualJoystickLeftHandedMode.rawValue
         property bool _virtualJoystickEnabled: QGroundControl.settingsManager.appSettings.virtualJoystick.rawValue
-        property var  _pipViewMargin:          pipViewRect.height > 0 ? _root.height - pipViewRect.y + ScreenTools.defaultFontPixelHeight * 2 :
-                                               bottomRightRowLayout.height + ScreenTools.defaultFontPixelHeight * 1.5
-
-        property var  bottomLoaderMargin:      _pipViewMargin >= parent.height / 2 ? parent.height / 2 : _pipViewMargin
+        property real bottomLoaderMargin:      Math.min(parent.height / 2, Math.max(bottomRightRowLayout.height, _root._tileStripHeight) + ScreenTools.defaultFontPixelHeight * 1.5)
 
         property real rootWidth:            _root.width
         property var  itemX:                virtualJoystickMultiTouch.x   // real X on screen
@@ -139,10 +187,11 @@ Item {
 
     FlyViewToolStrip {
         id:                     toolStrip
+        objectName:             "flyViewToolStrip"
         anchors.left:           parent.left
         anchors.top:            parent.top
         z:                      QGroundControl.zOrderWidgets
-        maxHeight:              pipViewRect.y - y - _toolsMargin
+        maxHeight:              tileStripRect.y - y - _toolsMargin
         visible:                !QGroundControl.videoManager.fullScreen
     }
 
@@ -156,6 +205,8 @@ Item {
         anchors.left:       toolStrip.right
         anchors.leftMargin: _toolsMargin
         anchors.top:        parent.top
+        // Below the camera strip, where that reaches over the row
+        anchors.topMargin:  cameraStripRect.x < x + width + _toolsMargin ? _cameraStripBottom : 0
         spacing:            _toolsMargin
 
         // MapScale auto-hides by fading opacity, not visibility
@@ -165,7 +216,16 @@ Item {
         GeoMapControls {
             id:      geoMapControls
             geoMap:  mapControl && mapControl.geoMap ? mapControl.geoMap : null
-            visible: !!geoMap && !ScreenTools.isTinyScreen && QGCViewer3DManager.displayMode !== QGCViewer3DManager.View3D && mapControl.pipState.state === mapControl.pipState.fullState
+            visible: !!geoMap && !ScreenTools.isTinyScreen && !mapControl.compact
+        }
+
+        QGCButton {
+            objectName:             "fitRtkBaseButton"
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property int pointCount: geoMapControls.geoMap?.rtkFitCoordinates?.length ?? 0
+            visible:                geoMapControls.visible && pointCount > 0
+            text:                   pointCount === 1 ? qsTr("Center Base") : qsTr("Fit RTK")
+            onClicked:              _root.mapControl.fitRtkBase()
         }
 
         MapScale {
@@ -175,18 +235,8 @@ Item {
             autoHide:               true
             // geoMap check: scale is ill-defined under the GeoMap engine's 3D
             // tilt; isTopDown keeps it hidden until the 3D->2D tilt animation lands
-            visible:                !ScreenTools.isTinyScreen && QGroundControl.corePlugin.options.flyView.showMapScale && QGCViewer3DManager.displayMode !== QGCViewer3DManager.View3D && mapControl && mapControl.pipState.state === mapControl.pipState.fullState &&
+            visible:                !ScreenTools.isTinyScreen && QGroundControl.corePlugin.options.flyView.showMapScale && mapControl && !mapControl.compact &&
                                     (!mapControl.geoMap || (mapControl.geoMap.camera.mode === GeoMapCamera.Mode2D && mapControl.geoMap.camera.isTopDown))
         }
-    }
-
-    Viewer3DScaleBar {
-        objectName:         "viewer3DScaleBar"
-        anchors.left:       toolStrip.right
-        anchors.leftMargin: _toolsMargin
-        anchors.top:        parent.top
-        controller:         _root.viewer3DCameraController
-        autoHide:           true
-        visible:            !ScreenTools.isTinyScreen && QGroundControl.corePlugin.options.flyView.showMapScale && QGCViewer3DManager.displayMode === QGCViewer3DManager.View3D && !!_root.viewer3DCameraController
     }
 }

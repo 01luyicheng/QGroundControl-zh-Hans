@@ -5,25 +5,110 @@
 #include <memory>
 #include <utility>
 
+#include <QtCore/QCoreApplication>
+#include <QtCore/QEvent>
+#include <QtCore/QRegularExpression>
 #include <QtCore/QScopeGuard>
 #include <QtCore/QSet>
 #include <QtCore/QSettings>
+#include <QtCore/QThread>
 #include <QtNetwork/QUdpSocket>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
 #include "AutoConnectSettings.h"
+#include "BluetoothConfiguration.h"
+#include "BluetoothDeviceReservation.h"
+#include "BluetoothWorker.h"
 #include "LinkManager.h"
 #include "MavlinkSettings.h"
 #include "MockLink.h"
 #include "SettingsManager.h"
 #include "UDPLink.h"
+#include "UdpPeer.h"
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-#include <fcntl.h>
-#include <unistd.h>
-
 #include "Transport/Support/PseudoTerminal.h"
 #endif
+
+namespace {
+
+// The empty label makes the lookup fail at once, without waiting for the machine's DNS server
+const QString kUnresolvableHost = QStringLiteral("drone..invalid");
+
+}  // namespace
+
+void LinkManagerTest::init()
+{
+    CommsTest::init();
+    // Qt says so once, when the first Bluetooth link is created on a host without BlueZ.
+    ignoreLogMessage("default", QtWarningMsg, QRegularExpression(QStringLiteral("Cannot find a compatible running Bluez")));
+}
+
+void LinkManagerTest::_testSavedLinkType_data()
+{
+    QTest::addColumn<int>("storedType");
+    QTest::addColumn<bool>("replay");
+
+    constexpr int releaseReplay = LinkConfiguration::TypeBluetooth + 1;
+    QTest::newRow("release replay") << releaseReplay << true;
+    QTest::newRow("legacy debug replay") << releaseReplay + 1 << true;
+    QTest::newRow("legacy mock") << releaseReplay << false;
+    QTest::newRow("mock") << releaseReplay + 1 << false;
+}
+
+void LinkManagerTest::_testSavedLinkType()
+{
+    QFETCH(const int, storedType);
+    QFETCH(const bool, replay);
+    QSettings settings;
+    const QString root = LinkConfiguration::settingsRoot() + QStringLiteral("/Link0");
+    settings.setValue(LinkConfiguration::settingsRoot() + QStringLiteral("/count"), 1);
+    settings.setValue(root + QStringLiteral("/name"), QStringLiteral("Saved"));
+    settings.setValue(root + QStringLiteral("/type"), storedType);
+    if (replay) {
+        settings.setValue(root + QStringLiteral("/logFilename"), QStringLiteral("flight.tlog"));
+    } else {
+        settings.setValue(root + QStringLiteral("/FirmwareType"), MAV_AUTOPILOT_ARDUPILOTMEGA);
+    }
+
+    LinkManager manager;
+    manager.loadLinkConfigurationList();
+    QCOMPARE(manager._rgLinkConfigs.size(), 1);
+    const auto& link = manager._rgLinkConfigs.first();
+    QCOMPARE(link->type(), replay ? LinkConfiguration::TypeLogReplay : LinkConfiguration::TypeMock);
+    manager.saveLinkConfigurationList();
+    QCOMPARE(settings.value(root + QStringLiteral("/type")).toInt(), LinkConfiguration::TypeBluetooth + (replay ? 1 : 2));
+    QCOMPARE(settings.value(root + QStringLiteral("/typeName")).toString(), replay ? QStringLiteral("TypeLogReplay") : QStringLiteral("TypeMock"));
+    if (replay) {
+        QCOMPARE(settings.value(root + QStringLiteral("/logFilename")).toString(), QStringLiteral("flight.tlog"));
+    } else {
+        QCOMPARE(settings.value(root + QStringLiteral("/FirmwareType")).toInt(), MAV_AUTOPILOT_ARDUPILOTMEGA);
+    }
+}
+
+void LinkManagerTest::_testNamedLinkTypeOverridesIndex()
+{
+    QSettings settings;
+    const QString root = LinkConfiguration::settingsRoot();
+    settings.setValue(root + QStringLiteral("/count"), 2);
+    settings.setValue(root + QStringLiteral("/Link0/name"), QStringLiteral("Saved"));
+    settings.setValue(root + QStringLiteral("/Link0/type"), LinkConfiguration::TypeTcp);
+    settings.setValue(root + QStringLiteral("/Link0/typeName"), QStringLiteral("TypeUdp"));
+    settings.setValue(root + QStringLiteral("/Link1/name"), QStringLiteral("Unavailable"));
+    settings.setValue(root + QStringLiteral("/Link1/type"), LinkConfiguration::TypeUdp);
+    settings.setValue(root + QStringLiteral("/Link1/typeName"), QStringLiteral("TypeUnavailable"));
+    settings.setValue(root + QStringLiteral("/Link1/options/port"), 1234);
+
+    LinkManager manager;
+    manager.loadLinkConfigurationList();
+    QCOMPARE(manager._rgLinkConfigs.size(), 1);
+    QCOMPARE(manager._rgLinkConfigs.first()->name(), QStringLiteral("Saved"));
+    QCOMPARE(manager._rgLinkConfigs.first()->type(), LinkConfiguration::TypeUdp);
+    manager.saveLinkConfigurationList();
+    QCOMPARE(settings.value(root + QStringLiteral("/count")).toInt(), 2);
+    QCOMPARE(settings.value(root + QStringLiteral("/Link1/typeName")).toString(), QStringLiteral("TypeUnavailable"));
+    QCOMPARE(settings.value(root + QStringLiteral("/Link1/options/port")).toInt(), 1234);
+}
 
 SharedLinkConfigurationPtr LinkManagerTest::_addMockConfig(const QString& name, bool dynamic, bool autoConnect)
 {
@@ -47,7 +132,7 @@ void LinkManagerTest::_reconnect()
 
 void LinkManagerTest::_expectUdpBindFailureLogs()
 {
-    expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("AddressInUseError")));
+    expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("AddressInUseError|SocketAccessError")));  // The second on Windows
     expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("Failed to bind UDP socket")));
     expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("Communication error")));
 }
@@ -57,6 +142,133 @@ void LinkManagerTest::_verifyUdpBindFailureLogs()
     for (int i = 0; i < 3; i++) {
         verifyExpectedLogMessage();
     }
+}
+
+void LinkManagerTest::_testReservedBluetoothDeviceNotOpened()
+{
+    const QBluetoothAddress address(QStringLiteral("00:11:22:AA:BB:CC"));
+    const auto receiver = BluetoothDeviceReservation::acquire(address);
+    QVERIFY(receiver);
+    auto* const bluetooth = new BluetoothConfiguration(QStringLiteral("Manual Bluetooth link"));
+    bluetooth->setDeviceInfo(QBluetoothDeviceInfo(address, QStringLiteral("Receiver"), 0));
+    auto config = linkManager()->addConfiguration(bluetooth);
+    const auto remove = qScopeGuard([&] { linkManager()->_removeConfiguration(config.get()); });
+
+    // Automatic attempts fail quietly. Manual requests explain how to free the device.
+    QVERIFY(!linkManager()->createConnectedLink(config));
+    QVERIFY(!config->link());
+    expectAppMessage(QRegularExpression(QStringLiteral("Cannot connect 'Manual Bluetooth link'.*Bluetooth device is in use")));
+    linkManager()->createConnectedLink(config.get());
+    verifyExpectedLogMessage();
+    QVERIFY(!config->link());
+    QVERIFY(BluetoothDeviceReservation::inUse(address));
+}
+
+void LinkManagerTest::_testBluetoothReservationFollowsLink()
+{
+    const QBluetoothAddress address(QStringLiteral("00:11:22:AA:BB:CC"));
+    auto bluetooth = std::make_shared<BluetoothConfiguration>(QStringLiteral("Vehicle"));
+    bluetooth->setDeviceInfo(QBluetoothDeviceInfo(address, QStringLiteral("Receiver"), 0));
+    SharedLinkConfigurationPtr config = bluetooth;
+    QVERIFY(linkManager()->createConnectedLink(config));
+    QVERIFY(config->link());
+    QVERIFY(!BluetoothDeviceReservation::acquire(address));
+
+    // Edit the saved selection and disconnect before the queued permission check runs.
+    const QBluetoothAddress other(QStringLiteral("00:11:22:AA:BB:DD"));
+    bluetooth->setDeviceInfo(QBluetoothDeviceInfo(other, QStringLiteral("Receiver"), 0));
+    QVERIFY(BluetoothDeviceReservation::acquire(other));
+    QVERIFY(!BluetoothDeviceReservation::acquire(address));
+    linkManager()->disconnectLinkConfiguration(config.get());
+    QVERIFY(!config->link());
+    QVERIFY(BluetoothDeviceReservation::acquire(address));
+}
+
+void LinkManagerTest::_testBluetoothPermission_data()
+{
+    QTest::addColumn<bool>("immediate");
+    QTest::addColumn<bool>("cancel");
+    QTest::newRow("already-denied") << true << false;
+    QTest::newRow("denied-at-prompt") << false << false;
+    QTest::newRow("grant-after-disconnect") << false << true;
+}
+
+void LinkManagerTest::_testBluetoothPermission()
+{
+    QFETCH(bool, immediate);
+    QFETCH(bool, cancel);
+    const QBluetoothAddress address(QStringLiteral("00:11:22:AA:BB:CC"));
+    std::function<void(bool)> reply;
+    const auto request = [&](QObject*, std::function<void(bool)> answer) {
+        if (immediate) {
+            answer(false);
+        } else {
+            reply = std::move(answer);
+        }
+    };
+    auto bluetooth = std::make_shared<BluetoothConfiguration>(QStringLiteral("Vehicle"), nullptr, request);
+    bluetooth->setDeviceInfo(QBluetoothDeviceInfo(address, QStringLiteral("Receiver"), 0));
+    SharedLinkConfigurationPtr config = bluetooth;
+    QVERIFY(linkManager()->createConnectedLink(config));
+    // Keep the callback context alive so a late grant reaches the cancelled link.
+    auto link = linkManager()->sharedLinkInterfacePointerForLink(config->link());
+    QVERIFY(link);
+    QSignalSpy disconnected(link.get(), &LinkInterface::disconnected);
+    QSignalSpy errors(link.get(), &LinkInterface::communicationError);
+    QPointer<BluetoothWorker> worker = link->findChild<BluetoothWorker*>();
+    QVERIFY(worker);
+    if (!cancel) {
+        expectLogMessage("Comms.Bluetooth.BluetoothLink", QtWarningMsg, QRegularExpression("Bluetooth Permission Denied"));
+        expectAppMessage(QRegularExpression("Vehicle.*Bluetooth Permission Denied"));
+    }
+    if (!immediate) {
+        QTRY_VERIFY_WITH_TIMEOUT(reply, TestTimeout::mediumMs());
+        QVERIFY(BluetoothDeviceReservation::inUse(address));
+        if (cancel) {
+            linkManager()->disconnectLinkConfiguration(config.get());
+        }
+        reply(cancel);
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(disconnected.size(), 1, TestTimeout::mediumMs());
+    QCOMPARE(errors.size(), cancel ? 0 : 1);
+    if (!cancel) {
+        verifyExpectedLogMessage();
+        verifyExpectedLogMessage();
+    }
+    QVERIFY(!config->link());
+    QVERIFY(worker && worker->parent() == link.get());
+    link.reset();
+    QVERIFY(!worker);
+    QVERIFY(BluetoothDeviceReservation::acquire(address));
+}
+
+void LinkManagerTest::_testBluetoothCancelWhileConnecting()
+{
+    const QBluetoothAddress address(QStringLiteral("00:11:22:AA:BB:CC"));
+    auto bluetooth = std::make_shared<BluetoothConfiguration>(QStringLiteral("Vehicle"));
+    bluetooth->setDeviceInfo(QBluetoothDeviceInfo(address, QStringLiteral("Receiver"), 0));
+    SharedLinkConfigurationPtr config = bluetooth;
+    QVERIFY(linkManager()->createConnectedLink(config));
+    auto link = linkManager()->sharedLinkInterfacePointerForLink(config->link());
+    QVERIFY(link);
+    QSignalSpy connected(link.get(), &LinkInterface::connected);
+    QSignalSpy disconnected(link.get(), &LinkInterface::disconnected);
+    QSignalSpy errors(link.get(), &LinkInterface::communicationError);
+    // Reproduce the queued results without opening a platform socket.
+    auto* const worker = link->findChild<BluetoothWorker*>();
+    QVERIFY(worker);
+    emit worker->connected();
+    linkManager()->disconnectLinkConfiguration(config.get());
+    emit worker->errorOccurred(QStringLiteral("Cancelled"));
+    emit worker->disconnected();
+    QCoreApplication::sendPostedEvents(link.get(), QEvent::MetaCall);
+    QVERIFY(connected.isEmpty());
+    QVERIFY(errors.isEmpty());
+    QCOMPARE(disconnected.size(), 1);
+    QVERIFY(!link->isConnected());
+    QVERIFY(!config->link());
+    link.reset();
+    QVERIFY(BluetoothDeviceReservation::acquire(address));
 }
 
 void LinkManagerTest::_testReconnectsDroppedAutoConnectLink()
@@ -157,11 +369,11 @@ void LinkManagerTest::_testLinkActiveStableAcrossReconnect()
 void LinkManagerTest::_testUdpUnresolvedHostFailsConnect()
 {
     UDPConfiguration* const udpConfig = new UDPConfiguration(QStringLiteral("UnresolvedUdp"));
-    udpConfig->addHost(QStringLiteral("drone.invalid"), 14550);
+    udpConfig->addHost(kUnresolvableHost, 14550);
     SharedLinkConfigurationPtr config = linkManager()->addConfiguration(udpConfig);
 
-    expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("Could not resolve host: drone.invalid")));
-    expectAppMessage(QRegularExpression(QStringLiteral("Could not resolve host: drone.invalid")));
+    expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("Could not resolve host: drone\\.\\.invalid")));
+    expectAppMessage(QRegularExpression(QStringLiteral("Could not resolve host: drone\\.\\.invalid")));
     QVERIFY(linkManager()->createConnectedLink(config));
     QTRY_VERIFY_WITH_TIMEOUT(config->link() == nullptr, TestTimeout::mediumMs());
     verifyExpectedLogMessage();
@@ -174,13 +386,42 @@ void LinkManagerTest::_testUdpUnresolvedHostAllowedStaysConnected()
 {
     UDPConfiguration* const udpConfig = new UDPConfiguration(QStringLiteral("UnresolvedUdpAllowed"));
     udpConfig->setRequireResolvedHosts(false);
-    udpConfig->addHost(QStringLiteral("drone.invalid"), 14550);
+    udpConfig->addHost(kUnresolvableHost, 14550);
     SharedLinkConfigurationPtr config = linkManager()->addConfiguration(udpConfig);
 
     expectLogMessage("Comms.UDPLink", QtWarningMsg, QRegularExpression(QStringLiteral("Could not resolve host")));
     QVERIFY(linkManager()->createConnectedLink(config));
     QTRY_VERIFY_WITH_TIMEOUT(config->link() && config->link()->isConnected(), TestTimeout::mediumMs());
     verifyExpectedLogMessage();
+
+    linkManager()->removeConfiguration(config.get());
+    QTRY_VERIFY_WITH_TIMEOUT(config->link() == nullptr, TestTimeout::mediumMs());
+}
+
+void LinkManagerTest::_testUdpEmptyDatagramKeepsReceiving()
+{
+    QUdpSocket peer;
+    QVERIFY(peer.bind(QHostAddress::LocalHost, 0));
+    quint16 port = 0;
+    {
+        QUdpSocket probe;
+        QVERIFY(probe.bind(QHostAddress::AnyIPv4, 0));
+        port = probe.localPort();
+    }
+    UDPConfiguration* const udpConfig = new UDPConfiguration(QStringLiteral("EmptyDatagramUdp"));
+    udpConfig->setLocalPort(port);
+    SharedLinkConfigurationPtr config = linkManager()->addConfiguration(udpConfig);
+    QVERIFY(linkManager()->createConnectedLink(config));
+    QTRY_VERIFY_WITH_TIMEOUT(config->link() && config->link()->isConnected(), TestTimeout::mediumMs());
+
+    QSignalSpy received(config->link(), &LinkInterface::bytesReceived);
+    // Even a whole drain budget of empty packets must yield and resume reading.
+    for (int i = 0; i < UdpDrainBudget::MAX_DATAGRAMS; ++i) {
+        QCOMPARE(peer.writeDatagram(QByteArray(), QHostAddress::LocalHost, port), 0);
+    }
+    QCOMPARE(peer.writeDatagram(QByteArrayLiteral("data"), QHostAddress::LocalHost, port), 4);
+    QTRY_COMPARE_WITH_TIMEOUT(received.size(), 1, TestTimeout::mediumMs());
+    QCOMPARE(received.first().at(1).toByteArray(), QByteArrayLiteral("data"));
 
     linkManager()->removeConfiguration(config.get());
     QTRY_VERIFY_WITH_TIMEOUT(config->link() == nullptr, TestTimeout::mediumMs());
@@ -212,14 +453,6 @@ void LinkManagerTest::_testUdpAutoConnectBindFailureReusesConfig()
     QVERIFY(blocker.bind(QHostAddress::AnyIPv4, 0, QAbstractSocket::DontShareAddress));
 
     AutoConnectSettings* const autoConnectSettings = SettingsManager::instance()->autoConnectSettings();
-    const QVariant oldAutoConnectUDP = autoConnectSettings->autoConnectUDP()->rawValue();
-    const QVariant oldListenPort = autoConnectSettings->udpListenPort()->rawValue();
-    const QVariant oldTargetHost = autoConnectSettings->udpTargetHostIP()->rawValue();
-    const auto restoreSettings = qScopeGuard([&] {
-        autoConnectSettings->autoConnectUDP()->setRawValue(oldAutoConnectUDP);
-        autoConnectSettings->udpListenPort()->setRawValue(oldListenPort);
-        autoConnectSettings->udpTargetHostIP()->setRawValue(oldTargetHost);
-    });
     autoConnectSettings->autoConnectUDP()->setRawValue(true);
     autoConnectSettings->udpListenPort()->setRawValue(blocker.localPort());
     autoConnectSettings->udpTargetHostIP()->setRawValue(QString());
@@ -255,21 +488,15 @@ void LinkManagerTest::_testForwardingLinkUnresolvedHostRetries()
 {
     linkManager()->init();
     MavlinkSettings* const mavlinkSettings = SettingsManager::instance()->mavlinkSettings();
-    const QVariant oldForward = mavlinkSettings->forwardMavlink()->rawValue();
-    const QVariant oldHost = mavlinkSettings->forwardMavlinkHostName()->rawValue();
-    const auto restoreSettings = qScopeGuard([&] {
-        mavlinkSettings->forwardMavlink()->setRawValue(oldForward);
-        mavlinkSettings->forwardMavlinkHostName()->setRawValue(oldHost);
-    });
     mavlinkSettings->forwardMavlink()->setRawValue(true);
     expectAppMessage(QRegularExpression(QStringLiteral("Restart application")));
-    mavlinkSettings->forwardMavlinkHostName()->setRawValue(QStringLiteral("drone.invalid:14445"));
+    mavlinkSettings->forwardMavlinkHostName()->setRawValue(kUnresolvableHost + QStringLiteral(":14445"));
     verifyExpectedLogMessage();
 
     const auto forwardingConfigs = [this] { return _configsNamed(LinkManager::_mavlinkForwardingLinkName); };
     QVERIFY(forwardingConfigs().isEmpty());
 
-    const QRegularExpression unresolved(QStringLiteral("Could not resolve host: drone.invalid"));
+    const QRegularExpression unresolved(QStringLiteral("Could not resolve host: drone\\.\\.invalid"));
     expectLogMessage("Comms.UDPLink", QtWarningMsg, unresolved);
     expectAppMessage(unresolved);
     linkManager()->_addMAVLinkForwardingLink();
@@ -307,14 +534,12 @@ void LinkManagerTest::_testForwardingLinkUnresolvedHostRetries()
 void LinkManagerTest::_testSupportForwardingFailureAllowsRetry()
 {
     MavlinkSettings* const mavlinkSettings = SettingsManager::instance()->mavlinkSettings();
-    const QVariant oldHost = mavlinkSettings->forwardMavlinkAPMSupportHostName()->rawValue();
-    const auto restoreSettings = qScopeGuard([&] { mavlinkSettings->forwardMavlinkAPMSupportHostName()->setRawValue(oldHost); });
-    mavlinkSettings->forwardMavlinkAPMSupportHostName()->setRawValue(QStringLiteral("drone.invalid:14445"));
+    mavlinkSettings->forwardMavlinkAPMSupportHostName()->setRawValue(kUnresolvableHost + QStringLiteral(":14445"));
 
     const auto supportConfigs = [this] { return _configsNamed(LinkManager::_mavlinkForwardingSupportLinkName); };
     QVERIFY(supportConfigs().isEmpty());
 
-    const QRegularExpression unresolved(QStringLiteral("Could not resolve host: drone.invalid"));
+    const QRegularExpression unresolved(QStringLiteral("Could not resolve host: drone\\.\\.invalid"));
     for (int attempt = 0; attempt < 2; attempt++) {
         expectLogMessage("Comms.UDPLink", QtWarningMsg, unresolved);
         expectAppMessage(unresolved);
@@ -333,8 +558,6 @@ void LinkManagerTest::_testDynamicUdpLinkIgnoresSameNamedUserLink()
 {
     linkManager()->init();
     MavlinkSettings* const mavlinkSettings = SettingsManager::instance()->mavlinkSettings();
-    const QVariant oldForward = mavlinkSettings->forwardMavlink()->rawValue();
-    const auto restoreSettings = qScopeGuard([&] { mavlinkSettings->forwardMavlink()->setRawValue(oldForward); });
     mavlinkSettings->forwardMavlink()->setRawValue(true);
 
     UDPConfiguration* const userUdpConfig = new UDPConfiguration(QLatin1String(LinkManager::_mavlinkForwardingLinkName));
@@ -372,7 +595,7 @@ QList<SharedLinkConfigurationPtr> LinkManagerTest::_configsNamed(const char* nam
     return configs;
 }
 
-UT_REGISTER_TEST(LinkManagerTest, TestLabel::Integration, TestLabel::Comms)
+UT_REGISTER_TEST(LinkManagerTest)
 
 #ifndef QGC_NO_SERIAL_LINK
 #include "SerialAutoConnect.h"
@@ -968,14 +1191,9 @@ void LinkManagerTest::_testOccupiedSerialAutoConnectRecovers()
 {
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     linkManager()->init();
-    const int master = ::posix_openpt(O_RDWR | O_NOCTTY);
-    QVERIFY(master >= 0);
-    const auto closeMaster = qScopeGuard([master] { ::close(master); });
-    QCOMPARE(::grantpt(master), 0);
-    QCOMPARE(::unlockpt(master), 0);
-    const char* name = ::ptsname(master);
-    QVERIFY(name);
-    const QString location = QString::fromLocal8Bit(name);
+    const GPSTest::PseudoTerminal terminal;
+    QVERIFY(terminal.isValid());
+    const QString location = terminal.slavePath();
     QSerialPort occupied(location);
     QVERIFY(occupied.open(QIODevice::ReadWrite));
     const QList<SerialPortManager::Port> ports = {{location, location, QGCSerialPortInfo::BoardTypePixhawk, QStringLiteral("Test")}};

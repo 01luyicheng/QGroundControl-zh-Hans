@@ -5,7 +5,6 @@
 #include <QtQuick/QQuickItem>
 
 #include "Fact.h"
-#include "Fixtures/RAIIFixtures.h"
 #include "GPSSettingsBindings.h"
 #include "NTRIPManager.h"
 #include "NTRIPSettings.h"
@@ -18,22 +17,21 @@ namespace {
 /// the fixture ends.
 struct EnteredCaster
 {
-    TestFixtures::SettingsFixture saved;
     NTRIPSettings* settings = SettingsManager::instance()->ntripSettings();
 
     EnteredCaster()
     {
-        saved.setFactValue(settings->ntripServerConnectEnabled(), false);
-        saved.setFactValue(settings->ntripServerHostAddress(), QStringLiteral("field.example.com"));
-        saved.setFactValue(settings->ntripServerPort(), 2101);
-        saved.setFactValue(settings->ntripUsername(), QStringLiteral("field-user"));
-        saved.setFactValue(settings->ntripPassword(), QStringLiteral("field-secret"));
-        saved.setFactValue(settings->ntripMountpoint(), QStringLiteral("FIELD"));
-        saved.setFactValue(settings->ntripUseTls(), false);
-        saved.setFactValue(settings->ntripAllowSelfSignedCerts(), false);
-        saved.setFactValue(settings->ntripPinnedCertificate(), QString());
-        saved.setFactValue(settings->ntripSavedCasters(), QString());
-        saved.setFactValue(settings->ntripFailoverEnabled(), false);
+        settings->ntripServerConnectEnabled()->setRawValue(false);
+        settings->ntripServerHostAddress()->setRawValue(QStringLiteral("field.example.com"));
+        settings->ntripServerPort()->setRawValue(2101);
+        settings->ntripUsername()->setRawValue(QStringLiteral("field-user"));
+        settings->ntripPassword()->setRawValue(QStringLiteral("field-secret"));
+        settings->ntripMountpoint()->setRawValue(QStringLiteral("FIELD"));
+        settings->ntripUseTls()->setRawValue(false);
+        settings->ntripAllowSelfSignedCerts()->setRawValue(false);
+        settings->ntripPinnedCertificate()->setRawValue(QString());
+        settings->ntripSavedCasters()->setRawValue(QString());
+        settings->ntripFailoverEnabled()->setRawValue(false);
     }
 
     QString host() const { return settings->ntripServerHostAddress()->rawValue().toString(); }
@@ -42,7 +40,7 @@ struct EnteredCaster
 /// The Saved Casters group inside @a window; null on failure, with the reason in lastError().
 std::unique_ptr<QObject> createGroup(GPSTest::QmlEngine& engine, const GPSTest::QmlWindowFixture& window)
 {
-    return engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/NTRIPSavedCasters.qml")),
+    return engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/NTRIP/NTRIPSavedCasters.qml")),
                          {{QStringLiteral("parent"), QVariant::fromValue(window.contentItem())}, {QStringLiteral("width"), 600}});
 }
 
@@ -72,6 +70,7 @@ void NTRIPSavedCastersTest::_savesAndUsesTheEnteredCaster()
     NTRIPSettings* const settings = entered.settings;
     GPSTest::QmlWindowFixture window(640, 600);
     GPSTest::QmlEngine engine;
+    GPSTest::MessageDialog dialog;
     const std::unique_ptr<QObject> group = createGroup(engine, window);
     QVERIFY2(group, qPrintable(engine.lastError()));
     QVERIFY(window.show());
@@ -107,11 +106,11 @@ void NTRIPSavedCastersTest::_savesAndUsesTheEnteredCaster()
 
     QVERIFY(press(group, "ntripSavedCasterDelete"));
     QCOMPARE(settings->savedCasters().size(), 1);
-    QVERIFY(press(group, "ntripSavedCasterCancel"));
-    QVERIFY(!shown(group, "ntripSavedCasterConfirm"));
+    QVERIFY(dialog.text().contains(field.name));
+    QVERIFY(dialog.cancel());
     QCOMPARE(settings->savedCasters().first(), field);
     QVERIFY(press(group, "ntripSavedCasterDelete"));
-    QVERIFY(press(group, "ntripSavedCasterConfirm"));
+    QVERIFY(dialog.accept());
     QVERIFY(settings->savedCasters().isEmpty());
     QVERIFY(!shown(group, "ntripSavedCasterPicker"));
     // Deleting a saved caster leaves the one that is entered.
@@ -157,6 +156,7 @@ void NTRIPSavedCastersTest::_saveSaysWhenItCannot()
     NTRIPSettings* const settings = entered.settings;
     GPSTest::QmlWindowFixture window(640, 600);
     GPSTest::QmlEngine engine;
+    GPSTest::MessageDialog dialog;
     const std::unique_ptr<QObject> group = createGroup(engine, window);
     QVERIFY2(group, qPrintable(engine.lastError()));
     QVERIFY(window.show());
@@ -181,7 +181,7 @@ void NTRIPSavedCastersTest::_saveSaysWhenItCannot()
     QCOMPARE(settings->savedCasters().size(), NTRIPSettings::MaxSavedCasters);
     QVERIFY(shown(group, "ntripSavedCasterSaveFailed"));
     QVERIFY(press(group, "ntripSavedCasterDelete"));
-    QVERIFY(press(group, "ntripSavedCasterConfirm"));
+    QVERIFY(dialog.accept());
     QVERIFY(!shown(group, "ntripSavedCasterSaveFailed"));
     QVERIFY(press(group, "ntripSavedCasterSave"));
     QCOMPARE(settings->savedCasters().constLast().name, QStringLiteral("One more"));
@@ -195,6 +195,7 @@ void NTRIPSavedCastersTest::_confirmReplacement()
     settings->ntripPassword()->setRawValue(QStringLiteral("updated"));
     GPSTest::QmlWindowFixture window(640, 800);
     GPSTest::QmlEngine engine;
+    GPSTest::MessageDialog dialog;
     const auto group = createGroup(engine, window);
     QVERIFY2(group, qPrintable(engine.lastError()));
     QVERIFY(window.show());
@@ -202,17 +203,10 @@ void NTRIPSavedCastersTest::_confirmReplacement()
     QVERIFY(name && name->setProperty("text", QStringLiteral(" North ")));
     QVERIFY(press(group, "ntripSavedCasterSave"));
     QCOMPARE(settings->savedCasters().first().password, QStringLiteral("field-secret"));
-    QVERIFY(press(group, "ntripSavedCasterCancel"));
-    QVERIFY(!press(group, "ntripSavedCasterConfirm"));
-    QVERIFY(press(group, "ntripSavedCasterSave"));
-    QVERIFY(name->setProperty("text", QStringLiteral("North")));
-    QVERIFY(!press(group, "ntripSavedCasterConfirm"));
-    QVERIFY(press(group, "ntripSavedCasterSave"));
-    QCOMPARE(settings->savedCasters().first().password, QStringLiteral("field-secret"));
-    QVERIFY(press(group, "ntripSavedCasterConfirm"));
+    QVERIFY(dialog.text().contains(QStringLiteral("“North”")));
+    QVERIFY(dialog.accept());
     QCOMPARE(settings->savedCasters().size(), 1);
     QCOMPARE(settings->savedCasters().first().password, QStringLiteral("updated"));
-    QVERIFY(!shown(group, "ntripSavedCasterConfirm"));
 }
 
 void NTRIPSavedCastersTest::_priorityAndEligibility()
@@ -265,10 +259,7 @@ void NTRIPSavedCastersTest::_priorityAndEligibility()
     QVERIFY(press(group, "ntripSavedCasterDown"));
     QCOMPARE(picker->property("currentText").toString(), backup.name);
     QCOMPARE(settings->savedCasters().last(), backup);
-    QVERIFY(press(group, "ntripSavedCasterDelete"));
     QVERIFY(picker->setProperty("currentIndex", 0));
-    QVERIFY(!press(group, "ntripSavedCasterConfirm"));
-    QCOMPARE(settings->savedCasters().size(), 2);
     QVERIFY(issue->isVisible());
     settings->ntripFailoverEnabled()->setRawValue(false);
     QVERIFY(!issue->isVisible());
@@ -328,6 +319,17 @@ void NTRIPSavedCastersTest::_activeBackupFollowsConnection()
     QVERIFY(shown(group, "ntripActiveBackup"));
     QVERIFY(part(group, "ntripActiveBackup")->property("text").toString().contains(backup.name));
     QCOMPARE(part(group, "ntripSavedCasterPicker")->property("currentText").toString(), QStringLiteral("Primary"));
+
+    // The user can go back, and failover can bring the backup again.
+    QVERIFY(press(group, "ntripReturnToPrimary"));
+    QCOMPARE(attempts.hosts.last(), QStringLiteral("field.example.com"));
+    attempts.latest->simulateConnect();
+    QCOMPARE(manager.connectionStatus(), NTRIPManager::ConnectionStatus::Connected);
+    QVERIFY(!shown(group, "ntripActiveBackup") && !shown(group, "ntripReturnToPrimary"));
+    QVERIFY(_failAttempts(manager, scheduler, attempts, 3));
+    attempts.latest->simulateConnect();
+    QVERIFY(shown(group, "ntripActiveBackup"));
+
     QVERIFY(settings->moveSavedCaster(backup.name, 0));
     QVERIFY(shown(group, "ntripActiveBackup"));
     QVERIFY(settings->removeSavedCaster(backup.name));
@@ -354,4 +356,4 @@ void NTRIPSavedCastersTest::_failoverSwitchSetsTheSetting()
     QVERIFY(!part(group, "ntripFailoverSwitch")->property("checked").toBool());
 }
 
-UT_REGISTER_TEST(NTRIPSavedCastersTest, TestLabel::Unit)
+UT_REGISTER_TEST(NTRIPSavedCastersTest)

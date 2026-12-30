@@ -4,6 +4,8 @@
 #include <thread>
 #include <utility>
 
+#include <QtCore/QScopedValueRollback>
+
 #include "QGCLoggingCategory.h"
 
 QGC_LOGGING_CATEGORY(GPSProtocolRuntimeLog, "GPS.Protocols.Runtime")
@@ -61,6 +63,7 @@ bool GPSProtocolRuntime::configure(const GPSConfig& config, unsigned& baud)
         return false;
     }
     _channel._detectedBaud = config.detectedBaud;
+    _channel._preferredBaud = config.preferredBaud;
     const bool configured = _protocol->configure(_channel, config, baud);
     _channel.finishCommand(GPSCommandOutcome::Written);
     if (configured) {
@@ -115,15 +118,17 @@ GPSEventBatch GPSProtocolRuntime::decode(std::span<const uint8_t> bytes)
         return {};
     }
     _protocol->flush(_context);
+    const uint64_t receivedAtUs = bytes.empty() ? 0 : _context.nowUs();
     for (const uint8_t byte : bytes) {
-        _demux.push(byte, *this);
+        _demux.push(byte, *this, receivedAtUs);
     }
     _channel._offerRaw(bytes);
     return _context._takeBatch();
 }
 
-GPSReceiveUpdates GPSProtocolRuntime::consume(std::span<const uint8_t> bytes)
+GPSReceiveUpdates GPSProtocolRuntime::consume(std::span<const uint8_t> bytes, std::optional<uint64_t> receivedAtUs)
 {
+    const QScopedValueRollback receipt(_context._receivedAtUs, receivedAtUs);
     return _deliver(decode(bytes));
 }
 
@@ -159,7 +164,6 @@ QString GPSProtocolRuntime::identity() const
 void GPSProtocolRuntime::frame(const GPSFrame& frame)
 {
     _context.markUpdates(_protocol->onFrame(frame, _context));
-    _channel._offerFrame(frame);
 }
 
 void GPSProtocolRuntime::_commandFinished(const GPSConfigurationEvidence& result)
@@ -171,7 +175,7 @@ void GPSProtocolRuntime::_commandFinished(const GPSConfigurationEvidence& result
 
 uint64_t GPSDecodeContext::nowUs() const
 {
-    return _channel.nowUs();
+    return _receivedAtUs ? *_receivedAtUs : _channel.nowUs();
 }
 
 GPSStreamDemux& GPSDecodeContext::stream()

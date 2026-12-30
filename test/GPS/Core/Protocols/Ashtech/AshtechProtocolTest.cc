@@ -272,6 +272,8 @@ void ashtechFixLoss(GPSTestClock& clock)
         QVERIFY(!hasPosition(driver->consume(nmeaPacket(malformed))));
         QCOMPARE_NE(driver.position.navigation.fixType, GPSFixQuality::NoFix);
     }
+    QVERIFY(hasPosition(driver->consume(nmeaPacket("PASHR,POS,4,12,172816.0,3723.4,N,12202.2,W,18.9,0,90,10,0,1,1,1,1,"))));
+    QCOMPARE(driver.position.navigation.fixType, GPSFixQuality::Unknown);
 }
 
 void ashtechMetadata(GPSTestClock& clock)
@@ -428,6 +430,19 @@ void ashtechOtherBoardIsNotABase(GPSTestClock& clock)
     QCOMPARE(receiver.peer.commands().back(), "$PASHQ,RID\r\n");
 }
 
+void ashtechBufferedOutputAfterSetup(GPSTestClock& clock)
+{
+    clock.reset(GPSTestClock::START_US);
+    ModelReceiver<AshtechReceiverModel> peer(clock);
+    GPSProtocolRuntime driver(Ashtech::FAMILY, withBufferedOutput(peer.io(), clock, nmeaBytes("GPGGA,123519,4700.0,N,00800.0,E,1,08,0.9,500.0,M,0,M,,")), peer.observer());
+    unsigned baudrate = 115200;
+    QVERIFY(driver.configure({.base = surveyInBase(1, 100s)}, baudrate));
+    peer.log.clear<GPSDecodedPosition>();
+    (void) driver.receive(1ms);
+    QCOMPARE(peer.log.count<GPSDecodedPosition>(), 1U);
+    QVERIFY2(driver.receiverReady(), qPrintable(driver.errorDetail()));
+}
+
 constexpr GPSTest::ProtocolScenario SCENARIOS[] = {
     {"fixed-position-text", ashtechFixedPositionText},
     {"acknowledgement-returns-immediately", ashtechAcknowledgementReturnsImmediately},
@@ -438,6 +453,7 @@ constexpr GPSTest::ProtocolScenario SCENARIOS[] = {
     {"completion-during-setup", ashtechCompletionDuringSetup},
     {"failed-averaging", ashtechFailedAveraging},
     {"missing-position-output", ashtechMissingPositionOutput},
+    {"buffered-output-after-setup", ashtechBufferedOutputAfterSetup},
     {"other-board-is-not-a-base", ashtechOtherBoardIsNotABase},
 };
 
@@ -504,4 +520,4 @@ void AshtechProtocolTest::_fixedBaseCheck()
     }
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(AshtechProtocolTest, TestLabel::Unit)
+UT_REGISTER_TEST(AshtechProtocolTest)

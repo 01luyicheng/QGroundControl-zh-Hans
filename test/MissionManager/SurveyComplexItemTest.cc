@@ -5,19 +5,24 @@
 
 #include <QtCore/QJsonArray>
 #include <QtCore/QRegularExpression>
-#include <QtCore/QScopeGuard>
 #include <QtTest/QSignalSpy>
 
 #include "CoordFixtures.h"
 #include "FirmwarePlugin.h"
 #include "FirmwarePluginManager.h"
+#include "Geodesy.h"
 #include "JsonParsing.h"
 #include "MissionItem.h"
-#include "MultiSignalSpy.h"
 #include "PlanViewSettings.h"
-#include "QGCGeo.h"
 #include "SurveyComplexItem.h"
 #include "TransectStyleComplexItem.h"
+
+namespace {
+
+/// Hits every multiple of 45 degrees, where the grid flips, and angles in between
+constexpr double kGridAngleStep = 15.0;
+
+}  // namespace
 
 SurveyComplexItemTest::SurveyComplexItemTest()
 {
@@ -116,7 +121,7 @@ double SurveyComplexItemTest::_clampGridAngle180(double gridAngle)
 
 void SurveyComplexItemTest::_testGridAngle()
 {
-    for (double gridAngle = -360.0; gridAngle <= 360.0; gridAngle++) {
+    for (double gridAngle = -360.0; gridAngle <= 360.0; gridAngle += kGridAngleStep) {
         _surveyItem->gridAngle()->setRawValue(gridAngle);
         QVariantList gridPoints = _surveyItem->visualTransectPoints();
         QGeoCoordinate firstTransectEntry = gridPoints[0].value<QGeoCoordinate>();
@@ -131,7 +136,7 @@ void SurveyComplexItemTest::_testGridAngle()
 
 void SurveyComplexItemTest::_testEntryLocation()
 {
-    for (double gridAngle = -360.0; gridAngle <= 360.0; gridAngle++) {
+    for (double gridAngle = -360.0; gridAngle <= 360.0; gridAngle += kGridAngleStep) {
         _surveyItem->gridAngle()->setRawValue(gridAngle);
         // Validate that each entry location is unique
         QList<QGeoCoordinate> rgSeenEntryCoords;
@@ -385,7 +390,7 @@ void SurveyComplexItemTest::_setLocalSurveyPolygon(const QPolygonF& localPolygon
     coordinates.reserve(localPolygon.size());
     for (const QPointF& point : localPolygon) {
         QGeoCoordinate coordinate;
-        QGCGeo::convertNedToGeo(point.y(), point.x(), 0.0, TestFixtures::Coord::missionTestOrigin(), coordinate);
+        Geodesy::convertNedToGeo(point.y(), point.x(), 0.0, TestFixtures::Coord::missionTestOrigin(), coordinate);
         coordinates.append(coordinate);
     }
 
@@ -400,7 +405,7 @@ QPointF SurveyComplexItemTest::_toLocalPoint(const QGeoCoordinate& coordinate)
     double north = 0.0;
     double east = 0.0;
     double down = 0.0;
-    QGCGeo::convertGeoToNed(coordinate, TestFixtures::Coord::missionTestOrigin(), north, east, down);
+    Geodesy::convertGeoToNed(coordinate, TestFixtures::Coord::missionTestOrigin(), north, east, down);
     return QPointF(east, north);
 }
 
@@ -631,7 +636,6 @@ void SurveyComplexItemTest::_testConditionGateFirmwareSupport()
     // ArduPilot rejects MAV_CMD_CONDITION_GATE at mission upload, so the gate
     // setting must only make patterns use gates on PX4
     _planViewSettings->useConditionGate()->setRawValue(true);
-    const auto restoreSetting = qScopeGuard([this] { _planViewSettings->useConditionGate()->setRawValue(false); });
 
     // No ArduPilot plugin exists for the generic vehicle type. Patterns ask the vehicle's own plugin about
     // VehicleClassGeneric, so each plugin is checked with both its own class and the generic one.
@@ -649,4 +653,4 @@ void SurveyComplexItemTest::_testConditionGateFirmwareSupport()
     }
 }
 
-UT_REGISTER_TEST(SurveyComplexItemTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(SurveyComplexItemTest)

@@ -68,9 +68,9 @@ void GPSCorrectionSettingsTest::_metadataPartition()
         return result;
     };
     const QStringList corrections = names(QStringLiteral(":/json/GPSCorrection.SettingsGroup.json"));
-    QCOMPARE(
-        corrections,
-        QStringList({"correctionSource", "correctionVehicles", "rtcmUdpInputEnabled", "rtcmUdpInputPort", "rtcmUdpOutputAddress", "rtcmUdpOutputEnabled", "rtcmUdpOutputPort"}));
+    QCOMPARE(corrections,
+             QStringList({"correctionSource", "correctionVehicles", "rtcmCasterEnabled", "rtcmCasterPassword", "rtcmCasterPort", "rtcmUdpInputEnabled", "rtcmUdpInputPort",
+                          "rtcmUdpOutputAddress", "rtcmUdpOutputEnabled", "rtcmUdpOutputPort"}));
     const QStringList ntrip = names(QStringLiteral(":/json/NTRIP.SettingsGroup.json"));
     QVERIFY(!ntrip.isEmpty());
     NTRIPSettings ntripSettings;
@@ -156,4 +156,4 @@ void GPSCorrectionSettingsTest::_routingDefaults()
     QCOMPARE(corrections.correctionVehicles()->enumValues(), QVariantList({0U, 1U}));
 }
 
-UT_REGISTER_TEST(GPSCorrectionSettingsTest, TestLabel::Unit)
+UT_REGISTER_TEST(GPSCorrectionSettingsTest)

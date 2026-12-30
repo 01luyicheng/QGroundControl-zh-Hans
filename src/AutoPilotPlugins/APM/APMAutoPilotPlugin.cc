@@ -5,18 +5,21 @@
 #include "APMAdvancedTuningCopterComponent.h"
 #include "APMAirframeComponent.h"
 #include "APMAirspeedComponent.h"
+#include "APMBatteryComponent.h"
+#include "APMCollisionComponent.h"
 #include "APMESCComponent.h"
 #include "APMFailsafesComponent.h"
+#include "APMFlightBehaviorComponent.h"
 #include "APMFlightModesComponent.h"
-#include "APMFlightSafetyComponent.h"
 #include "APMGimbalComponent.h"
 #include "APMHeliComponent.h"
 #include "APMLightsComponent.h"
 #include "APMLoggingComponent.h"
 #include "APMMotorComponent.h"
-#include "APMPowerComponent.h"
+#include "APMPortsComponent.h"
 #include "APMRadioComponent.h"
 #include "APMRemoteSupportComponent.h"
+#include "APMReturnLandComponent.h"
 #include "APMSensorsComponent.h"
 #include "APMServoComponent.h"
 #include "APMSubFrameComponent.h"
@@ -73,8 +76,7 @@ const QVariantList& APMAutoPilotPlugin::vehicleComponents()
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_radioComponent)));
             }
 
-            // No flight modes component for Sub versions 3.5 and up
-            if (!_vehicle->sub() || (_vehicle->versionCompare(3, 5, 0) < 0)) {
+            if (!_vehicle->sub()) {
                 _flightModesComponent = new APMFlightModesComponent(_vehicle, this);
                 _flightModesComponent->setupTriggerSignals();
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_flightModesComponent)));
@@ -90,9 +92,9 @@ const QVariantList& APMAutoPilotPlugin::vehicleComponents()
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_airspeedComponent)));
             }
 
-            _powerComponent = new APMPowerComponent(_vehicle, this);
-            _powerComponent->setupTriggerSignals();
-            _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_powerComponent)));
+            _batteryComponent = new APMBatteryComponent(_vehicle, this);
+            _batteryComponent->setupTriggerSignals();
+            _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_batteryComponent)));
 
             // ESC page is blank without the motor PWM params (e.g. fixed-wing Plane)
             if (_vehicle->parameterManager()->parameterExists(-1, QStringLiteral("MOT_PWM_TYPE")) ||
@@ -102,11 +104,9 @@ const QVariantList& APMAutoPilotPlugin::vehicleComponents()
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_escComponent)));
             }
 
-            if (!_vehicle->sub() || (_vehicle->versionCompare(3, 5, 3) >= 0)) {
-                _motorComponent = new APMMotorComponent(_vehicle, this);
-                _motorComponent->setupTriggerSignals();
-                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_motorComponent)));
-            }
+            _motorComponent = new APMMotorComponent(_vehicle, this);
+            _motorComponent->setupTriggerSignals();
+            _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_motorComponent)));
 
             if (_vehicle->parameterManager()->parameterExists(-1, QStringLiteral("SERVO1_MIN"))) {
                 _servoComponent = new APMServoComponent(_vehicle, this);
@@ -114,13 +114,35 @@ const QVariantList& APMAutoPilotPlugin::vehicleComponents()
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_servoComponent)));
             }
 
-            _flightSafetyComponent = new APMFlightSafetyComponent(_vehicle, this);
-            _flightSafetyComponent->setupTriggerSignals();
-            _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_flightSafetyComponent)));
-
             _failsafesComponent = new APMFailsafesComponent(_vehicle, this);
             _failsafesComponent->setupTriggerSignals();
             _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_failsafesComponent)));
+
+            // Sub has no return mode
+            if (!_vehicle->sub()) {
+                _returnLandComponent = new APMReturnLandComponent(_vehicle, this);
+                _returnLandComponent->setupTriggerSignals();
+                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_returnLandComponent)));
+            }
+
+            if (_vehicle->parameterManager()->parameterExists(-1, QStringLiteral("AVOID_ENABLE")) ||
+                _vehicle->parameterManager()->parameterExists(-1, QStringLiteral("AVD_ENABLE"))) {
+                _collisionComponent = new APMCollisionComponent(_vehicle, this);
+                _collisionComponent->setupTriggerSignals();
+                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_collisionComponent)));
+            }
+
+            if (_vehicle->multiRotor() || _vehicle->sub()) {
+                _flightBehaviorComponent = new APMFlightBehaviorComponent(_vehicle, this);
+                _flightBehaviorComponent->setupTriggerSignals();
+                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_flightBehaviorComponent)));
+            }
+
+            if (_vehicle->parameterManager()->parameterExists(-1, QStringLiteral("SERIAL1_PROTOCOL"))) {
+                _portsComponent = new APMPortsComponent(_vehicle, this);
+                _portsComponent->setupTriggerSignals();
+                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_portsComponent)));
+            }
 
 #ifdef QT_DEBUG
             if ((qobject_cast<ArduCopterFirmwarePlugin*>(_vehicle->firmwarePlugin()) || qobject_cast<ArduRoverFirmwarePlugin*>(_vehicle->firmwarePlugin())) &&
@@ -131,13 +153,13 @@ const QVariantList& APMAutoPilotPlugin::vehicleComponents()
             }
 #endif
 
-            if (_vehicle->vehicleType() == MAV_TYPE_HELICOPTER && (_vehicle->versionCompare(4, 0, 0) >= 0)) {
+            if (_vehicle->vehicleType() == MAV_TYPE_HELICOPTER) {
                 _heliComponent = new APMHeliComponent(_vehicle, this);
                 _heliComponent->setupTriggerSignals();
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_heliComponent)));
             }
 
-            if (!_vehicle->sub()) {
+            if (_vehicle->multiRotor()) {
                 _tuningComponent = new APMTuningComponent(_vehicle, this);
                 _tuningComponent->setupTriggerSignals();
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_tuningComponent)));
@@ -158,11 +180,9 @@ const QVariantList& APMAutoPilotPlugin::vehicleComponents()
                 _lightsComponent->setupTriggerSignals();
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_lightsComponent)));
 
-                if (_vehicle->versionCompare(3, 5, 0) >= 0) {
-                    _subFrameComponent = new APMSubFrameComponent(_vehicle, this);
-                    _subFrameComponent->setupTriggerSignals();
-                    _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_subFrameComponent)));
-                }
+                _subFrameComponent = new APMSubFrameComponent(_vehicle, this);
+                _subFrameComponent->setupTriggerSignals();
+                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_subFrameComponent)));
             }
 
             //-- Is there an ESP8266 Connected?
@@ -212,11 +232,11 @@ QString APMAutoPilotPlugin::prerequisiteSetup(VehicleComponent* component) const
         requiresAirframeCheck = true;
     } else if (qobject_cast<const APMRadioComponent*>(component)) {
         requiresAirframeCheck = true;
-    } else if (qobject_cast<const APMPowerComponent*>(component)) {
+    } else if (qobject_cast<const APMBatteryComponent*>(component)) {
         requiresAirframeCheck = true;
     } else if (qobject_cast<const APMESCComponent*>(component)) {
         requiresAirframeCheck = true;
-    } else if (qobject_cast<const APMFlightSafetyComponent*>(component)) {
+    } else if (qobject_cast<const APMFailsafesComponent*>(component)) {
         requiresAirframeCheck = true;
     } else if (qobject_cast<const APMTuningComponent*>(component)) {
         requiresAirframeCheck = true;

@@ -1,6 +1,7 @@
 #include "SettingsManager.h"
 
 #include <QtCore/QApplicationStatic>
+#include <QtCore/QDir>
 #include <QtCore/QRegularExpression>
 
 #include "ADSBVehicleManagerSettings.h"
@@ -9,6 +10,7 @@
 #include "AppSettings.h"
 #include "AutoConnectSettings.h"
 #include "BatteryIndicatorSettings.h"
+#include "CameraSettings.h"
 #include "FirmwareUpgradeSettings.h"
 #include "FlightMapSettings.h"
 #include "FlightModeSettings.h"
@@ -33,7 +35,6 @@
 #include "SettingsGroup.h"
 #include "UnitsSettings.h"
 #include "VideoSettings.h"
-#include "Viewer3DSettings.h"
 
 QGC_LOGGING_CATEGORY(SettingsManagerLog, "Utilities.SettingsManager")
 
@@ -64,6 +65,7 @@ void SettingsManager::init()
 
     _autoConnectSettings = new AutoConnectSettings(this);
     _batteryIndicatorSettings = new BatteryIndicatorSettings(this);
+    _cameraSettings = new CameraSettings(this);
     _mavlinkActionsSettings = new MavlinkActionsSettings(this);
     _firmwareUpgradeSettings = new FirmwareUpgradeSettings(this);
     _flightMapSettings = new FlightMapSettings(this);
@@ -83,7 +85,6 @@ void SettingsManager::init()
     _joystickManagerSettings = new JoystickManagerSettings(this);
     _logManagerSettings = new LogManagerSettings(this);
     _logViewerSettings = new LogViewerSettings(this);
-    _viewer3DSettings = new Viewer3DSettings(this);
     _adsbVehicleManagerSettings = new ADSBVehicleManagerSettings(this);
     _apmMavlinkStreamRateSettings = new APMMavlinkStreamRateSettings(this);
 
@@ -137,6 +138,11 @@ AutoConnectSettings* SettingsManager::autoConnectSettings() const
 BatteryIndicatorSettings* SettingsManager::batteryIndicatorSettings() const
 {
     return _batteryIndicatorSettings;
+}
+
+CameraSettings* SettingsManager::cameraSettings() const
+{
+    return _cameraSettings;
 }
 MavlinkActionsSettings* SettingsManager::mavlinkActionsSettings() const
 {
@@ -220,10 +226,6 @@ LogManagerSettings* SettingsManager::logManagerSettings() const
 LogViewerSettings* SettingsManager::logViewerSettings() const
 {
     return _logViewerSettings;
-}
-Viewer3DSettings* SettingsManager::viewer3DSettings() const
-{
-    return _viewer3DSettings;
 }
 
 void SettingsManager::_loadSettingsFiles()

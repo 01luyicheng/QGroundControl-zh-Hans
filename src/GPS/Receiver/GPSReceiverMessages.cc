@@ -2,92 +2,95 @@
 
 #include <cmath>
 
+#include <QtCore/QStringList>
+
 #include "FactMetaData.h"
+#include "GPSProtocolMath.h"
 #include "GPSReceiver.h"
 #include "GPSReceiverDescriptor.h"
 
 namespace {
 
-QString fixedBaseDistance(const GPSFixedBaseCheck& check)
+QString distanceText(double meters, int decimals)
 {
-    constexpr double limit = GPSFixedBaseCheck::PLAUSIBLE_DISTANCE_METERS;
-    const int decimals = std::abs(check.distanceMeters - limit) <= 0.05 ? 2 : 1;
-    const auto format = [decimals](double meters) {
-        return QStringLiteral("%L1 %2")
-            .arg(FactMetaData::metersToAppSettingsHorizontalDistanceUnits(meters).toDouble(), 0, 'f', decimals)
-            .arg(FactMetaData::appSettingsHorizontalDistanceUnitsString());
-    };
-    const QString distance = format(check.distanceMeters);
+    return QStringLiteral("%L1 %2")
+        .arg(FactMetaData::metersToAppSettingsHorizontalDistanceUnits(meters).toDouble(), 0, 'f', decimals)
+        .arg(FactMetaData::appSettingsHorizontalDistanceUnitsString());
+}
+
+QString fixedBaseDistance(double distanceMeters, double limit)
+{
+    const int decimals = std::abs(distanceMeters - limit) <= 0.05 ? 2 : 1;
+    const QString distance = distanceText(distanceMeters, decimals);
     // Even two decimal places can round a mismatch back to the displayed limit.
-    if (check.result == GPSFixedBaseCheck::Result::Implausible && distance == format(limit)) {
+    if (GPSProtocolMath::exceedsDistanceLimit(distanceMeters, limit) && distance == distanceText(limit, decimals)) {
         return GPSReceiver::tr("over %1", "Distance just above the fixed base warning threshold").arg(distance);
     }
     return distance;
-}
-
-/// The error of a session that ended with @a error while a reconnect is pending.
-QString reconnectingMessage(GPSConnectionError error, const QString& detail)
-{
-    switch (error) {
-    case GPSConnectionError::OpenFailed:
-        return detail.isEmpty() ? GPSReceiver::tr("Failed to open the receiver. Reconnecting automatically.")
-                                : GPSReceiver::tr("Failed to open the receiver: %1. Reconnecting automatically.").arg(detail);
-    case GPSConnectionError::ConfigFailed:
-    case GPSConnectionError::ConsentRequired:
-        return detail.isEmpty() ? GPSReceiver::tr("Receiver configuration failed. Reconnecting automatically.")
-                                : GPSReceiver::tr("Receiver configuration failed: %1. Reconnecting automatically.").arg(detail);
-    case GPSConnectionError::ProtocolError:
-        return detail.isEmpty() ? GPSReceiver::tr("Receiver protocol error. Reconnecting automatically.")
-                                : GPSReceiver::tr("Receiver protocol error: %1. Reconnecting automatically.").arg(detail);
-    case GPSConnectionError::DeviceError:
-    case GPSConnectionError::None:
-        break;
-    }
-    return detail.isEmpty() ? GPSReceiver::tr("Receiver connection lost. Reconnecting automatically.")
-                            : GPSReceiver::tr("Receiver connection lost: %1. Reconnecting automatically.").arg(detail);
 }
 
 }  // namespace
 
 namespace GPSReceiverMessages {
 
-QString sessionEnded(GPSReceiverSessionOutcome outcome, GPSConnectionError error, const QString& detail, bool portRemoved)
+bool rtcmPositionMismatch(const std::optional<GPSFixedBaseOffset>& offset)
 {
-    switch (outcome) {
-    case GPSReceiverSessionOutcome::Unplugged:
-        return GPSReceiver::tr("Receiver unplugged.");
-    case GPSReceiverSessionOutcome::AutoRetrying:
-    case GPSReceiverSessionOutcome::Retrying:
-        return reconnectingMessage(error, detail);
-    case GPSReceiverSessionOutcome::WaitingForPort:
-        return GPSReceiver::tr("Receiver unplugged. Reconnecting when it is plugged back in.");
-    case GPSReceiverSessionOutcome::None:
-        break;
+    return offset && GPSProtocolMath::exceedsDistanceLimit(offset->distanceMeters, RTCM_POSITION_TOLERANCE_METERS);
+}
+
+Failure sessionEnded(GPSReceiverSessionOutcome outcome, GPSConnectionError error, const QString& detail, bool portRemoved)
+{
+    if (portRemoved || outcome == GPSReceiverSessionOutcome::Unplugged || outcome == GPSReceiverSessionOutcome::WaitingForPort) {
+        const QString message = outcome == GPSReceiverSessionOutcome::WaitingForPort ? GPSReceiver::tr("Receiver unplugged. Reconnecting when it is plugged back in.")
+            : outcome == GPSReceiverSessionOutcome::Unplugged
+            ? GPSReceiver::tr("Receiver unplugged.")
+            : GPSReceiver::tr("Receiver unplugged. Select a device and reconnect.");
+        return {GPSReceiver::tr("Unplugged"), GPSReceiver::tr("Reconnect the receiver and check that the selected USB device returns."), message};
     }
-    if (portRemoved) {
-        return GPSReceiver::tr("Receiver unplugged. Select a device and reconnect.");
-    }
+    const bool retrying = outcome == GPSReceiverSessionOutcome::AutoRetrying || outcome == GPSReceiverSessionOutcome::Retrying;
+    const auto message = [&detail](const QString& summary, const QString& withDetail) { return detail.isEmpty() ? summary : withDetail.arg(detail); };
     switch (error) {
+    case GPSConnectionError::PermissionDenied:
+        return {GPSReceiver::tr("Access denied"), GPSReceiver::tr("Allow access in system settings, then connect again."),
+                GPSReceiver::tr("%1. Allow access in system settings, then select Connect.").arg(detail.isEmpty() ? GPSReceiver::tr("Receiver access denied") : detail)};
     case GPSConnectionError::OpenFailed:
-        return detail.isEmpty()
-            ? GPSReceiver::tr(
-                  "Failed to open the receiver. Check the device or network "
-                  "address, permissions, and other connections.")
-            : GPSReceiver::tr("Failed to open the receiver: %1.").arg(detail);
+        return {GPSReceiver::tr("Open failed"), GPSReceiver::tr("Check the address or serial port, access permissions and whether another program is using it."),
+                retrying ? message(GPSReceiver::tr("Failed to open the receiver. Reconnecting automatically."),
+                                   GPSReceiver::tr("Failed to open the receiver: %1. Reconnecting automatically."))
+                         : message(GPSReceiver::tr("Failed to open the receiver. Check the device or network address, permissions, and other connections."),
+                                   GPSReceiver::tr("Failed to open the receiver: %1."))};
+    case GPSConnectionError::DetectionFailed:
+        return {
+            GPSReceiver::tr("Detection failed"), GPSReceiver::tr("Check the receiver type and baud rate. Select Passive to read an existing output stream."),
+            retrying
+                ? message(GPSReceiver::tr("Receiver detection failed. Reconnecting automatically."), GPSReceiver::tr("Receiver detection failed: %1. Reconnecting automatically."))
+                : message(GPSReceiver::tr("Receiver detection failed. Check the receiver type and baud rate."), GPSReceiver::tr("Receiver detection failed: %1"))};
     case GPSConnectionError::ConfigFailed:
     case GPSConnectionError::ConsentRequired:
-        return detail.isEmpty() ? GPSReceiver::tr("Receiver configuration failed. Check the receiver type, baud rate, and base mode.")
-                                : GPSReceiver::tr("Receiver configuration failed: %1").arg(detail);
+    case GPSConnectionError::DifferentReceiver:
+        return {GPSReceiver::tr("Configuration failed"), GPSReceiver::tr("Check that the receiver supports the selected base mode and settings."),
+                retrying ? message(GPSReceiver::tr("Receiver configuration failed. Reconnecting automatically."),
+                                   GPSReceiver::tr("Receiver configuration failed: %1. Reconnecting automatically."))
+                         : message(GPSReceiver::tr("Receiver configuration failed. Check the receiver type, baud rate, and base mode."),
+                                   GPSReceiver::tr("Receiver configuration failed: %1"))};
     case GPSConnectionError::ProtocolError:
-        //: %1 explains the protocol error
-        return detail.isEmpty() ? GPSReceiver::tr("Receiver protocol error. Check the receiver type and reconnect.")
-                                : GPSReceiver::tr("Receiver protocol error: %1. Check the receiver type and reconnect.").arg(detail);
-    case GPSConnectionError::DeviceError:
-        //: %1 explains why the connection was lost
-        return detail.isEmpty() ? GPSReceiver::tr("Receiver connection lost. Check the device and reconnect.")
-                                : GPSReceiver::tr("Receiver connection lost: %1. Check the device and reconnect.").arg(detail);
+        return {GPSReceiver::tr("Protocol error"), GPSReceiver::tr("Check the receiver's output protocol and baud rate."),
+                retrying
+                    ? message(GPSReceiver::tr("Receiver protocol error. Reconnecting automatically."), GPSReceiver::tr("Receiver protocol error: %1. Reconnecting automatically."))
+                    : message(GPSReceiver::tr("Receiver protocol error. Check the receiver type and reconnect."),
+                              GPSReceiver::tr("Receiver protocol error: %1. Check the receiver type and reconnect."))};
     case GPSConnectionError::None:
-        break;
+        if (!retrying) {
+            return {};
+        }
+        [[fallthrough]];
+    case GPSConnectionError::DeviceError:
+        return {
+            GPSReceiver::tr("Connection lost"), GPSReceiver::tr("Check receiver power, cabling and network connectivity."),
+            retrying
+                ? message(GPSReceiver::tr("Receiver connection lost. Reconnecting automatically."), GPSReceiver::tr("Receiver connection lost: %1. Reconnecting automatically."))
+                : message(GPSReceiver::tr("Receiver connection lost. Check the device and reconnect."),
+                          GPSReceiver::tr("Receiver connection lost: %1. Check the device and reconnect."))};
     }
     return {};
 }
@@ -155,6 +158,18 @@ QString outputOverflow(bool correctionsEnabled, bool compactObservations)
         "If this continues, try a higher baud rate or turn on Compact RTCM corrections (MSM4).");
 }
 
+QString correctionAge(const GPSCorrectionAge& age)
+{
+    const auto seconds = [](double value) { return QLocale().toString(value, 'f', value < 10 && value != std::floor(value) ? 1 : 0); };
+    if (std::isinf(age.maximumSeconds)) {
+        return GPSReceiver::tr("over %1 s", "Age of corrections in seconds").arg(seconds(age.minimumSeconds));
+    }
+    if (age.minimumSeconds != age.maximumSeconds) {
+        return GPSReceiver::tr("%1–%2 s", "Range of the age of corrections in seconds").arg(seconds(age.minimumSeconds), seconds(age.maximumSeconds));
+    }
+    return GPSReceiver::tr("%1 s", "Age of corrections in seconds").arg(seconds(age.minimumSeconds));
+}
+
 QString fixLabel(GPSFixQuality fixType)
 {
     switch (fixType) {
@@ -170,6 +185,8 @@ QString fixLabel(GPSFixQuality fixType)
         return GPSReceiver::tr("Float", "RTK float fix");
     case GPSFixQuality::RTKFixed:
         return GPSReceiver::tr("Fixed", "RTK fixed fix");
+    case GPSFixQuality::Static:
+        return GPSReceiver::tr("Static", "Position held by a receiver set up as a base");
     case GPSFixQuality::Extrapolated:
         return GPSReceiver::tr("DR", "Dead reckoning (extrapolated) fix");
     case GPSFixQuality::Unknown:
@@ -197,6 +214,12 @@ QString receiverStatus(const ReceiverStatus& status)
         return status.reconnecting ? GPSReceiver::tr("Connecting automatically...") : QString();
     }
     if (status.role == RTKSettings::Passive) {
+        // A base that only supplies corrections is expected to hold its position.
+        if (status.fixType == GPSFixQuality::Static && !status.forwardingCorrections) {
+            return GPSReceiver::tr(
+                "This receiver is still set up as a base. Its position stays the same when it moves. "
+                "To clear a temporary base setup, turn the receiver off and on.");
+        }
         return status.forwardingCorrections ? GPSReceiver::tr("Passive receiver connected; forwarding its RTCM") : GPSReceiver::tr("Passive receiver connected; position only");
     }
     const bool surveying = status.survey != SurveyState::Inactive;
@@ -228,22 +251,45 @@ QString receiverStatus(const ReceiverStatus& status)
         return GPSReceiver::tr("Receiver-managed averaging — no accuracy guarantee");
     }
     if (status.baseMode == static_cast<int>(Mode::BaseFixed)) {
+        QStringList messages;
         if (status.fixedCheck) {
             const auto& check = *status.fixedCheck;
             switch (check.result) {
             case GPSFixedBaseCheck::Result::Implausible:
-                return GPSReceiver::tr(
-                           "The fixed base is %1 from the receiver's measured position. Check the site, coordinates and height. Corrections still use the fixed position.")
-                    .arg(fixedBaseDistance(check));
+                messages << GPSReceiver::tr("The fixed base is %1 from the receiver's measured position. Check the site, coordinates and height.")
+                                .arg(fixedBaseDistance(check.distanceMeters, GPSFixedBaseCheck::PLAUSIBLE_DISTANCE_METERS));
+                break;
             case GPSFixedBaseCheck::Result::Plausible:
-                return GPSReceiver::tr("Fixed position is %1 from the receiver's measured position.").arg(fixedBaseDistance(check));
+                messages << GPSReceiver::tr("Fixed position is %1 from the receiver's measured position.")
+                                .arg(fixedBaseDistance(check.distanceMeters, GPSFixedBaseCheck::PLAUSIBLE_DISTANCE_METERS));
+                break;
             case GPSFixedBaseCheck::Result::Unchecked:
-                return GPSReceiver::tr("Using the fixed position. No independent fix was available to check it.");
+                messages << GPSReceiver::tr("No independent fix was available to check the fixed position.");
+                break;
             case GPSFixedBaseCheck::Result::Waiting:
                 break;
             }
+            // The receiver's first fix after a restart can be tens of meters off, which would look like a wrong site.
+            if (std::isfinite(check.distanceMeters) && std::isfinite(check.measuredAccuracyMeters)) {
+                messages << GPSReceiver::tr("The estimated accuracy of the measured position is %1.").arg(distanceText(check.measuredAccuracyMeters, 1));
+            }
         }
-        return GPSReceiver::tr("Fixed position");
+        if (const auto rtcm = status.rtcmOffset) {
+            if (rtcmPositionMismatch(rtcm)) {
+                const double height = FactMetaData::metersToAppSettingsVerticalDistanceUnits(rtcm->verticalMeters).toDouble();
+                const auto horizontal = QStringLiteral("%L1 %2")
+                                            .arg(FactMetaData::metersToAppSettingsHorizontalDistanceUnits(rtcm->horizontalMeters).toDouble(), 0, 'f', 2)
+                                            .arg(FactMetaData::appSettingsHorizontalDistanceUnitsString());
+                const auto vertical = QStringLiteral("%L1 %2").arg(std::abs(height) < 0.005 ? 0. : height, 0, 'f', 2).arg(FactMetaData::appSettingsVerticalDistanceUnitsString());
+                messages << GPSReceiver::tr(
+                                "The receiver's RTCM position differs from the configured antenna position by %1. "
+                                "Horizontal offset %2. Height difference %3 (reported minus configured). Check the coordinates and antenna height.")
+                                .arg(fixedBaseDistance(rtcm->distanceMeters, RTCM_POSITION_TOLERANCE_METERS), horizontal, vertical);
+            } else {
+                messages << GPSReceiver::tr("RTCM position matches the configured antenna position.");
+            }
+        }
+        return messages.isEmpty() ? GPSReceiver::tr("Fixed position") : messages.join(QLatin1Char('\n'));
     }
     return surveying ? GPSReceiver::tr("Survey-In active") : GPSReceiver::tr("Receiver connected");
 }

@@ -4,6 +4,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QRegularExpression>
 #include <QtCore/QSaveFile>
 #include <QtCore/QStandardPaths>
 #include <QtCore/QStorageInfo>
@@ -43,14 +44,8 @@ QByteArray readFile(const QString& filePath, QString* errorString, qint64 maxByt
     return data;
 }
 
-size_t optimalBufferSize(const QString& path)
+static size_t bufferSizeFor(const QString& path)
 {
-    // Cache the result - only compute once per process
-    static size_t cachedSize = 0;
-    if (cachedSize != 0) {
-        return cachedSize;
-    }
-
     qint64 blockSize = 0;
 
     // Try to get block size from specified path
@@ -67,13 +62,19 @@ size_t optimalBufferSize(const QString& path)
     }
 
     if (blockSize <= 0) {
-        cachedSize = kBufferSizeDefault;
-    } else {
-        // Use 16 blocks, clamped to min/max bounds
-        // Typical: 4KB block × 16 = 64KB
-        cachedSize = static_cast<size_t>(qBound(static_cast<qint64>(kBufferSizeMin), blockSize * 16, static_cast<qint64>(kBufferSizeMax)));
+        return kBufferSizeDefault;
     }
 
+    // Use 16 blocks, clamped to min/max bounds
+    // Typical: 4KB block × 16 = 64KB
+    return static_cast<size_t>(qBound(static_cast<qint64>(kBufferSizeMin), blockSize * 16, static_cast<qint64>(kBufferSizeMax)));
+}
+
+size_t optimalBufferSize(const QString& path)
+{
+    // Computed once per process, for the first path asked about. A static local is initialized by one thread
+    // only, also when worker threads ask at the same time
+    static const size_t cachedSize = bufferSizeFor(path);
     return cachedSize;
 }
 
@@ -109,6 +110,64 @@ QString safeFileName(const QString& nameOrPath)
         return {};
     }
     return fileName;
+}
+
+bool isInDirectory(const QString& directoryPath, const QString& path)
+{
+    if (path == directoryPath) {
+        return true;
+    }
+    // A root ("/", "E:/") is the one directory whose clean path ends in the separator
+    return path.startsWith(directoryPath.endsWith(QLatin1Char('/')) ? directoryPath : directoryPath + QLatin1Char('/'));
+}
+
+namespace {
+
+/// Whether a file name, without its extension, names a device on Windows, which then opens the device instead of a
+/// file. Windows ignores spaces before the extension
+bool isWindowsDeviceFileName(QStringView name)
+{
+    QStringView stem = name.left(name.indexOf(QLatin1Char('.')));
+    while (stem.endsWith(QLatin1Char(' '))) {
+        stem.chop(1);
+    }
+    for (const QLatin1StringView device :
+         {QLatin1StringView("CON"), QLatin1StringView("PRN"), QLatin1StringView("AUX"), QLatin1StringView("NUL"), QLatin1StringView("CONIN$"), QLatin1StringView("CONOUT$")}) {
+        if (stem.compare(device, Qt::CaseInsensitive) == 0) {
+            return true;
+        }
+    }
+    // COM and LPT with a digit, also a superscript one
+    if ((stem.size() != 4) || !(stem.startsWith(QLatin1StringView("COM"), Qt::CaseInsensitive) || stem.startsWith(QLatin1StringView("LPT"), Qt::CaseInsensitive))) {
+        return false;
+    }
+    const char16_t digit = stem.at(3).unicode();
+    return ((digit >= u'0') && (digit <= u'9')) || (digit == u'\u00B9') || (digit == u'\u00B2') || (digit == u'\u00B3');
+}
+
+}  // namespace
+
+FileNameIssue fileNameIssue(QStringView name)
+{
+    if (name.isEmpty()) {
+        return FileNameIssue::Empty;
+    }
+    for (const QChar character : name) {
+        if ((character.unicode() < 0x20) || QStringView(u"<>:\"|?*/\\").contains(character)) {
+            return FileNameIssue::ForbiddenCharacter;
+        }
+    }
+    if (name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' '))) {
+        return FileNameIssue::TrailingDotOrSpace;
+    }
+    if (isWindowsDeviceFileName(name)) {
+        return FileNameIssue::DeviceName;
+    }
+    // UTF-8 takes at least one byte for each UTF-16 unit
+    if ((name.size() > kMaxFileNameBytes) || (name.toUtf8().size() > kMaxFileNameBytes)) {
+        return FileNameIssue::TooLong;
+    }
+    return FileNameIssue::None;
 }
 
 bool ensureDirectoryExists(const QString& path)
@@ -251,7 +310,8 @@ qint64 availableDiskSpace(const QString& path)
         return -1;
     }
 
-    return storage.bytesAvailable();
+    // Some network and virtual file systems tell no size, and report nothing free either
+    return (storage.bytesTotal() > 0) ? storage.bytesAvailable() : -1;
 }
 
 bool hasSufficientDiskSpace(const QString& path, qint64 requiredBytes, double margin)
@@ -284,6 +344,12 @@ bool hasSufficientDiskSpace(const QString& path, qint64 requiredBytes, double ma
 // URL/Path Utilities
 // ============================================================================
 
+/// True for a Windows path such as C:/logs, whose drive QUrl takes for a scheme.
+static bool startsWithDrive(const QString& path)
+{
+    return (path.size() >= 2) && (path[1] == QLatin1Char(':')) && path[0].isLetter();
+}
+
 QString toLocalPath(const QString& urlOrPath)
 {
     if (urlOrPath.isEmpty()) {
@@ -292,6 +358,10 @@ QString toLocalPath(const QString& urlOrPath)
 
     // Already a Qt resource path in :/ format (qrc:// URLs need conversion below)
     if (urlOrPath.startsWith(QLatin1String(":/"))) {
+        return urlOrPath;
+    }
+
+    if (startsWithDrive(urlOrPath)) {
         return urlOrPath;
     }
 
@@ -349,7 +419,7 @@ bool isLocalPath(const QString& urlOrPath)
     }
 
     // Qt resource paths are "local" (accessible via QFile)
-    if (isQtResource(urlOrPath)) {
+    if (isQtResource(urlOrPath) || startsWithDrive(urlOrPath)) {
         return true;
     }
 
@@ -501,6 +571,7 @@ QString uniqueTempPath(const QString& templateName)
 {
     const QString name = normalizeTemplateName(templateName);
 
+    (void) ensureDirectoryExists(tempDirectory());
     QTemporaryFile temp(tempDirectory() + QLatin1Char('/') + name);
     if (!temp.open()) {
         qCWarning(QGCFileHelperLog) << "uniqueTempPath: failed to create temp file";
@@ -513,6 +584,12 @@ QString uniqueTempPath(const QString& templateName)
     QFile::remove(path);  // Remove so caller can create it themselves
 
     return path;
+}
+
+QString uniqueDownloadPath(const QString& remoteName)
+{
+    static const QRegularExpression plainExtension(QStringLiteral("\\.[A-Za-z0-9]{1,8}\\z"));
+    return uniqueTempPath(QStringLiteral("qgc_download_XXXXXX") + plainExtension.match(remoteName).captured());
 }
 
 std::unique_ptr<QTemporaryFile> createTempFile(const QByteArray& data, const QString& templateName)

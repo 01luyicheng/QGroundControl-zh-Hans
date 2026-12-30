@@ -4,6 +4,7 @@
 #include <QtCore/QTimer>
 
 #include "MavlinkCameraControlInterface.h"
+#include "QmlObjectListModel.h"
 
 class QGCVideoStreamInfo;
 class Vehicle;
@@ -43,6 +44,7 @@ public:
     void startTrackingRect(QRectF /*rec*/) override {}
     void startTrackingPoint(QPointF /*point*/, double /*radius*/) override {}
     void stopTracking() override {}
+    void toggleTracking() override {}
 
     int version() const override { return 0; }
     QString modelName() const override { return QStringLiteral("Simulated Camera"); }
@@ -50,7 +52,9 @@ public:
     QString firmwareVersion() const override { return QStringLiteral("1.0"); }
     qreal focalLength() const override { return qQNaN(); }
     QSizeF sensorSize() const override { return QSizeF(qQNaN(), qQNaN()); }
+    QSizeF fieldOfView(const QGCVideoStreamInfo* /*stream*/) const override { return QSizeF(); }
     QSize resolution() const override { return QSize(0, 0); }
+    uint8_t gimbalDeviceId() const override { return 0; }
     bool canRecordVideo() const override;
     bool canTakePhoto() const override;
     bool hasModes() const override;
@@ -80,9 +84,9 @@ public:
     qreal zoomLevel() const override { return 1.0; }
     qreal focusLevel() const override { return 1.0; }
 
-    QmlObjectListModel* streams() override { return nullptr; }
+    QmlObjectListModel* streams() override { return &_streams; }
     QGCVideoStreamInfo* currentStreamInstance() override { return nullptr; }
-    QGCVideoStreamInfo* thermalStreamInstance() override { return nullptr; }
+    QList<QGCVideoStreamInfo*> selectableStreams() const override { return {}; }
     int currentStream() const override { return 0; }
     void setCurrentStream(int /*stream*/) override {}
 
@@ -101,20 +105,12 @@ public:
 
     QStringList streamLabels() const override { return QStringList(); }
 
-    ThermalViewMode thermalMode() const override { return THERMAL_OFF; }
-    void setThermalMode(ThermalViewMode /*mode*/) override {}
-    double thermalOpacity() const override { return 0.0; }
-    void setThermalOpacity(double /*val*/) override {}
-
     void setZoomLevel(qreal /*level*/) override {}
     void setFocusLevel(qreal /*level*/) override {}
     void setCameraMode(CameraMode cameraMode) override;
     void setPhotoCaptureMode(PhotoCaptureMode mode) override;
-    void setPhotoLapse(qreal /*interval*/) override {}
-    void setPhotoLapseCount(int /*count*/) override {}
 
-    bool trackingEnabled() const override { return false; }
-    void setTrackingEnabled(bool /*set*/) override {}
+    TrackingState trackingState() const override { return TRACKING_OFF; }
 
     bool trackingImageIsActive() const override { return false; }
     bool trackingImageIsPoint() const override { return false; }
@@ -130,6 +126,7 @@ public:
     void handleCameraCaptureStatus(const mavlink_camera_capture_status_t& /*cameraCaptureStatus*/) override {}
     void handleParamExtAck(const mavlink_param_ext_ack_t& /*paramExtAck*/) override {}
     void handleParamExtValue(const mavlink_param_ext_value_t& /*paramExtValue*/) override {}
+    void handleCameraFovStatus(const mavlink_camera_fov_status_t& /*fovStatus*/) override {}
     void handleCameraSettings(const mavlink_camera_settings_t& /*settings*/) override {}
     void handleStorageInformation(const mavlink_storage_information_t& /*storageInformation*/) override {}
     void handleTrackingImageStatus(const mavlink_camera_tracking_image_status_t& /*trackingImageStatus*/) override {}
@@ -143,4 +140,5 @@ private:
     void _setCameraMode(CameraMode mode);
 
     QElapsedTimer _videoRecordTimeElapsedTimer;
+    QmlObjectListModel _streams;  ///< Always empty
 };

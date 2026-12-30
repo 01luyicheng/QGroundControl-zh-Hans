@@ -96,6 +96,18 @@ void GPSCommandChannel::failNoAnswer(std::span<const unsigned> rates)
                               : QStringLiteral("No %1 receiver answered at %2 baud").arg(receiver, gpsRateList(rates)));
 }
 
+bool GPSCommandChannel::acceptModel(const QByteArray& model, const QString& identity, const GPSKnownReceiver& expected)
+{
+    if (expected.matchesModel(QString::fromUtf8(model))) {
+        return true;
+    }
+    if (!failed()) {
+        failControl(GPSProtocolError::DifferentReceiver);
+        setErrorDetail(gpsDifferentReceiverText(identity, expected));
+    }
+    return false;
+}
+
 GPSCommandOutcome GPSCommandChannel::failureOutcome() const
 {
     switch (_error) {
@@ -107,6 +119,7 @@ GPSCommandOutcome GPSCommandChannel::failureOutcome() const
     case GPSProtocolError::Protocol:
     case GPSProtocolError::InvalidArgument:
     case GPSProtocolError::ConsentRequired:
+    case GPSProtocolError::DifferentReceiver:
         return GPSCommandOutcome::TransportError;
     }
     return GPSCommandOutcome::TransportError;
@@ -115,6 +128,7 @@ GPSCommandOutcome GPSCommandChannel::failureOutcome() const
 void GPSCommandChannel::_resetError()
 {
     _error = GPSProtocolError::None;
+    _baudSearchExhausted = false;
     _errorDetail.clear();
 }
 
@@ -165,7 +179,13 @@ int GPSCommandChannel::read(std::span<uint8_t> buffer, std::chrono::milliseconds
     }
     const auto result = _runtime._io.read(buffer, {std::min(_operationDeadline.untilUs, GPSDeadline::after(nowUs(), timeout).untilUs)});
     _errorDetail = result.detail;
+    _receivedAtUs.reset();
     if (result.status == GPSReadStatus::Data && result.bytesRead >= 0 && static_cast<size_t>(result.bytesRead) <= buffer.size()) {
+        if (result.discontinuity) {
+            stream().reset();
+            _runtime.protocol().inputDiscontinuity();
+        }
+        _receivedAtUs = result.receivedAtUs;
         return result.bytesRead;
     }
     if (result.status == GPSReadStatus::TimedOut && result.bytesRead == 0) {
@@ -185,7 +205,7 @@ GPSReceiveUpdates GPSCommandChannel::_readAndDecode(std::chrono::milliseconds ti
     if (count < 0) {
         return {};
     }
-    return _runtime.consume(std::span<const uint8_t>(buffer).first(static_cast<size_t>(count)));
+    return _runtime.consume(std::span<const uint8_t>(buffer).first(static_cast<size_t>(count)), _receivedAtUs);
 }
 
 bool GPSCommandChannel::write(QByteArrayView bytes)
@@ -339,14 +359,6 @@ void GPSCommandChannel::_offerText(std::string_view reply)
     }
 }
 
-void GPSCommandChannel::_offerFrame(const GPSFrame& frame)
-{
-    const auto* frameReply = std::get_if<GPSFrameMatcher>(&_replyMatcher);
-    if (frameReply && *frameReply && _replyPending()) {
-        _resolveReply((*frameReply)(frame));
-    }
-}
-
 void GPSCommandChannel::_offerRaw(std::span<const uint8_t> bytes)
 {
     if (auto* const* raw = std::get_if<GPSRawAckMatcher*>(&_replyMatcher)) {
@@ -402,6 +414,8 @@ GPSBaudDetection GPSCommandChannel::detectBaud(std::span<const unsigned> candida
             // Detection may recognise a receiver by its traffic at a rate the family does not list.
             std::erase(order, _detectedBaud);
             order.insert(order.begin(), _detectedBaud);
+        } else if (const auto match = std::ranges::find(order, _preferredBaud); match != order.end()) {
+            std::rotate(order.begin(), match, match + 1);
         }
     }
     GPSBaudDetection result{.baud = baud};
@@ -430,6 +444,7 @@ GPSBaudDetection GPSCommandChannel::detectBaud(std::span<const unsigned> candida
             return result;
         }
     }
+    _baudSearchExhausted = true;
     return result;
 }
 
@@ -441,17 +456,12 @@ GPSReceiveUpdates GPSCommandChannel::receiveCycle(std::chrono::milliseconds time
     }
     GPSFamilyProtocol& protocol = _runtime.protocol();
     GPSReceiveUpdates handled;
-    std::array<uint8_t, READ_CHUNK_SIZE> buffer{};
     for (;;) {
         if (protocol.completeReceiveCycle(handled)) {
             return handled;
         }
-        const int count = read(buffer, protocol.nextReadSlice(timeout));
-        if (count < 0) {
-            return handled;
-        }
-        handled |= _runtime.consume(std::span<const uint8_t>(buffer).first(static_cast<size_t>(count)));
-        if (nowUs() >= _operationDeadline.untilUs) {
+        handled |= _readAndDecode(protocol.nextReadSlice(timeout));
+        if (failed() || nowUs() >= _operationDeadline.untilUs) {
             return handled;
         }
     }

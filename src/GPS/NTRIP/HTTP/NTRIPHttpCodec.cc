@@ -7,7 +7,7 @@
 #include <QtCore/QRegularExpression>
 #include <QtCore/QUrl>
 
-#include "NTRIPConfiguration.h"
+#include "NTRIPConnectionConfig.h"
 #include "QGCNetworkClient.h"
 
 namespace {
@@ -66,7 +66,7 @@ QByteArray hostField(QUrl url)
 
 }  // namespace
 
-NTRIPHttpRequest NTRIPHttpRequest::build(const NTRIPConnectionConfig& config, NTRIPHttpPurpose purpose, NTRIPVersion version)
+NTRIPHttpRequest NTRIPHttpRequest::build(const NTRIPConnectionConfig& config, NTRIPHttpPurpose purpose, NTRIPVersion version, const QByteArray& gga)
 {
     NTRIPHttpRequest result;
     result.error = purpose == NTRIPHttpPurpose::Corrections ? config.streamValidationError() : config.validationError();
@@ -83,15 +83,19 @@ NTRIPHttpRequest NTRIPHttpRequest::build(const NTRIPConnectionConfig& config, NT
     // Some legacy casters match these header spellings case-sensitively. The fully encoded URL parts and the
     // Base64 credentials are always valid field values.
     result.bytes = "GET " + url.path(QUrl::FullyEncoded).toLatin1();
-    if (version == NTRIPVersion::Version1) {
-        // The request of RTKLIB's client (reqntrip_c): its caster up to 2.4.3 b33 takes no other request line.
-        result.bytes += " HTTP/1.0\r\n";
-    } else {
-        result.bytes += " HTTP/1.1\r\nHost: " + hostField(url) + "\r\nNtrip-Version: Ntrip/2.0\r\n";
-    }
+    // Version 1 is the request of RTKLIB's client (reqntrip_c): its caster up to 2.4.3 b33 takes no other request line.
+    result.bytes += version == NTRIPVersion::Version1 ? " HTTP/1.0\r\n" : " HTTP/1.1\r\n";
     result.bytes += "User-Agent: NTRIP " + QGCNetworkHelper::defaultUserAgent().toLatin1() + "\r\n";
+    // Some casters only find the credentials before the Host and Ntrip-Version fields.
     if (!config.username.isEmpty() || !config.password.isEmpty()) {
         result.bytes += "Authorization: Basic " + QGCNetworkHelper::createBasicAuthCredentials(config.username, config.password).toLatin1() + "\r\n";
+    }
+    if (version == NTRIPVersion::Version2) {
+        result.bytes += "Host: " + hostField(url) + "\r\nNtrip-Version: Ntrip/2.0\r\n";
+        if (const QByteArray sentence = gga.trimmed(); purpose == NTRIPHttpPurpose::Corrections && !sentence.isEmpty()) {
+            result.bytes += "Ntrip-GGA: " + sentence + "\r\n";
+            result.hasGga = true;
+        }
     }
     result.bytes += "\r\n";
     return result;

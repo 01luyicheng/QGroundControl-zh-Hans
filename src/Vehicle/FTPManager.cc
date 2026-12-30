@@ -7,6 +7,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QRegularExpression>
 
 #include "AppMessages.h"
 #include "MAVLinkProtocol.h"
@@ -30,6 +31,14 @@ FTPManager::FTPManager(Vehicle* vehicle)
     static_assert(sizeof(MavlinkFTP::RequestHeader) == 12, "MavlinkFTP::RequestHeader must be 12 bytes");
 
     _uploadState.reset();
+}
+
+FTPManager::~FTPManager()
+{
+    // Only open during a download: what is there is incomplete, and nothing else would remove it
+    if (_downloadState.file.isOpen()) {
+        (void) _downloadState.file.remove();
+    }
 }
 
 bool FTPManager::download(uint8_t fromCompId, const QString& fromURI, const QString& toDir, const QString& fileName, bool checksize)
@@ -86,6 +95,16 @@ bool FTPManager::download(uint8_t fromCompId, const QString& fromURI, const QStr
     _startStateMachine();
 
     return true;
+}
+
+bool FTPManager::downloadToTempFile(uint8_t fromCompId, const QString& fromURI, bool checksize)
+{
+    const QString path = QGCFileHelper::uniqueDownloadPath(fromURI);
+    if (path.isEmpty()) {
+        return false;
+    }
+    const QFileInfo fileInfo(path);
+    return download(fromCompId, fromURI, fileInfo.absolutePath(), fileInfo.fileName(), checksize);
 }
 
 bool FTPManager::upload(uint8_t toCompId, const QString& toURI, const QString& fromFile)
@@ -870,6 +889,10 @@ void FTPManager::_burstReadFileAckOrNak(const MavlinkFTP::Request* ackOrNak)
         }
         _downloadState.bytesWritten += ackOrNak->hdr.size;
         _downloadState.expectedOffset = ackOrNak->hdr.offset + ackOrNak->hdr.size;
+        if (ackOrNak->hdr.size > 0) {
+            // Some servers stall in every burst: only retries without new data in between count towards the limit
+            _downloadState.retryCount = 0;
+        }
 
         if (ackOrNak->hdr.burstComplete) {
             // The current burst is done, request next one in offset sequence

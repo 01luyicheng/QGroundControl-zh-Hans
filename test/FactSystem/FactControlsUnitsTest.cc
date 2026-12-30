@@ -2,9 +2,6 @@
 
 #include <memory>
 
-#include <QtCore/QScopeGuard>
-#include <QtQml/QQmlComponent>
-#include <QtQml/QQmlEngine>
 #include <QtQml/QQmlExpression>
 #include <QtQml/QQmlProperty>
 
@@ -29,34 +26,20 @@ import QGroundControl.Controls
 FactSlider {}
 )";
 
-std::unique_ptr<QObject> createControl(QQmlEngine& engine, const QByteArray& qml, const QVariantMap& properties, QString& error)
-{
-    engine.addImportPath(QStringLiteral("qrc:/qml"));
-    QQmlComponent component(&engine);
-    component.setData(qml, QUrl());
-    std::unique_ptr<QObject> control(component.createWithInitialProperties(properties));
-    error = component.errorString();
-    return control;
-}
-
 }  // namespace
 
 void FactControlsUnitsTest::_factTextFieldFocusOutKeepsRawValue_test()
 {
     Fact* const verticalUnitsFact = SettingsManager::instance()->unitsSettings()->verticalDistanceUnits();
-    const QVariant savedUnits = verticalUnitsFact->rawValue();
-    const auto restoreUnits = qScopeGuard([verticalUnitsFact, savedUnits] { verticalUnitsFact->setRawValue(savedUnits); });
     verticalUnitsFact->setRawValue(UnitsSettings::VerticalDistanceUnitsMeters);
 
     Fact fact(0, QStringLiteral("Altitude"), FactMetaData::valueTypeDouble);
     fact.metaData()->setRawUnits(QStringLiteral("vertical m"));
     fact.setRawValue(50.0);
 
-    QQmlEngine engine;
-    QString error;
     const QVariantMap properties = {{QStringLiteral("fact"), QVariant::fromValue(&fact)}};
-    const auto textField = createControl(engine, kFactTextFieldQml, properties, error);
-    QVERIFY2(textField, qPrintable(error));
+    const auto textField = createQml(QByteArray(kFactTextFieldQml), properties);
+    QVERIFY(textField);
 
     verticalUnitsFact->setRawValue(UnitsSettings::VerticalDistanceUnitsFeet);
     QCOMPARE(textField->property("text").toString(), fact.cookedValueString());
@@ -70,8 +53,6 @@ void FactControlsUnitsTest::_factTextFieldFocusOutKeepsRawValue_test()
 void FactControlsUnitsTest::_factSliderTracksUnitsChangeAfterDrag_test()
 {
     Fact* const horizontalUnitsFact = SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits();
-    const QVariant savedUnits = horizontalUnitsFact->rawValue();
-    const auto restoreUnits = qScopeGuard([horizontalUnitsFact, savedUnits] { horizontalUnitsFact->setRawValue(savedUnits); });
     horizontalUnitsFact->setRawValue(UnitsSettings::HorizontalDistanceUnitsMeters);
 
     Fact fact(0, QStringLiteral("Distance"), FactMetaData::valueTypeDouble);
@@ -80,14 +61,12 @@ void FactControlsUnitsTest::_factSliderTracksUnitsChangeAfterDrag_test()
     fact.metaData()->setRawMax(100.0);
     fact.setRawValue(50.0);
 
-    QQmlEngine engine;
-    QString error;
     const QVariantMap properties = {
         {QStringLiteral("fact"), QVariant::fromValue(&fact)},
         {QStringLiteral("majorTickStepSize"), 10},
     };
-    const auto slider = createControl(engine, kFactSliderQml, properties, error);
-    QVERIFY2(slider, qPrintable(error));
+    const auto slider = createQml(QByteArray(kFactSliderQml), properties);
+    QVERIFY(slider);
     QCOMPARE(slider->property("value").toDouble(), 50.0);
 
     // A user drag assigns value directly, which replaces the value binding
@@ -105,8 +84,6 @@ void FactControlsUnitsTest::_factSliderTracksUnitsChangeAfterDrag_test()
 void FactControlsUnitsTest::_factSliderRepositionsOnUnitsChange_test()
 {
     Fact* const horizontalUnitsFact = SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits();
-    const QVariant savedUnits = horizontalUnitsFact->rawValue();
-    const auto restoreUnits = qScopeGuard([horizontalUnitsFact, savedUnits] { horizontalUnitsFact->setRawValue(savedUnits); });
     horizontalUnitsFact->setRawValue(UnitsSettings::HorizontalDistanceUnitsMeters);
 
     Fact fact(0, QStringLiteral("Distance"), FactMetaData::valueTypeDouble);
@@ -115,15 +92,13 @@ void FactControlsUnitsTest::_factSliderRepositionsOnUnitsChange_test()
     fact.metaData()->setRawMax(100.0);
     fact.setRawValue(50.0);
 
-    QQmlEngine engine;
-    QString error;
     const QVariantMap properties = {
         {QStringLiteral("fact"), QVariant::fromValue(&fact)},
         {QStringLiteral("majorTickStepSize"), 10},
         {QStringLiteral("width"), 300},
     };
-    const auto slider = createControl(engine, kFactSliderQml, properties, error);
-    QVERIFY2(slider, qPrintable(error));
+    const auto slider = createQml(QByteArray(kFactSliderQml), properties);
+    QVERIFY(slider);
 
     // The value indicator is fixed at the center; the tick strip moves underneath it
     QObject* const background = slider->property("background").value<QObject*>();
@@ -139,4 +114,4 @@ void FactControlsUnitsTest::_factSliderRepositionsOnUnitsChange_test()
     QTRY_VERIFY_WITH_TIMEOUT(qAbs(stripX.evaluate().toDouble() - expectedStripX.evaluate().toDouble()) < 1e-6, TestTimeout::mediumMs());
 }
 
-UT_REGISTER_TEST(FactControlsUnitsTest, TestLabel::Unit)
+UT_REGISTER_TEST(FactControlsUnitsTest)

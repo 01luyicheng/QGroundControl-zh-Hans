@@ -15,7 +15,8 @@ public:
     explicit PX4SerialPortsControllerTest(QObject* parent = nullptr)
         : VehicleTest(parent)
     {
-        setWaitForParameters(true);
+        setWaitFor(WaitFor::Parameters);
+        setShareVehicle();
     }
 
 private slots:

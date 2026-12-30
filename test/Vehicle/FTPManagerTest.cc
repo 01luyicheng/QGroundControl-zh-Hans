@@ -4,11 +4,12 @@
 #include <QtCore/QFile>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QStandardPaths>
-#include <QtCore/QTemporaryDir>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
 #include "FTPManager.h"
+#include "Fixtures/FileFixtures.h"
+#include "Fixtures/ProcessFixtures.h"
 #include "MAVLinkLib.h"
 #include "MAVLinkProtocol.h"
 #include "MAVLinkSigningKeys.h"
@@ -45,21 +46,19 @@ void FTPManagerTest::_testDownloadLocalNameIsBasename()
     QFETCH(QString, fileName);
     QFETCH(QString, expectedName);
 
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     QSignalSpy spyDownloadComplete(ftpManager, &FTPManager::downloadComplete);
 
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-    const QDir root(tempDir.path());
+    const QDir root(tempDirPath());
 
     if (expectedName.isEmpty()) {
         expectLogMessage("Vehicle.FTPManager", QtWarningMsg, QRegularExpression("does not name a file"));
-        QVERIFY(!ftpManager->download(MAV_COMP_ID_AUTOPILOT1, uri, tempDir.path(), fileName));
+        QVERIFY(!ftpManager->download(MAV_COMP_ID_AUTOPILOT1, uri, tempDirPath(), fileName));
         verifyExpectedLogMessage();
         QCOMPARE(spyDownloadComplete.count(), 0);
     } else {
-        QVERIFY(ftpManager->download(MAV_COMP_ID_AUTOPILOT1, uri, tempDir.path(), fileName));
+        QVERIFY(ftpManager->download(MAV_COMP_ID_AUTOPILOT1, uri, tempDirPath(), fileName));
         QVERIFY_SIGNAL_WAIT(spyDownloadComplete, TestTimeout::longMs());
         QCOMPARE(spyDownloadComplete.count(), 1);
 
@@ -76,13 +75,11 @@ void FTPManagerTest::_testDownloadLocalNameIsBasename()
 
 void FTPManagerTest::_testDownloadRejectsMissingDestination()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     QSignalSpy spyDownloadComplete(ftpManager, &FTPManager::downloadComplete);
 
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-    const QString missingDir = QDir(tempDir.path()).filePath(QStringLiteral("does-not-exist"));
+    const QString missingDir = tempFilePath(QStringLiteral("does-not-exist"));
 
     const QList<QPair<QString, QString>> refusedDestinations = {
         {QString(), QStringLiteral("Destination directory is not set")},
@@ -102,6 +99,50 @@ void FTPManagerTest::_testDownloadRejectsMissingDestination()
     _disconnectMockLink();
 }
 
+// Several vehicles can download the same file at the same time. The extension stays: legacy lzma is only recognized by it.
+void FTPManagerTest::_testTempFileDownloadsHaveTheirOwnFile()
+{
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
+    FTPManager* ftpManager = _vehicle->ftpManager();
+
+    QStringList paths;
+    for (int i = 0; i < 2; i++) {
+        QSignalSpy spyDownloadComplete(ftpManager, &FTPManager::downloadComplete);
+        QVERIFY(ftpManager->downloadToTempFile(MAV_COMP_ID_AUTOPILOT1, QStringLiteral("/general.json.xz")));
+        QVERIFY_SIGNAL_WAIT(spyDownloadComplete, TestTimeout::longMs());
+        const QList<QVariant> arguments = spyDownloadComplete.takeFirst();
+        QCOMPARE(arguments[1].toString(), QString());
+        paths.append(arguments[0].toString());
+    }
+
+    QVERIFY(paths[0] != paths[1]);
+    for (const QString& path : paths) {
+        QCOMPARE(QFileInfo(path).suffix(), QStringLiteral("xz"));
+        QCOMPARE(TestFixtures::readFile(path), TestFixtures::readFile(QStringLiteral(":MockLink/General.MetaData.json.xz")));
+        QVERIFY(QFile::remove(path));
+    }
+    _disconnectMockLink();
+}
+
+// Nothing is told about the download any more, so nothing else could remove the file
+void FTPManagerTest::_testUnfinishedDownloadIsRemovedWithVehicle()
+{
+    const TestFixtures::TempLocationFixture tempLocation(tempDirPath());
+    QVERIFY(!tempLocation.path().isEmpty());
+    const auto downloads = [&tempLocation]() { return QDir(tempLocation.path()).entryList({QStringLiteral("qgc_download_*")}, QDir::Files); };
+
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
+    _mockLink->mockLinkFTP()->setBurstReadDelayMs(100);
+    FTPManager* ftpManager = _vehicle->ftpManager();
+    QSignalSpy spyProgress(ftpManager, &FTPManager::commandProgress);
+    QVERIFY(ftpManager->downloadToTempFile(MAV_COMP_ID_AUTOPILOT1, QStringLiteral("%1%2").arg(MockLinkFTP::sizeFilenamePrefix).arg(100 * 1024)));
+    QVERIFY_SIGNAL_WAIT(spyProgress, TestTimeout::longMs());
+    QCOMPARE(downloads().count(), 1);
+
+    _disconnectMockLink();
+    QTRY_COMPARE_WITH_TIMEOUT(downloads(), QStringList(), TestTimeout::mediumMs());
+}
+
 void FTPManagerTest::cleanup()
 {
     MAVLinkSigningKeys::instance()->removeAllKeys();
@@ -110,7 +151,7 @@ void FTPManagerTest::cleanup()
 
 void FTPManagerTest::_testCaseWorker(const TestCase_t& testCase)
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     QSignalSpy spyDownloadComplete(ftpManager, &FTPManager::downloadComplete);
     // void downloadComplete   (const QString& file, const QString& errorMsg);
@@ -148,14 +189,12 @@ void FTPManagerTest::_testDownloadUri()
     QFETCH(bool, absolutePath);
     QFETCH(int, responseDelayMs);
 
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     QVERIFY(_vehicle);
     _mockLink->mockLinkFTP()->setResponseDelayMs(responseDelayMs);
     FTPManager* ftpManager = _vehicle->ftpManager();
-    QTemporaryDir destination;
-    QVERIFY(destination.isValid());
     QSignalSpy spyDownloadComplete(ftpManager, &FTPManager::downloadComplete);
-    QVERIFY(ftpManager->download(fromCompId, uri, destination.path()));
+    QVERIFY(ftpManager->download(fromCompId, uri, tempDirPath()));
     QVERIFY_SIGNAL_WAIT(spyDownloadComplete, TestTimeout::longMs());
     QCOMPARE(spyDownloadComplete.count(), 1);
     const QList<QVariant> arguments = spyDownloadComplete.takeFirst();
@@ -175,7 +214,7 @@ void FTPManagerTest::_testDownloadUri()
 
 void FTPManagerTest::_sizeTestCaseWorker(int fileSize)
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     QString filename = QStringLiteral("%1%2").arg(MockLinkFTP::sizeFilenamePrefix).arg(fileSize);
     QSignalSpy spyDownloadComplete(ftpManager, &FTPManager::downloadComplete);
@@ -227,7 +266,7 @@ void FTPManagerTest::_performTestCases()
 
 void FTPManagerTest::_testLostPackets()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     int fileSize = 4 * 1024;
     QString filename = QStringLiteral("%1%2").arg(MockLinkFTP::sizeFilenamePrefix).arg(fileSize);
@@ -278,7 +317,7 @@ QString FTPManagerTest::_downloadSizeFile(int fileSize, QString* downloadedPath)
 // (PX4) NAKs every later OpenFileRO with "No Sessions Available".
 void FTPManagerTest::_testFailedDownloadResetsSession()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setSingleSessionEnforced(true);
     QSignalSpy spyReset(mockFtp, &MockLinkFTP::resetCommandReceived);
@@ -299,7 +338,7 @@ void FTPManagerTest::_testFailedDownloadResetsSession()
 // "Already in another operation".
 void FTPManagerTest::_testInvalidUriDoesNotBlockNextOperation()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
 
     expectLogMessage("Vehicle.FTPManager", QtWarningMsg, QRegularExpression("Incorrect uri scheme or format"));
@@ -317,7 +356,7 @@ void FTPManagerTest::_testInvalidUriDoesNotBlockNextOperation()
 // A session left open by someone else (crashed GCS, other GCS) must not block our download.
 void FTPManagerTest::_testDownloadClearsStaleSession()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setSingleSessionEnforced(true);
     mockFtp->openStaleSessionForTest();
@@ -331,7 +370,7 @@ void FTPManagerTest::_testDownloadClearsStaleSession()
 // The leading ResetSessions is best effort: losing its ack must not fail the operation.
 void FTPManagerTest::_testDownloadProceedsWhenResetUnanswered()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setIgnoreResetSessions(true);
 
@@ -345,7 +384,7 @@ void FTPManagerTest::_testDownloadProceedsWhenResetUnanswered()
 // The next burst request then NAKs InvalidSession; the download must re-open the file and resume, not fail.
 void FTPManagerTest::_testDownloadResumesAfterSessionExpiredInBurst()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setExpireSessionAfterBursts(1);
 
@@ -360,7 +399,7 @@ void FTPManagerTest::_testDownloadResumesAfterSessionExpiredInBurst()
 // Same expiry, but hitting the hole-filling ReadFile phase instead of a burst request.
 void FTPManagerTest::_testDownloadResumesAfterSessionExpiredInFill()
 {
-    _connectMockLinkNoInitialConnectSequence(MockConfiguration::OptionNoRadioStatus);
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence(MockConfiguration::OptionNoRadioStatus));
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     // File fits in one burst (mock bursts are 9 chunks); dropping one packet forces a fill phase after EOF
     const int fileSize = FTPManager::kFullReadChunkSize * 9;
@@ -378,7 +417,7 @@ void FTPManagerTest::_testDownloadResumesAfterSessionExpiredInFill()
 // ack is exactly the packet most likely to be lost; the session is released with a fire-and-forget reset instead.
 void FTPManagerTest::_testCancelDownloadIsImmediate()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setBurstReadDelayMs(100);
     QSignalSpy spyReset(mockFtp, &MockLinkFTP::resetCommandReceived);
@@ -404,7 +443,7 @@ void FTPManagerTest::_testCancelDownloadIsImmediate()
 // rather than be ignored and let the download run to completion.
 void FTPManagerTest::_testCancelDownloadBeforeOpen()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     // Park the state machine in the clear-stale step
     mockFtp->setIgnoreResetSessions(true);
@@ -422,7 +461,7 @@ void FTPManagerTest::_testCancelDownloadBeforeOpen()
     QVERIFY_SIGNAL_COUNT_WAIT(spyReset, 2, TestTimeout::mediumMs());
     // Nothing should proceed past the cancel: a live state machine would resend the unanswered reset every
     // kTestAckTimeoutMs (100 ms)
-    QVERIFY_NO_SIGNAL_WAIT(spyReset, 250);
+    QVERIFY_SIGNAL_COUNT_STAYS(spyReset, 2, 250);
     QVERIFY(spyComplete.isEmpty());
     QCOMPARE(mockFtp->openFileROCount(), 0);
 
@@ -435,7 +474,7 @@ void FTPManagerTest::_testCancelDownloadBeforeOpen()
 // re-fetched one block at a time in the fill phase.
 void FTPManagerTest::_testLateBurstPacketIsKept()
 {
-    _connectMockLinkNoInitialConnectSequence(MockConfiguration::OptionNoRadioStatus);
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence(MockConfiguration::OptionNoRadioStatus));
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setReorderBurstPacketOnce(FTPManager::kFullReadChunkSize * 3);
 
@@ -443,6 +482,20 @@ void FTPManagerTest::_testLateBurstPacketIsKept()
     QString downloadedPath;
     QCOMPARE(_downloadSizeFile(fileSize, &downloadedPath), QString());
     QCOMPARE(mockFtp->readFileCount(), 0);
+    _verifyFileContentsAndDelete(downloadedPath, fileSize);
+    _disconnectMockLink();
+}
+
+// The retry limit is for a server that stopped answering. One that delivers data after every retry must be
+// allowed more stalls than that over a whole file.
+void FTPManagerTest::_testDownloadSurvivesRepeatedBurstStalls()
+{
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
+    _mockLink->mockLinkFTP()->setStallBurstAfterPackets(2);
+
+    const int fileSize = 4 * 1024;
+    QString downloadedPath;
+    QCOMPARE(_downloadSizeFile(fileSize, &downloadedPath), QString());
     _verifyFileContentsAndDelete(downloadedPath, fileSize);
     _disconnectMockLink();
 }
@@ -467,7 +520,7 @@ void FTPManagerTest::_testReadChunkSizeFollowsLinkType()
     QFETCH(bool, signedLink);
     QFETCH(int, expectedChunkSize);
 
-    _connectMockLinkNoInitialConnectSequence(options);
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence(options));
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     if (signedLink) {
         QVERIFY(MAVLinkSigningKeys::instance()->addKey(QStringLiteral("FtpTestKey"), QStringLiteral("FtpTestPass")));
@@ -496,7 +549,7 @@ void FTPManagerTest::_testReadChunkSizeFollowsLinkType()
 // chunk size is re-evaluated per burst request, so the download must switch to small chunks without restarting.
 void FTPManagerTest::_testReadChunkSizeShrinksWhenRadioDetectedMidDownload()
 {
-    _connectMockLinkNoInitialConnectSequence(MockConfiguration::OptionNoRadioStatus);
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence(MockConfiguration::OptionNoRadioStatus));
     MockLinkFTP* mockFtp = _mockLink->mockLinkFTP();
     mockFtp->setBurstReadDelayMs(20);
 
@@ -543,7 +596,7 @@ void FTPManagerTest::_verifyFileContentsAndDelete(const QString& filename, int e
 
 void FTPManagerTest::_testListDirectory()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     _mockLink->mockLinkFTP()->setErrorMode(MockLinkFTP::errModeNoSecondResponseAllowRetry);
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
@@ -558,7 +611,7 @@ void FTPManagerTest::_testListDirectory()
 
 void FTPManagerTest::_testListDirectoryWithTime()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
     ftpManager->listDirectory(MAV_COMP_ID_AUTOPILOT1, "/");
@@ -593,7 +646,7 @@ void FTPManagerTest::_testListDirectoryWithTimeFallback()
 {
     QFETCH(int, nakError);
 
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     _mockLink->mockLinkFTP()->setListDirectoryWithTimeSupported(false);
     _mockLink->mockLinkFTP()->setListDirectoryWithTimeNakError(static_cast<MavlinkFTP::ErrorCode_t>(nakError));
@@ -616,7 +669,7 @@ void FTPManagerTest::_testListDirectoryWithTimeFallback()
 
 void FTPManagerTest::_testListDirectoryWithTimeFailAfterSupported()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
 
@@ -639,7 +692,7 @@ void FTPManagerTest::_testListDirectoryWithTimeFailAfterSupported()
 
 void FTPManagerTest::_testListDirectoryNoResponse()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     _mockLink->mockLinkFTP()->setErrorMode(MockLinkFTP::errModeNoResponse);
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
@@ -654,7 +707,7 @@ void FTPManagerTest::_testListDirectoryNoResponse()
 
 void FTPManagerTest::_testListDirectoryNakResponse()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     _mockLink->mockLinkFTP()->setErrorMode(MockLinkFTP::errModeNakResponse);
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
@@ -669,7 +722,7 @@ void FTPManagerTest::_testListDirectoryNakResponse()
 
 void FTPManagerTest::_testListDirectoryNoSecondResponse()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     _mockLink->mockLinkFTP()->setErrorMode(MockLinkFTP::errModeNoSecondResponse);
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
@@ -684,7 +737,7 @@ void FTPManagerTest::_testListDirectoryNoSecondResponse()
 
 void FTPManagerTest::_testListDirectoryNoSecondResponseAllowRetry()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     FTPManager* ftpManager = _vehicle->ftpManager();
     _mockLink->mockLinkFTP()->setErrorMode(MockLinkFTP::errModeNoSecondResponseAllowRetry);
     QSignalSpy spyListDirectoryComplete(ftpManager, &FTPManager::listDirectoryComplete);
@@ -699,7 +752,7 @@ void FTPManagerTest::_testListDirectoryNoSecondResponseAllowRetry()
 
 void FTPManagerTest::_testListDirectoryNakSecondResponse()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MultiVehicleManager* vehicleMgr = MultiVehicleManager::instance();
     Vehicle* vehicle = vehicleMgr->activeVehicle();
     FTPManager* ftpManager = vehicle->ftpManager();
@@ -716,7 +769,7 @@ void FTPManagerTest::_testListDirectoryNakSecondResponse()
 
 void FTPManagerTest::_testListDirectoryBadSequence()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MultiVehicleManager* vehicleMgr = MultiVehicleManager::instance();
     Vehicle* vehicle = vehicleMgr->activeVehicle();
     FTPManager* ftpManager = vehicle->ftpManager();
@@ -733,7 +786,7 @@ void FTPManagerTest::_testListDirectoryBadSequence()
 
 void FTPManagerTest::_testListDirectoryCancel()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     MultiVehicleManager* vehicleMgr = MultiVehicleManager::instance();
     Vehicle* vehicle = vehicleMgr->activeVehicle();
     FTPManager* ftpManager = vehicle->ftpManager();
@@ -750,7 +803,7 @@ void FTPManagerTest::_testListDirectoryCancel()
 
 void FTPManagerTest::_testUpload()
 {
-    _connectMockLinkNoInitialConnectSequence();
+    QVERIFY_NO_FAILURE(_connectMockLinkNoInitialConnectSequence());
     _mockLink->mockLinkFTP()->clearUploadedFiles();
     FTPManager* ftpManager = _vehicle->ftpManager();
     const QString remotePath(QStringLiteral("/mock/upload/test.bin"));
@@ -760,12 +813,9 @@ void FTPManagerTest::_testUpload()
     for (int i = 0; i < payloadSize; ++i) {
         payload[i] = static_cast<char>((i % 251) + 1);
     }
-    QTemporaryFile tempFile;
-    QVERIFY(tempFile.open());
-    QCOMPARE(tempFile.write(payload), static_cast<qint64>(payload.size()));
-    tempFile.close();
+    const QString localPath = writeTempFile(QStringLiteral("upload.bin"), payload);
     QSignalSpy spyUploadComplete(ftpManager, &FTPManager::uploadComplete);
-    QVERIFY(ftpManager->upload(MAV_COMP_ID_AUTOPILOT1, remotePath, tempFile.fileName()));
+    QVERIFY(ftpManager->upload(MAV_COMP_ID_AUTOPILOT1, remotePath, localPath));
     QVERIFY_SIGNAL_WAIT(spyUploadComplete, TestTimeout::longMs());
     QCOMPARE(spyUploadComplete.count(), 1);
     QList<QVariant> arguments = spyUploadComplete.takeFirst();
@@ -778,4 +828,4 @@ void FTPManagerTest::_testUpload()
     _disconnectMockLink();
 }
 
-UT_REGISTER_TEST(FTPManagerTest, TestLabel::Integration, TestLabel::Vehicle, TestLabel::Serial)
+UT_REGISTER_TEST(FTPManagerTest)

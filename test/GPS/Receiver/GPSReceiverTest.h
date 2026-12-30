@@ -9,9 +9,21 @@ class GPSReceiverTest : public UnitTest
 private slots:
     void _retiredWorkerCannotUpdateReplacement();
     void _receiverPublishesGcsPosition();
+    void _messageAge();
     void _delayedEpochKeepsPositionReceipt();
     void _lateSatelliteCount();
     void _fixedBaseCheck();
+    void _fixedBaseOutput_data();
+    void _fixedBaseOutput();
+    void _fixedBaseStationHandover();
+    void _fixedBaseOutputComponents();
+    void _fixedBaseOutputExpiry();
+    void _unexpectedConstellations_data();
+    void _unexpectedConstellations();
+    void _baseSourceNotSelected_data();
+    void _baseSourceNotSelected();
+    void _unexpectedMsmFormat_data();
+    void _unexpectedMsmFormat();
     void _fixedBaseDistance_data();
     void _fixedBaseDistance();
     void _fixedBasePositionIsGcsPosition();
@@ -36,8 +48,14 @@ private slots:
     void _udpPositionOnlyReceiver();
     void _passiveForwardingRegistersCorrections_data();
     void _passiveForwardingRegistersCorrections();
+    void _receivesSelectedCorrections_data();
+    void _receivesSelectedCorrections();
     void _passiveInputStatus_data();
     void _passiveInputStatus();
+    void _canSetUpPosition_data();
+    void _canSetUpPosition();
+    void _restartWaitsForEndedSessions();
+    void _setsUpPositionOnce();
     void _openFailureNamesCause();
     void _outputOverflowWarning_data();
     void _outputOverflowWarning();
@@ -47,6 +65,7 @@ private slots:
     void _serialPortEntryValue_data();
     void _serialPortEntryValue();
     void _stableNamedPortsInUse();
+    void _serialReservationSurvivesDelayedStop_data();
     void _serialReservationSurvivesDelayedStop();
     void _passiveSerialBaud_data();
     void _passiveSerialBaud();

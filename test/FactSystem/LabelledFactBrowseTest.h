@@ -1,11 +1,12 @@
 #pragma once
 
-#include "UnitTest.h"
+#include "QmlComponentTest.h"
 
-class LabelledFactBrowseTest : public UnitTest
+class LabelledFactBrowseTest : public QmlComponentTest
 {
     Q_OBJECT
 
 private slots:
     void _longPathStaysWithinContainer_test();
+    void _chosenFileCanBeCleared_test();
 };

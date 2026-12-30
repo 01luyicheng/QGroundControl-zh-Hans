@@ -284,12 +284,13 @@ NavigationEpochAssembler::StoredEpoch* NavigationEpochAssembler::_joinPosition(c
             return stored;
         }
         stored->hasFix = true;
-        epoch.fixQuality = fixQuality(fix.quality, GPSFixQuality::Fix3D);
+        epoch.fixQuality = fixQuality(fix.quality, stored->twoDimensional ? GPSFixQuality::Fix2D : GPSFixQuality::Fix3D);
         epoch.latitude = fix.latitude;
         epoch.longitude = fix.longitude;
         epoch.altitudeMslMeters = finiteValue(fix.altitude);
         epoch.geoidSeparationMeters = finiteValue(fix.geoidSeparation);
         epoch.satellitesUsed = fix.satellitesUsed;
+        epoch.correctionAgeSeconds = fix.correctionAge;
         addReported(epoch.horizontalDop, finiteValue(fix.hdop));
         epoch.positionReceivedAtUs = receivedAtUs;
         _fixInterval = MonotonicClock::age(_fixReceivedAtUs, receivedAtUs).value_or(std::chrono::microseconds::zero());
@@ -358,6 +359,11 @@ NavigationEpochAssembler::StoredEpoch* NavigationEpochAssembler::_joinUntimed(co
             epoch.horizontalDop = nonnegativeNumber(sentence.fields[Field::GSA_HDOP]);
         }
         addReported(epoch.verticalDop, nonnegativeNumber(sentence.fields[Field::GSA_VDOP]));
+        // GGA and GNS do not say whether an autonomous fix has a height of its own.
+        _current.twoDimensional = number<unsigned>(sentence.fields[Field::GSA_DIMENSION]) == FixDimension::TWO_D;
+        if (epoch.fixQuality == GPSFixQuality::Fix3D && _current.twoDimensional) {
+            epoch.fixQuality = GPSFixQuality::Fix2D;
+        }
         _add(_current, Addition::GSA, receivedAtUs);
     } else if (const auto velocity = vtg(sentence)) {
         addReported(epoch.speedMetersPerSecond, finiteValue(velocity->speedMetersPerSecond));

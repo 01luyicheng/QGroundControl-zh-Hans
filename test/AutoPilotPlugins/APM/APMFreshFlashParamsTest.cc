@@ -12,38 +12,24 @@
 #include "Vehicle.h"
 #include "VehicleComponent.h"
 
-UT_REGISTER_TEST(APMFreshFlashParamsTest, TestLabel::Integration, TestLabel::Vehicle)
+UT_REGISTER_TEST(APMFreshFlashParamsTest)
 
 void APMFreshFlashParamsTest::_connectAPMMockLink(const QString& vehicleKey, MockConfiguration::Options options)
 {
-    QVERIFY2(!_mockLink, "MockLink already connected");
-
-    QSignalSpy spyVehicle(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged);
-    QVERIFY2(spyVehicle.isValid(), "Failed to create spy for activeVehicleChanged");
-
-    if (vehicleKey == QLatin1String("Copter")) {
-        _mockLink = MockLink::startAPMArduCopterMockLink(options);
-    } else if (vehicleKey == QLatin1String("Plane")) {
-        _mockLink = MockLink::startAPMArduPlaneMockLink(options);
-    } else if (vehicleKey == QLatin1String("Rover")) {
-        _mockLink = MockLink::startAPMArduRoverMockLink(options);
-    } else if (vehicleKey == QLatin1String("Sub")) {
-        _mockLink = MockLink::startAPMArduSubMockLink(options);
-    } else {
-        QFAIL(qPrintable(QStringLiteral("Unknown vehicle key: %1").arg(vehicleKey)));
-    }
-    QVERIFY2(_mockLink, "Failed to start MockLink");
-    (void) connect(_mockLink, &QObject::destroyed, this, [this]() { _mockLink = nullptr; });
-
-    QVERIFY2(UnitTest::waitForSignal(spyVehicle, TestTimeout::longMs(), QStringLiteral("activeVehicleChanged")), "Timeout waiting for vehicle connection");
-    _vehicle = MultiVehicleManager::instance()->activeVehicle();
-    QVERIFY2(_vehicle, "Vehicle should not be null after connection");
-
-    QSignalSpy spyConnect(_vehicle, &Vehicle::initialConnectComplete);
-    QVERIFY2(spyConnect.isValid(), "Failed to create spy for initialConnectComplete");
-    QVERIFY2(UnitTest::waitForSignal(spyConnect, TestTimeout::longMs(), QStringLiteral("initialConnectComplete")), "Timeout waiting for initial connect");
-
-    QVERIFY2(waitForParametersReady(), "Timeout waiting for parameters ready");
+    QVERIFY_NO_FAILURE(_connectMockLink(
+        [&]() -> MockLink* {
+            if (vehicleKey == QLatin1String("Copter")) {
+                return MockLink::startAPMArduCopterMockLink(options);
+            }
+            if (vehicleKey == QLatin1String("Plane")) {
+                return MockLink::startAPMArduPlaneMockLink(options);
+            }
+            if (vehicleKey == QLatin1String("Rover")) {
+                return MockLink::startAPMArduRoverMockLink(options);
+            }
+            return (vehicleKey == QLatin1String("Sub")) ? MockLink::startAPMArduSubMockLink(options) : nullptr;
+        },
+        WaitFor::Parameters));
 }
 
 void APMFreshFlashParamsTest::_testFreshFlashParams_data()
@@ -71,10 +57,7 @@ void APMFreshFlashParamsTest::_testFreshFlashParams()
     // Fresh-flash vehicles must show the setup-incomplete app message on connect
     expectAppMessage(QRegularExpression(QStringLiteral("Configuration tasks remain before this vehicle is ready to fly")));
 
-    _connectAPMMockLink(vehicleKey, MockConfiguration::OptionAPMStartFreshParams);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectAPMMockLink(vehicleKey, MockConfiguration::OptionAPMStartFreshParams));
     verifyExpectedLogMessage();
 
     ParameterManager* mgr = _vehicle->parameterManager();
@@ -157,10 +140,7 @@ void APMFreshFlashParamsTest::_testNormalConnectNoSetupRequiredMessage()
 
     // A normal (calibrated) connect must NOT pop the setup-required app message.
     // Strict log capture fails this test if any unexpected app message fires.
-    _connectAPMMockLink(QStringLiteral("Copter"), MockConfiguration::OptionNone);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectAPMMockLink(QStringLiteral("Copter"), MockConfiguration::OptionNone));
 
     VehicleComponent* sensorsComp = findVehicleComponent(_vehicle, QStringLiteral("Sensors"));
     QVERIFY2(sensorsComp, "Sensors component not found");

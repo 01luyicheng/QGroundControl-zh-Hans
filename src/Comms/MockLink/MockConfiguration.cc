@@ -22,6 +22,7 @@ MockConfiguration::MockConfiguration(const MockConfiguration* copy, QObject* par
     , _enableADSB(copy->enableADSB())
     , _failureMode(copy->failureMode())
     , _incrementVehicleId(copy->incrementVehicleId())
+    , _firmwareVersion(copy->firmwareVersion())
     , _startArmed(copy->startArmed())
     , _preloadMission(copy->preloadMission())
     , _systemId(copy->systemId())
@@ -37,6 +38,7 @@ MockConfiguration::MockConfiguration(const MockConfiguration* copy, QObject* par
     , _cameraHasBasicZoom(copy->cameraHasBasicZoom())
     , _cameraHasTrackingPoint(copy->cameraHasTrackingPoint())
     , _cameraHasTrackingRectangle(copy->cameraHasTrackingRectangle())
+    , _cameraHasDefinition(copy->cameraHasDefinition())
     , _videoStreamType(copy->videoStreamTypeEnum())
     , _cameraThermalStream(copy->cameraThermalStreamEnum())
     , _homeLocation(copy->homeLocationEnum())
@@ -86,6 +88,7 @@ void MockConfiguration::copyFrom(const LinkConfiguration* source)
     setCameraHasBasicZoom(mockLinkSource->cameraHasBasicZoom());
     setCameraHasTrackingPoint(mockLinkSource->cameraHasTrackingPoint());
     setCameraHasTrackingRectangle(mockLinkSource->cameraHasTrackingRectangle());
+    setCameraHasDefinition(mockLinkSource->cameraHasDefinition());
     setVideoStreamType(mockLinkSource->videoStreamType());
     setCameraThermalStream(mockLinkSource->cameraThermalStream());
     setHomeLocation(mockLinkSource->homeLocation());
@@ -97,6 +100,7 @@ void MockConfiguration::copyFrom(const LinkConfiguration* source)
     setGimbalHasRetract(mockLinkSource->gimbalHasRetract());
     setGimbalHasNeutral(mockLinkSource->gimbalHasNeutral());
     setGimbalDeviceId(mockLinkSource->gimbalDeviceId());
+    setFirmwareVersion(mockLinkSource->firmwareVersion());
     setStartArmed(mockLinkSource->startArmed());
     setPreloadMission(mockLinkSource->preloadMission());
     setSystemId(mockLinkSource->systemId());
@@ -128,9 +132,11 @@ void MockConfiguration::loadSettings(QSettings& settings, const QString& root)
     setCameraHasBasicZoom(settings.value(_cameraHasBasicZoomKey, true).toBool());
     setCameraHasTrackingPoint(settings.value(_cameraHasTrackingPointKey, true).toBool());
     setCameraHasTrackingRectangle(settings.value(_cameraHasTrackingRectangleKey, true).toBool());
+    setCameraHasDefinition(settings.value(_cameraHasDefinitionKey, false).toBool());
     setVideoStreamType(settings.value(_videoStreamTypeKey, static_cast<int>(VideoStreamNone)).toInt());
     setCameraThermalStream(settings.value(_cameraThermalStreamKey, static_cast<int>(CameraThermalStreamNone)).toInt());
     setHomeLocation(settings.value(_homeLocationKey, static_cast<int>(HomeLocationPX4SITL)).toInt());
+    setFirmwareVersionString(settings.value(_firmwareVersionKey).toString());
     setGimbalHasRollAxis(settings.value(_gimbalHasRollAxisKey, true).toBool());
     setGimbalHasPitchAxis(settings.value(_gimbalHasPitchAxisKey, true).toBool());
     setGimbalHasYawAxis(settings.value(_gimbalHasYawAxisKey, true).toBool());
@@ -166,9 +172,11 @@ void MockConfiguration::saveSettings(QSettings& settings, const QString& root) c
     settings.setValue(_cameraHasBasicZoomKey, cameraHasBasicZoom());
     settings.setValue(_cameraHasTrackingPointKey, cameraHasTrackingPoint());
     settings.setValue(_cameraHasTrackingRectangleKey, cameraHasTrackingRectangle());
+    settings.setValue(_cameraHasDefinitionKey, cameraHasDefinition());
     settings.setValue(_videoStreamTypeKey, videoStreamType());
     settings.setValue(_cameraThermalStreamKey, cameraThermalStream());
     settings.setValue(_homeLocationKey, homeLocation());
+    settings.setValue(_firmwareVersionKey, firmwareVersionString());
     settings.setValue(_gimbalHasRollAxisKey, gimbalHasRollAxis());
     settings.setValue(_gimbalHasPitchAxisKey, gimbalHasPitchAxis());
     settings.setValue(_gimbalHasYawAxisKey, gimbalHasYawAxis());

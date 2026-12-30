@@ -9,6 +9,19 @@
 
 #include "GPSReceiverConfig.h"
 #include "GPSReceiverReports.h"
+#include "GeoidHeight.h"
+
+namespace {
+
+constexpr double MAX_DIRECTION_ACCURACY_DEGREES = 30;
+
+std::optional<double> mslFromEllipsoid(const QGeoCoordinate& coordinate, double ellipsoidMeters)
+{
+    const auto geoidMeters = qIsFinite(ellipsoidMeters) ? geoidHeight(coordinate) : std::nullopt;
+    return geoidMeters ? std::optional(ellipsoidMeters - *geoidMeters) : std::nullopt;
+}
+
+}  // namespace
 
 GPSObservation GPSObservation::fromNavigation(const GPSNavigationValues& navigation, quint64 receivedAtUs)
 {
@@ -18,8 +31,10 @@ GPSObservation GPSObservation::fromNavigation(const GPSNavigationValues& navigat
     observation.receiverFixValid = navigation.fixType != FixQuality::Unknown && navigation.fixType != FixQuality::NoFix;
     if (qIsFinite(navigation.latitudeDegrees) && qIsFinite(navigation.longitudeDegrees)) {
         QGeoCoordinate coordinate(navigation.latitudeDegrees, navigation.longitudeDegrees);
-        if (qIsFinite(navigation.altitudeMslMeters)) {
-            coordinate.setAltitude(navigation.altitudeMslMeters);
+        const auto altitudeMsl =
+            qIsFinite(navigation.altitudeMslMeters) ? std::optional(navigation.altitudeMslMeters) : mslFromEllipsoid(coordinate, navigation.altitudeEllipsoidMeters);
+        if (altitudeMsl) {
+            coordinate.setAltitude(*altitudeMsl);
             observation.altitudeDatum = GPSAltitudeDatum::MeanSeaLevel;
         }
         const QDateTime timestamp =
@@ -39,9 +54,17 @@ GPSObservation GPSObservation::fromNavigation(const GPSNavigationValues& navigat
     if (qIsFinite(navigation.courseRadians)) {
         const double degrees = std::fmod(qRadiansToDegrees(static_cast<double>(navigation.courseRadians)), 360.0);
         observation.position.setAttribute(QGeoPositionInfo::Direction, degrees < 0 ? degrees + 360.0 : degrees);
+        setAttribute(QGeoPositionInfo::DirectionAccuracy, qRadiansToDegrees(static_cast<double>(navigation.courseAccuracyRadians)), true);
     }
     if (qIsFinite(navigation.altitudeEllipsoidMeters)) {
         observation.altitudeEllipsoidMeters = navigation.altitudeEllipsoidMeters;
+    }
+    if (qIsFinite(navigation.velocityDownMetersPerSecond)) {
+        observation.velocityDownMetersPerSecond = navigation.velocityDownMetersPerSecond;
+    }
+    // NMEA reports a heading without its accuracy.
+    if (qIsFinite(navigation.headingDegrees) && !(navigation.headingAccuracyDegrees > MAX_DIRECTION_ACCURACY_DEGREES)) {
+        observation.antennaHeadingDegrees = navigation.headingDegrees;
     }
     if (navigation.satellitesUsed) {
         observation.satellitesUsed = static_cast<int>(*navigation.satellitesUsed);
@@ -52,7 +75,7 @@ GPSObservation GPSObservation::fromNavigation(const GPSNavigationValues& navigat
     return observation;
 }
 
-GPSObservation GPSObservation::fromSurveyedPosition(const GPSEllipsoidPosition& position, double accuracyMeters, quint64 receivedAtUs)
+GPSObservation GPSObservation::fromSurveyedPosition(const GPSEllipsoidPosition& position, double accuracyMeters, quint64 receivedAtUs, std::optional<double> geoidSeparationMeters)
 {
     // A declared position with no stated accuracy is still a precise, operator-supplied position.
     constexpr double MINIMUM_ACCURACY_METERS = 0.01;
@@ -61,9 +84,19 @@ GPSObservation GPSObservation::fromSurveyedPosition(const GPSEllipsoidPosition& 
     observation.fixQuality = FixQuality::Fix3D;
     observation.receiverFixValid = true;
     if (qIsFinite(position.latitudeDegrees) && qIsFinite(position.longitudeDegrees) && qIsFinite(accuracyMeters)) {
-        // Only ellipsoid height is known, so the ground-station coordinate stays two-dimensional.
-        observation.position = QGeoPositionInfo(QGeoCoordinate(position.latitudeDegrees, position.longitudeDegrees), QDateTime::currentDateTimeUtc());
-        observation.position.setAttribute(QGeoPositionInfo::HorizontalAccuracy, (std::max) (accuracyMeters, MINIMUM_ACCURACY_METERS));
+        const double accuracy = (std::max) (accuracyMeters, MINIMUM_ACCURACY_METERS);
+        QGeoCoordinate coordinate(position.latitudeDegrees, position.longitudeDegrees);
+        const auto separation = geoidSeparationMeters ? geoidSeparationMeters : geoidHeight(coordinate);
+        const bool heightKnown = separation && qIsFinite(position.altitudeMeters);
+        if (heightKnown) {
+            coordinate.setAltitude(position.altitudeMeters - *separation);
+            observation.altitudeDatum = GPSAltitudeDatum::MeanSeaLevel;
+        }
+        observation.position = QGeoPositionInfo(coordinate, QDateTime::currentDateTimeUtc());
+        observation.position.setAttribute(QGeoPositionInfo::HorizontalAccuracy, accuracy);
+        if (heightKnown) {
+            observation.position.setAttribute(QGeoPositionInfo::VerticalAccuracy, accuracy);
+        }
     }
     if (qIsFinite(position.altitudeMeters)) {
         observation.altitudeEllipsoidMeters = position.altitudeMeters;
@@ -94,10 +127,16 @@ std::optional<GPSObservation> GPSObservation::projected(PositionUse use) const
             accepted.position.removeAttribute(QGeoPositionInfo::VerticalAccuracy);
         }
         break;
-    case PositionUse::RemoteID:
-        if (altitudeEllipsoidMeters && qIsFinite(*altitudeEllipsoidMeters)) {
+    case PositionUse::RemoteID: {
+        std::optional<double> ellipsoidMeters = altitudeEllipsoidMeters;
+        if (altitudeDatum == GPSAltitudeDatum::MeanSeaLevel && !(ellipsoidMeters && qIsFinite(*ellipsoidMeters))) {
+            if (const auto geoidMeters = geoidHeight(position.coordinate())) {
+                ellipsoidMeters = position.coordinate().altitude() + *geoidMeters;
+            }
+        }
+        if (ellipsoidMeters && qIsFinite(*ellipsoidMeters)) {
             auto ellipsoidCoordinate = accepted.position.coordinate();
-            ellipsoidCoordinate.setAltitude(*altitudeEllipsoidMeters);
+            ellipsoidCoordinate.setAltitude(*ellipsoidMeters);
             accepted.position.setCoordinate(ellipsoidCoordinate);
             accepted.altitudeDatum = GPSAltitudeDatum::Ellipsoid;
         } else if (!qIsFinite(accepted.position.coordinate().altitude())) {
@@ -109,6 +148,7 @@ std::optional<GPSObservation> GPSObservation::projected(PositionUse use) const
         }
         // Otherwise the altitude keeps its datum, which the consumer checks before calling it geodetic.
         break;
+    }
     }
     if (use == PositionUse::Motion) {
         const double course = heading();
@@ -130,7 +170,8 @@ bool GPSObservation::hasNavigationSolution() const
 bool GPSObservation::usable() const
 {
     const double accuracy = position.attribute(QGeoPositionInfo::HorizontalAccuracy);
-    return hasNavigationSolution() && position.hasAttribute(QGeoPositionInfo::HorizontalAccuracy) && qIsFinite(accuracy) && accuracy > 0 && accuracy <= 100;
+    return hasNavigationSolution() && fixQuality != FixQuality::Static && position.hasAttribute(QGeoPositionInfo::HorizontalAccuracy) && qIsFinite(accuracy) && accuracy > 0 &&
+        accuracy <= 100;
 }
 
 QGeoCoordinate GPSObservation::coordinate() const
@@ -149,10 +190,15 @@ QGeoCoordinate GPSObservation::coordinate() const
 std::optional<double> GPSObservation::altitudeMslMeters() const
 {
     const double altitude = position.coordinate().altitude();
-    if (altitudeDatum != GPSAltitudeDatum::MeanSeaLevel || !qIsFinite(altitude)) {
-        return std::nullopt;
+    switch (altitudeDatum) {
+    case GPSAltitudeDatum::MeanSeaLevel:
+        return qIsFinite(altitude) ? std::optional(altitude) : std::nullopt;
+    case GPSAltitudeDatum::Ellipsoid:
+        return mslFromEllipsoid(position.coordinate(), altitude);
+    case GPSAltitudeDatum::Unknown:
+        break;
     }
-    return altitude;
+    return std::nullopt;
 }
 
 double GPSObservation::heading() const
@@ -160,7 +206,8 @@ double GPSObservation::heading() const
     const double direction = position.attribute(QGeoPositionInfo::Direction);
     const double speed = position.attribute(QGeoPositionInfo::GroundSpeed);
     const double accuracy = position.attribute(QGeoPositionInfo::DirectionAccuracy);
-    const bool accuracyAcceptable = !position.hasAttribute(QGeoPositionInfo::DirectionAccuracy) || (qIsFinite(accuracy) && accuracy >= 0 && accuracy <= 30);
+    const bool accuracyAcceptable =
+        !position.hasAttribute(QGeoPositionInfo::DirectionAccuracy) || (qIsFinite(accuracy) && accuracy >= 0 && accuracy <= MAX_DIRECTION_ACCURACY_DEGREES);
     // Course over ground is unreliable when nearly stationary.
     if (!usable() || !position.hasAttribute(QGeoPositionInfo::Direction) || !qIsFinite(direction) || direction < 0 || direction > 360 ||
         !position.hasAttribute(QGeoPositionInfo::GroundSpeed) || !qIsFinite(speed) || speed < 0.5 || !accuracyAcceptable) {

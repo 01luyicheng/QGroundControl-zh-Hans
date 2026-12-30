@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Regenerate the zh-CN regression baseline after an intentional upstream sync.
 
 The baseline freezes the current unfinished/fake counts, whitelists the fake
@@ -10,6 +9,7 @@ Run only after reviewing the current catalogs:
 
     python3 tools/i18n/gen_baseline.py
 """
+
 import json
 import os
 import re
@@ -33,8 +33,9 @@ def parse_ts(rel):
             zh = (trn.text or "") if trn is not None else ""
             unfinished = trn is not None and trn.get("type") == "unfinished"
             locs = [[loc.get("filename"), loc.get("line")] for loc in msg.findall("location")]
-            seq.append({"ctx": cname, "src": src, "zh": zh.strip(),
-                        "unfinished": unfinished, "locs": locs})
+            seq.append(
+                {"ctx": cname, "src": src, "zh": zh.strip(), "unfinished": unfinished, "locs": locs}
+            )
     return seq
 
 
@@ -44,15 +45,21 @@ def main():
     for rel in TS_FILES:
         seq = parse_ts(rel)
         unfinished = sum(1 for e in seq if e["unfinished"])
-        fake = [(e["ctx"], e["src"]) for e in seq
-                if not e["unfinished"] and e["zh"] == e["src"].strip()
-                and re.search(r"[A-Za-z]{2}", e["src"])]
+        fake = [
+            (e["ctx"], e["src"])
+            for e in seq
+            if not e["unfinished"]
+            and e["zh"] == e["src"].strip()
+            and re.search(r"[A-Za-z]{2}", e["src"])
+        ]
         baseline["files"][rel] = {"total": len(seq), "unfinished": unfinished, "fake": fake}
         baseline["order_sample"][rel] = [
             [e["ctx"], e["src"], e["locs"]] for e in seq[::SAMPLE_STRIDE]
         ]
-        print(f"{rel}: total={len(seq)} unfinished={unfinished} fake={len(fake)} "
-              f"sample={len(baseline['order_sample'][rel])}")
+        print(
+            f"{rel}: total={len(seq)} unfinished={unfinished} fake={len(fake)} "
+            f"sample={len(baseline['order_sample'][rel])}"
+        )
 
     for name, rel in CORPORA.items():
         try:

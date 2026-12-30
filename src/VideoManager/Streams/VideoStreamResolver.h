@@ -6,7 +6,7 @@
 #include <QtCore/QByteArray>
 #include <QtCore/QObject>
 #include <QtCore/QString>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "VideoDecoderOptions.h"
 #include "VideoReceiver.h"
@@ -23,16 +23,13 @@ QML_NAMED_ELEMENT(VideoSourceRole)
 /// What a video source, each with a VideoStreamController, is. VideoSourceRole.Primary, ... in QML.
 enum class Role : uint8_t
 {
-    /// The stream to display: a vehicle's current camera's current one, or its thermal one when it advertises no
-    /// other, else the one the settings configure.
-    Primary,
-    Thermal,  ///< The thermal stream shown over the primary one: a vehicle's current camera's, else another camera's.
+    Primary,  ///< The stream to display: a vehicle's current camera's current one, else the one the settings configure.
     Camera,   ///< The local camera: the one the video source setting names or, beside a stream, the one for a tile.
     Tile,     ///< Another stream a vehicle's cameras advertise, shown in a tile.
 };
 Q_ENUM_NS(Role)
 
-/// The video settings that resolve(), forcedAspectRatio() and displayConfig() read.
+/// The video settings that resolve(), forcedAspectRatio(), rotation() and displayConfig() read.
 struct Settings
 {
     QString videoSource;
@@ -45,9 +42,13 @@ struct Settings
     bool audio = false;
     int softwareDecoderThreads = 1;
     bool autoReconnect = true;
+    bool acceptSelfSignedCertificates = false;
+    QString trustedCertificates;
     QByteArray conversionElement;
-    /// Width over height the configured source is stretched to; 0 for the video's own.
+    /// Width over height the configured source is stretched to, before rotation turns it; 0 for the video's own.
     double forcedAspectRatio = 0;
+    /// Clockwise degrees the configured source is turned by: 0, 90, 180 or 270.
+    int rotation = 0;
     bool forceCpuVideoPath = false;
     VideoDecoderOption forceVideoDecoder = VideoDecoderOption::Default;
 };
@@ -59,9 +60,14 @@ Settings snapshot(VideoSettings* videoSettings);
 /// arguments: a camera's stream never changes the user's settings.
 std::optional<VideoReceiver::Config> resolve(const Settings& settings, const QGCVideoStreamInfo* streamInfo, Role role);
 
-/// Width over height the picture of the source of @p role is stretched to; 0 for the video's own. Only the manually
-/// configured stream has one: a camera says what its streams are.
+/// Width over height the picture of the source of @p role is stretched to, as shown: the other way round for one that
+/// rotation() puts on its side. 0 for the video's own. Only the manually configured stream has one: a camera says what
+/// its streams are.
 double forcedAspectRatio(const Settings& settings, const QGCVideoStreamInfo* streamInfo, Role role);
+
+/// Clockwise degrees the picture of the source of @p role is turned by, on top of the rotation its camera reports. As
+/// for forcedAspectRatio(), only the manually configured stream has one.
+int rotation(const Settings& settings, const QGCVideoStreamInfo* streamInfo, Role role);
 
 /// The display sink settings of the source of @p role: GPU zero-copy unless the CPU path or a software decoder is
 /// forced, and no scaling to square pixels for a picture that is stretched to a forced ratio anyway.

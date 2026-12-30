@@ -16,26 +16,52 @@ qgc_add_cmake_contract_test(CompilerWarningsWerrorOn compiler-warnings-on)
 qgc_add_cmake_contract_test(CompilerWarningsWerrorOff compiler-warnings-off)
 qgc_add_cmake_contract_test(CompilerWarningsProjectTargets compiler-warnings-project-targets)
 qgc_add_cmake_contract_test(UnityProjectTargets unity-project-targets)
+qgc_add_cmake_contract_test(QmlCacheGroups qml-cache-groups)
 qgc_add_cmake_contract_test(AutogenProjectTargetsStandard autogen-project-targets-standard)
 qgc_add_cmake_contract_test(AutogenProjectTargetsCustom autogen-project-targets-custom)
-qgc_add_cmake_contract_test(CoverageProjectTargets coverage-project-targets)
-qgc_add_cmake_contract_test(CoverageCleanWithoutGcovr coverage-clean-without-gcovr)
-qgc_add_cmake_contract_test(SanitizerProjectTargets sanitizer-project-targets)
 qgc_add_cmake_contract_test(CoverageClean coverage-clean)
 qgc_add_cmake_contract_test(HelpersCpmAdded helpers-cpm-added)
 qgc_add_cmake_contract_test(HelpersBigResources helpers-big-resources)
 qgc_add_cmake_contract_test(HelpersCcachePch helpers-ccache-pch)
 qgc_add_cmake_contract_test(HelpersSccachePch helpers-sccache-pch)
+qgc_add_cmake_contract_test(HelpersCacheProgramLookup helpers-cache-program-lookup)
+qgc_add_cmake_contract_test(HelpersCachingOff helpers-caching-off)
+qgc_add_cmake_contract_test(HelpersClangTidyOff helpers-clang-tidy-off)
+qgc_add_cmake_contract_test(HelpersLtoCache helpers-lto-cache)
+qgc_add_cmake_contract_test(HelpersMemcheckOptions helpers-memcheck-options)
 qgc_add_cmake_contract_test(HelpersMsvcLinker helpers-msvc-linker)
+qgc_add_cmake_contract_test(HelpersMsvcRuntime helpers-msvc-runtime)
 qgc_add_cmake_contract_test(HelpersMoccacheTargets helpers-moccache-targets)
+qgc_add_cmake_contract_test(HelpersQmlcachegenLauncher helpers-qmlcachegen-launcher)
 qgc_add_cmake_contract_test(HelpersRccLauncher helpers-rcc-launcher)
 qgc_add_cmake_contract_test(HelpersWriteIfChanged helpers-write-if-changed)
 qgc_add_cmake_contract_test(PythonVenvStaleCache python-venv-stale-cache)
+qgc_add_cmake_contract_test(PythonVenvFetchUv python-venv-fetch-uv)
 qgc_add_cmake_contract_test(QmlCodegenValid qml-codegen-valid)
 qgc_add_cmake_contract_test(QmlCodegenConfigureValid qml-codegen-configure-valid)
 qgc_add_cmake_contract_test(QmlCodegenConfigureListOutputs qml-codegen-configure-list-outputs)
 qgc_add_cmake_contract_test(QGCTestTimeoutZero qgc-test-timeout-zero)
 qgc_add_cmake_contract_test(QGCTestShards qgc-test-shards)
+qgc_add_cmake_contract_test(QGCTestProcessors qgc-test-processors)
+qgc_add_cmake_contract_test(QGCTestCosts qgc-test-costs)
+qgc_add_cmake_contract_test(QGCTestSuites qgc-test-suites)
+qgc_add_cmake_contract_test(QGCTestBatches qgc-test-batches)
+qgc_add_cmake_contract_test(LibArchiveDecodersPresent libarchive-decoders-present)
+qgc_add_cmake_contract_test(LibArchiveDecodersUnbuildable libarchive-decoders-unbuildable)
+qgc_add_cmake_contract_test(LibArchiveDecodersMixed libarchive-decoders-mixed)
+# A check that cannot be built warns, and lets the configure go on
+set_tests_properties(CMake.LibArchiveDecodersPresent CMake.LibArchiveDecodersMixed PROPERTIES FAIL_REGULAR_EXPRESSION "cannot check that")
+set_tests_properties(CMake.LibArchiveDecodersUnbuildable PROPERTIES PASS_REGULAR_EXPRESSION "cannot check that")
+
+qgc_add_cmake_contract_test(PrintSummaryIpo print-summary-ipo)
+set_tests_properties(CMake.PrintSummaryIpo PROPERTIES PASS_REGULAR_EXPRESSION "IPO/LTO: +ON \\(Release\\)")
+
+# Coverage and sanitizers need GCC or Clang
+if(NOT MSVC)
+    qgc_add_cmake_contract_test(CoverageProjectTargets coverage-project-targets)
+    qgc_add_cmake_contract_test(CoverageCleanWithoutGcovr coverage-clean-without-gcovr)
+    qgc_add_cmake_contract_test(SanitizerProjectTargets sanitizer-project-targets)
+endif()
 
 qgc_add_expected_failure_test(
     NAME CMake.CustomDirEscape
@@ -44,9 +70,40 @@ qgc_add_expected_failure_test(
     ARGS "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${_qgc_cmake_fixture_root}/custom-dir-escape" "-DCONFIGURE_ARGUMENT=-DQGC_CUSTOM_DIR=../outside"
 )
 
+if(NOT CMAKE_HOST_WIN32)
+    add_test(NAME CMake.ApplePkgConfig COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_apple_pkg_config.cmake")
+    set_tests_properties(
+        CMake.ApplePkgConfig
+        PROPERTIES
+            LABELS "CMake;Unit"
+            FAIL_REGULAR_EXPRESSION "ASSERT|FATAL_ERROR|CMake Error"
+    )
+    add_test(NAME CMake.HostEnvironment COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_host_environment.cmake")
+    set_tests_properties(
+        CMake.HostEnvironment
+        PROPERTIES
+            LABELS "CMake;Unit"
+            FAIL_REGULAR_EXPRESSION "ASSERT|FATAL_ERROR|CMake Error"
+    )
+    add_test(NAME CMake.DeferInstallNames COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_defer_install_names.cmake")
+    set_tests_properties(
+        CMake.DeferInstallNames
+        PROPERTIES
+            LABELS "CMake;Unit"
+            FAIL_REGULAR_EXPRESSION "ASSERT|FATAL_ERROR|CMake Error"
+    )
+endif()
 add_test(NAME CMake.DownloadHelper COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_download_helper.cmake")
 set_tests_properties(
     CMake.DownloadHelper
+    PROPERTIES
+        LABELS "CMake;Unit"
+        FAIL_REGULAR_EXPRESSION "ASSERT|FATAL_ERROR|CMake Error"
+)
+
+add_test(NAME CMake.BundledDecoderExports COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_bundled_decoder_exports.cmake")
+set_tests_properties(
+    CMake.BundledDecoderExports
     PROPERTIES
         LABELS "CMake;Unit"
         FAIL_REGULAR_EXPRESSION "ASSERT|FATAL_ERROR|CMake Error"
@@ -72,21 +129,27 @@ set(_qgc_expected_failure_cases
     "QmlCodegenConfigureMissingOutput|qml-codegen-configure-missing-output|did not produce declared output"
     "QmlCodegenBuildDependsOverlap|qml-codegen-build-depends-overlap|BUILD_DEPENDS entry is also in DEPENDS"
     "QGCTestUnknownArgument|qgc-test-unknown-argument|unknown arguments"
-    "QGCTestConflictingSerialization|qgc-test-conflicting-serialization|SERIAL and RESOURCE_LOCK are mutually exclusive"
     "QGCTestMissingTimeout|qgc-test-missing-timeout|missing values for"
     "QGCTestUnsafeName|qgc-test-unsafe-name|test name contains unsafe characters"
     "QGCTestInvalidShards|qgc-test-invalid-shards|SHARDS must be an integer greater than 1"
+    "QGCTestSuitesWithoutLabels|qgc-test-suites-without-labels|expected suites followed by LABELS"
     "QGCTestInvalidParallelLevel|qgc-test-invalid-parallel-level|QGC_TEST_PARALLEL_LEVEL must be a positive integer"
+    "QGCTestInvalidBatchSize|qgc-test-invalid-batch-size|QGC_TEST_BATCH_SIZE must be a positive integer"
     "CoverageInvalidThreshold|coverage-invalid-threshold|must be an integer from 0 through 100"
-    "CoverageReleaseRequest|coverage-release-request|Code coverage requires a Debug build"
-    "SanitizerReleaseRequest|sanitizer-release-request|Sanitizers require Debug or RelWithDebInfo builds"
     "DownloadTimeoutZero|download-timeout-zero|TIMEOUT must be a positive integer"
     "HelpersCpmMissing|helpers-cpm-missing|required dependency"
     "HelpersCpmInvalidName|helpers-cpm-invalid-name|exactly one valid CPM package name is required"
     "HelpersJsonUnknownArgument|helpers-json-unknown-argument|unknown arguments"
     "HelpersJsonEscapedPattern|helpers-json-escaped-pattern|PATTERN must remain under the current source directory"
+    "HelpersLicenseMissingFile|helpers-license-missing-file|missing/LICENSE does not exist"
     "PythonVenvMissingUv|python-venv-missing-uv|uv was not found"
+    "LibArchiveDecodersMissing|libarchive-decoders-missing|built without zlib or liblzma"
 )
+if(NOT MSVC)
+    list(APPEND _qgc_expected_failure_cases "CoverageReleaseRequest|coverage-release-request|Code coverage requires a Debug build"
+         "SanitizerReleaseRequest|sanitizer-release-request|Sanitizers require Debug or RelWithDebInfo builds"
+    )
+endif()
 # <test name>|<ModuleContracts TEST_CASE>|<expected diagnostic>
 foreach(qgc_failure_case IN LISTS _qgc_expected_failure_cases)
     string(REPLACE "|" ";" _qgc_failure_parts "${qgc_failure_case}")
@@ -101,6 +164,22 @@ foreach(qgc_failure_case IN LISTS _qgc_expected_failure_cases)
              "-DTEST_CASE=${_qgc_test_case}"
     )
 endforeach()
+
+if(CMAKE_GENERATOR MATCHES "^Ninja" AND NOT CMAKE_CROSSCOMPILING)
+    add_test(
+        NAME CMake.QGCTestIncrementalMoc
+        COMMAND "${CMAKE_COMMAND}" "-DQGC_MODULE_DIR=${PROJECT_SOURCE_DIR}/cmake" "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/IncrementalMoc" "-DQt6_DIR=${Qt6_DIR}"
+                "-DNINJA=${CMAKE_MAKE_PROGRAM}" "-DCOMPILER=${CMAKE_CXX_COMPILER}" -P "${CMAKE_CURRENT_SOURCE_DIR}/run_test_moc.cmake"
+    )
+    set_tests_properties(CMake.QGCTestIncrementalMoc PROPERTIES LABELS "CMake;Unit")
+endif()
+
+add_test(
+    NAME CMake.HelpersInstallLicense
+    COMMAND "${CMAKE_COMMAND}" "-DQGC_MODULE_DIR=${PROJECT_SOURCE_DIR}/cmake" "-DFIXTURE_SOURCE_DIR=${_qgc_cmake_fixture_source}"
+            "-DFIXTURE_BINARY_DIR=${_qgc_cmake_fixture_root}/HelpersInstallLicense" -P "${CMAKE_CURRENT_SOURCE_DIR}/run_install_license_test.cmake"
+)
+set_tests_properties(CMake.HelpersInstallLicense PROPERTIES LABELS "CMake;Unit")
 
 add_test(
     NAME CMake.QGCTestMultiConfig
@@ -148,3 +227,17 @@ add_test(
             "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/MavlinkGitTag" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_mavlink_git_tag_cache.cmake"
 )
 set_tests_properties(CMake.MavlinkGitTagCache PROPERTIES LABELS "CMake;Unit")
+
+# Fixtures use the generator and compilers of this build, not the ones CMake would pick for the host
+cmake_path(GET CMAKE_MAKE_PROGRAM PARENT_PATH _qgc_make_program_dir)
+get_property(
+    _qgc_cmake_tests
+    DIRECTORY
+    PROPERTY TESTS
+)
+set_tests_properties(
+    ${_qgc_cmake_tests}
+    PROPERTIES
+        ENVIRONMENT "CMAKE_GENERATOR=${CMAKE_GENERATOR};CC=${CMAKE_C_COMPILER};CXX=${CMAKE_CXX_COMPILER}"
+        ENVIRONMENT_MODIFICATION "PATH=path_list_append:${_qgc_make_program_dir}"
+)

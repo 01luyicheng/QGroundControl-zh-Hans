@@ -7,8 +7,9 @@
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QFile>
 #include <QtCore/QRegularExpression>
-#include <QtCore/QTemporaryDir>
 #include <QtCore/QUrl>
+#include <QtMultimedia/QVideoSink>
+#include <QtNetwork/QNetworkDatagram>
 #include <QtNetwork/QTcpServer>
 #include <QtNetwork/QUdpSocket>
 #include <QtQml/QQmlEngine>
@@ -21,6 +22,7 @@
 #include "GStreamerTestHelpers.h"
 #include "MockVideoStreamServer.h"
 #include "SettingsManager.h"
+#include "UdpReceiveBuffer.h"
 #include "VideoBackend.h"
 #include "VideoSettings.h"
 #include "VideoStreamStats.h"
@@ -85,45 +87,7 @@ RecordedVideo readRecording(const QString& file)
     return video;
 }
 
-/// An FFmpegVideoReceiver playing @p uri into a VideoOutput, with spies on its signals.
-struct FFmpegReceiverUnderTest
-{
-    explicit FFmpegReceiverUnderTest(const QString& uri, bool autoReconnect = false, std::chrono::seconds timeout = std::chrono::seconds(2), bool softwareDecoding = false)
-        : output(VideoTestHelpers::createVideoOutput(engine))
-        , receiver(std::make_unique<FFmpegVideoReceiver>())
-        , stateSpy(receiver.get(), &VideoReceiver::stateChanged)
-        , errorSpy(receiver.get(), &VideoReceiver::errorOccurred)
-    {
-        receiver->setName(QStringLiteral("test"));
-        receiver->setConfig({.uri = uri, .timeout = timeout, .lowLatency = true, .autoReconnect = autoReconnect});
-        VideoReceiver::DisplayConfig display;
-        display.gpuZeroCopy = !softwareDecoding;
-        receiver->setDisplayConfig(display);
-        receiver->setVideoOutput(output.get());
-    }
-
-    [[nodiscard]] bool waitForState(VideoReceiver::State state, std::chrono::milliseconds timeout = TestTimeout::longDuration()) const
-    {
-        return UnitTest::waitForCondition([this, state] { return receiver->state() == state; }, timeout, u"receiver state");
-    }
-
-    /// Frames reach the output and the stats measure them: a sample this short can be one without a frame.
-    [[nodiscard]] bool waitForDisplay() const
-    {
-        return UnitTest::waitForCondition(
-            [this] {
-                const VideoStreamStats stats = receiver->stats();
-                return receiver->decoding() && receiver->videoSize().isValid() && stats.valid && (stats.fps > 0);
-            },
-            TestTimeout::longDuration(), u"display");
-    }
-
-    QQmlEngine engine;
-    std::unique_ptr<QQuickItem> output;
-    std::unique_ptr<FFmpegVideoReceiver> receiver;
-    QSignalSpy stateSpy;
-    QSignalSpy errorSpy;
-};
+using FFmpegReceiverUnderTest = VideoTestHelpers::PlayingReceiver<FFmpegVideoReceiver>;
 
 }  // namespace
 
@@ -194,7 +158,10 @@ void FFmpegVideoReceiverStreamTest::_testPlaysMockStreams()
     }
 
     _ignoreRtspServerLogs();
-    FFmpegReceiverUnderTest stream(uri.toString(), false, std::chrono::seconds(2), softwareDecoding);
+    FFmpegReceiverUnderTest stream(uri.toString());
+    VideoReceiver::DisplayConfig display;
+    display.gpuZeroCopy = !softwareDecoding;
+    stream.receiver->setDisplayConfig(display);
     sampleOften(*stream.receiver);
     stream.receiver->setActive(true);
     QVERIFY(stream.waitForDisplay());
@@ -208,8 +175,11 @@ void FFmpegVideoReceiverStreamTest::_testPlaysMockStreams()
     QVERIFY(!stats.decoder.isEmpty());
     QVERIFY(stats.fps > 0);
     QVERIFY(stats.bitrateKbps > 0);
+    QVERIFY2((stats.latencyMs > 0) && (stats.latencyMs < 1000), qPrintable(QString::number(stats.latencyMs)));
     QVERIFY(stats.uptimeMs > 0);
-    QVERIFY(!stats.hasRtpStats());
+    const bool countsPackets = (type == StreamType::RtpUdpH264) || (type == StreamType::RtpUdpH265);
+    QCOMPARE(stats.hasRtpStats(), countsPackets);
+    QCOMPARE(stats.jitterMs >= 0, countsPackets);
     if (softwareDecoding) {
         QVERIFY(!stats.hardwareDecoder);
         QCOMPARE(stats.gpuPath, QStringLiteral("CPU"));
@@ -221,6 +191,59 @@ void FFmpegVideoReceiverStreamTest::_testPlaysMockStreams()
     QCOMPARE(stream.receiver->state(), VideoReceiver::State::Stopped);
     QVERIFY(!stream.receiver->decoding());
     QVERIFY(!stream.receiver->stats().valid);
+}
+
+void FFmpegVideoReceiverStreamTest::_testLowLatencyTakesSwappedPackets()
+{
+    using StreamType = MockVideoStreamServer::StreamType;
+    if (!MockVideoStreamServer::isStreamTypeAvailable(StreamType::RtpUdpH264)) {
+        QSKIP("This GStreamer install lacks an H.264 encoder");
+    }
+
+    // Hold the first packet of each pair across readyRead signals so the test doesn't depend on UDP bursts.
+    const quint16 port = freeUdpPort();
+    constexpr int kSwapCount = 10;
+    int swapsRemaining = 0;
+    QByteArray held;
+    QUdpSocket relay;
+    QVERIFY(relay.bind(QHostAddress::LocalHost));
+    // It loses none itself while the receiver's window opens.
+    relay.setSocketOption(QAbstractSocket::ReceiveBufferSizeSocketOption, udpReceiveBufferSize());
+    (void) connect(&relay, &QUdpSocket::readyRead, &relay, [&relay, &held, &swapsRemaining, port] {
+        while (relay.hasPendingDatagrams()) {
+            const QByteArray packet = relay.receiveDatagram().data();
+            if ((swapsRemaining > 0) && held.isEmpty()) {
+                held = packet;
+                continue;
+            }
+            QCOMPARE(relay.writeDatagram(packet, QHostAddress::LocalHost, port), packet.size());
+            if (!held.isEmpty()) {
+                QCOMPARE(relay.writeDatagram(held, QHostAddress::LocalHost, port), held.size());
+                held.clear();
+                --swapsRemaining;
+            }
+        }
+    });
+
+    MockVideoStreamServer server;
+    QVERIFY(server.start(StreamType::RtpUdpH264, QStringLiteral("127.0.0.1"), relay.localPort()));
+    FFmpegReceiverUnderTest stream(QStringLiteral("udp://127.0.0.1:%1").arg(port));
+    VideoReceiver::Config config = stream.receiver->config();
+    config.lowLatency = true;
+    stream.receiver->setConfig(config);
+    sampleOften(*stream.receiver);
+    stream.receiver->setActive(true);
+    QVERIFY(stream.waitForDisplay());
+
+    swapsRemaining = kSwapCount;
+    QTRY_COMPARE_WITH_TIMEOUT(swapsRemaining, 0, TestTimeout::longMs());
+    const auto lastSample = stream.receiver->stats().uptimeMs;
+    QTRY_VERIFY_WITH_TIMEOUT(stream.receiver->stats().uptimeMs > lastSample, TestTimeout::mediumMs());
+    QVERIFY(stream.receiver->stats().hasRtpStats());
+    // Each swap would lose one. A busy machine may lose a packet of its own.
+    const qint64 lost = stream.receiver->stats().packetsLost;
+    QVERIFY2(lost < (kSwapCount / 4), qPrintable(QStringLiteral("%1 lost in %2 swaps").arg(lost).arg(kSwapCount)));
+    QVERIFY(stream.errorSpy.isEmpty());
 }
 
 void FFmpegVideoReceiverStreamTest::_testStopWhileConnectingIsPrompt_data()
@@ -291,8 +314,6 @@ void FFmpegVideoReceiverStreamTest::_testRecordsStream()
         QSKIP("This GStreamer install lacks an H.264 encoder");
     }
 
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
     MockVideoStreamServer server;
     QVERIFY(server.start(StreamType::RtpUdpH264, QStringLiteral("127.0.0.1"), freeUdpPort()));
     FFmpegReceiverUnderTest stream(server.servedUri());
@@ -306,7 +327,7 @@ void FFmpegVideoReceiverStreamTest::_testRecordsStream()
     QVERIFY(stream.waitForState(VideoReceiver::State::Streaming));
 
     const auto fileFormat = static_cast<VideoReceiver::FileFormat>(format);
-    const QString file = dir.filePath(QStringLiteral("stream.%1").arg(VideoReceiver::fileExtension(fileFormat)));
+    const QString file = tempFilePath(QStringLiteral("stream.%1").arg(VideoReceiver::fileExtension(fileFormat)));
     stream.receiver->startRecording(file, fileFormat);
     QVERIFY(stream.receiver->recording());
     QTRY_COMPARE_WITH_TIMEOUT(startedSpy.count(), 1, TestTimeout::longMs());
@@ -314,6 +335,10 @@ void FFmpegVideoReceiverStreamTest::_testRecordsStream()
     // Two seconds of the stream, as the statistics tell.
     QTRY_VERIFY_WITH_TIMEOUT((stream.receiver->stats().recordingMs > 2000) && (stream.receiver->stats().recordingBytes > 0), TestTimeout::longMs());
     const qint64 recordedMs = stream.receiver->stats().recordingMs;
+    // What a crash now would leave: the video up to the last keyframe.
+    const QString leftByCrash = tempFilePath(QStringLiteral("crash.%1").arg(VideoReceiver::fileExtension(fileFormat)));
+    QVERIFY(QFile::copy(file, leftByCrash));
+    QVERIFY(readRecording(leftByCrash).frames > 0);
     stream.receiver->stopRecording();
     QVERIFY(!stream.receiver->recording());
     QTRY_COMPARE_WITH_TIMEOUT(finishedSpy.count(), 1, TestTimeout::longMs());
@@ -330,7 +355,7 @@ void FFmpegVideoReceiverStreamTest::_testRecordsStream()
     // The stream's times, from the first keyframe on: no more than the recording took, and its 30 frames a second.
     QVERIFY2((video.durationMs >= 1000) && (video.durationMs <= recordedMs + 2000), qPrintable(QStringLiteral("%1 ms of %2").arg(video.durationMs).arg(recordedMs)));
     QVERIFY2(qAbs((video.frames * 1000.0 / 30.0) - video.durationMs) < 500, qPrintable(QStringLiteral("%1 frames in %2 ms").arg(video.frames).arg(video.durationMs)));
-    // MP4 and MOV in fragments, which a crash leaves readable up to the last one.
+    // MP4 and MOV in fragments, which a crash leaves readable.
     if (fileFormat != VideoReceiver::FileFormat::Mkv) {
         QFile recorded(file);
         QVERIFY(recorded.open(QIODevice::ReadOnly));
@@ -346,8 +371,6 @@ void FFmpegVideoReceiverStreamTest::_testRecordingContinuesAfterReconnect()
         QSKIP("This GStreamer install lacks an H.264 encoder");
     }
 
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
     const quint16 port = freeUdpPort();
     MockVideoStreamServer server;
     QVERIFY(server.start(StreamType::RtpUdpH264, QStringLiteral("127.0.0.1"), port));
@@ -357,7 +380,7 @@ void FFmpegVideoReceiverStreamTest::_testRecordingContinuesAfterReconnect()
     QSignalSpy finishedSpy(stream.receiver.get(), &VideoReceiver::recordingFinished);
     stream.receiver->setActive(true);
     QVERIFY(stream.waitForDisplay());
-    const QString file = dir.filePath(QStringLiteral("stream.mkv"));
+    const QString file = tempFilePath(QStringLiteral("stream.mkv"));
     stream.receiver->startRecording(file, VideoReceiver::FileFormat::Mkv);
     QTRY_COMPARE_WITH_TIMEOUT(startedSpy.count(), 1, TestTimeout::longMs());
 
@@ -370,7 +393,7 @@ void FFmpegVideoReceiverStreamTest::_testRecordingContinuesAfterReconnect()
 
     QVERIFY(server.start(StreamType::RtpUdpH264, QStringLiteral("127.0.0.1"), port));
     QTRY_COMPARE_WITH_TIMEOUT(startedSpy.count(), 2, TestTimeout::longMs());
-    const QString secondPart = dir.filePath(QStringLiteral("stream_part2.mkv"));
+    const QString secondPart = tempFilePath(QStringLiteral("stream_part2.mkv"));
     QCOMPARE(startedSpy.at(1).first().toString(), secondPart);
     stream.receiver->stopRecording();
     QTRY_COMPARE_WITH_TIMEOUT(finishedSpy.count(), 2, TestTimeout::longMs());
@@ -415,4 +438,4 @@ void FFmpegVideoReceiverStreamTest::_testOutputSetAgainWaitsForKeyframe()
     QVERIFY(stream.errorSpy.isEmpty());
 }
 
-UT_REGISTER_TEST(FFmpegVideoReceiverStreamTest, TestLabel::Integration)
+UT_REGISTER_TEST(FFmpegVideoReceiverStreamTest)

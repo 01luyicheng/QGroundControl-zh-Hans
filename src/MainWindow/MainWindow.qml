@@ -83,9 +83,6 @@ ApplicationWindow {
 
         // Set to a non-empty string to block navigation with a custom reason (e.g. during calibration)
         property string             navigationBlockedReason:        ""
-
-        // Property to manage RemoteID quick access to settings page
-        property bool               commingFromRIDIndicator:        false
     }
 
     /// Default color palette used throughout the UI
@@ -104,9 +101,9 @@ ApplicationWindow {
     //-- Global Scope Functions
 
     // This function is used to prevent view switching if there are validation errors
-    function allowViewSwitch(previousValidationErrorCount = 0, showErrorOnDisallow = true) {
+    function allowViewSwitch(previousValidationErrorCount = 0, showErrorOnDisallow = true, ignoreNavigationBlock = false) {
         // Check for explicit navigation block (e.g. calibration in progress)
-        if (globals.navigationBlockedReason !== "") {
+        if (!ignoreNavigationBlock && globals.navigationBlockedReason !== "") {
             if (showErrorOnDisallow) {
                 validationErrorToast.text = globals.navigationBlockedReason
                 if (validationErrorToast.visible) {
@@ -151,8 +148,11 @@ ApplicationWindow {
         toolDrawer.visible      = true
     }
 
-    function showAnalyzeTool() {
+    function showAnalyzeTool(pageUrl = "", pageProperties = {}) {
         showTool(qsTr("Analyze Tools"), "qrc:/qml/QGroundControl/AnalyzeView/AnalyzeView.qml", "/qmlimages/Analyze.svg")
+        if (pageUrl !== "") {
+            toolDrawerLoader.item.showPage(pageUrl, pageProperties)
+        }
     }
 
     function showVehicleConfig() {
@@ -172,10 +172,10 @@ ApplicationWindow {
         }
     }
 
-    function showSettingsTool(settingsPage = "") {
+    function showSettingsTool(settingsPage = "", settingsSection = "") {
         showTool(qsTr("Application Settings"), "qrc:/qml/QGroundControl/Controls/AppSettings.qml", "/res/QGCLogoWhite")
         if (settingsPage !== "") {
-            toolDrawerLoader.item.showSettingsPage(settingsPage)
+            toolDrawerLoader.item.showSettingsPage(settingsPage, settingsSection)
         }
     }
 
@@ -225,9 +225,13 @@ ApplicationWindow {
     readonly property int _skipUnsavedMissionCheckMask: 0x01
     readonly property int _skipPendingParameterWritesCheckMask: 0x02
     readonly property int _skipActiveConnectionsCheckMask: 0x04
+    readonly property int _skipNavigationBlockedCheckMask: 0x08
     property int _closeChecksToSkip: 0
     property bool _reentrantCloseGuard: false
     function performCloseChecks() {
+        if (!(_closeChecksToSkip & _skipNavigationBlockedCheckMask) && !checkForNavigationBlocked()) {
+            return false
+        }
         if (!(_closeChecksToSkip & _skipUnsavedMissionCheckMask) && !checkForUnsavedMission()) {
             return false
         }
@@ -263,9 +267,28 @@ ApplicationWindow {
         return !!QGroundControl.multiVehicleManager.activeVehicle
     }
 
+    function _hasNavigationBlocked() {
+        return globals.navigationBlockedReason !== ""
+    }
+
     /// True when closing would show at least one close-check warning
     function _closeNeedsConfirmation() {
-        return _hasUnsavedMission() || _hasPendingParameterWrites() || _hasActiveConnections()
+        return _hasNavigationBlocked() || _hasUnsavedMission() || _hasPendingParameterWrites() || _hasActiveConnections()
+    }
+
+    function checkForNavigationBlocked() {
+        if (_hasNavigationBlocked()) {
+            let accepted = false
+            _reentrantCloseGuard = true
+            _showMessageDialogWorker(mainWindow, qsTr("Operation In Progress"),
+                qsTr("%1. Closing now could leave the operation unfinished. Are you sure you want to close?").arg(globals.navigationBlockedReason),
+                Dialog.Yes | Dialog.No,
+                function() { accepted = true; _closeChecksToSkip |= _skipNavigationBlockedCheckMask; performCloseChecks() },
+                function() { if (!accepted) _reentrantCloseGuard = false },
+                true /* bypassNavigationCheck */)
+            return false
+        }
+        return true
     }
 
     function checkForUnsavedMission() {
@@ -327,12 +350,18 @@ ApplicationWindow {
     }
 
     // Since Qt 6.12 an unhandled Android back press backgrounds the app without a close event.
-    // Route back through the close checks while they would warn; open popups still take back first.
+    // Route back through the close checks while they would warn; open popups still take back first, then an open sidebar.
     Shortcut {
         objectName:     "androidBackShortcut"
         sequences:      [ "Back" ]
-        enabled:        Qt.platform.os === "android" && mainWindow._closeNeedsConfirmation()
-        onActivated:    mainWindow.close()
+        enabled:        Qt.platform.os === "android" && (toolDrawer.sidebarOpen || mainWindow._closeNeedsConfirmation())
+        onActivated: {
+            if (toolDrawer.sidebarOpen) {
+                toolDrawerLoader.item.closeSidebar()
+            } else {
+                mainWindow.close()
+            }
+        }
     }
 
     background: Rectangle {
@@ -436,6 +465,10 @@ ApplicationWindow {
         property alias toolSource:  toolDrawerLoader.source
         property var toolIcon
 
+        /// The tool's sidebar is hidden to save width, and opens from the toolbar
+        readonly property bool _sidebarCollapsible: toolDrawerLoader.item?.sidebarCollapsible ?? false
+        readonly property bool sidebarOpen: toolDrawerLoader.item?.sidebarOpen ?? false
+
         onVisibleChanged: {
             if (!toolDrawer.visible) {
                 toolDrawerLoader.source = ""
@@ -447,17 +480,19 @@ ApplicationWindow {
             anchors.fill: parent
         }
 
-        Rectangle {
+        Item {
             id:             toolDrawerToolbar
             anchors.left:   parent.left
             anchors.right:  parent.right
             anchors.top:    parent.top
             height:         ScreenTools.toolbarHeight
-            color:          qgcPal.toolbarBackground
+
+            ToolBarBackground {
+                anchors.fill: parent
+            }
 
             RowLayout {
                 id:                 toolDrawerToolbarLayout
-                anchors.leftMargin: ScreenTools.defaultFontPixelWidth
                 anchors.left:       parent.left
                 anchors.top:        parent.top
                 anchors.bottom:     parent.bottom
@@ -472,9 +507,24 @@ ApplicationWindow {
                     onClicked: mainWindow.showToolSelectDialog()
                 }
 
+                QGCToolBarButton {
+                    objectName: "toolbar_sidebarButton"
+                    Layout.fillHeight: true
+                    icon.source: "/qmlimages/Hamburger.svg"
+                    visible: toolDrawer._sidebarCollapsible
+                    onClicked: {
+                        if (toolDrawer.sidebarOpen) {
+                            toolDrawerLoader.item.closeSidebar()
+                        } else {
+                            toolDrawerLoader.item.sidebarOpen = true
+                        }
+                    }
+                }
+
                 QGCLabel {
                     id:             toolbarDrawerText
-                    text:           toolDrawer.toolTitle
+                    objectName:     "toolbar_drawerTitle"
+                    text:           toolDrawer._sidebarCollapsible ? toolDrawerLoader.item.pageTitle : toolDrawer.toolTitle
                     font.pointSize: ScreenTools.largeFontPointSize
                 }
             }
@@ -506,8 +556,6 @@ ApplicationWindow {
                 // Leave time to act on the new "Click to see more" prompt
                 criticalVehicleMessageDismissTimer.restart()
             }
-        } else if (QGroundControl.videoManager.fullScreen) {
-            criticalVehicleMessagePopup.additionalCriticalMessagesReceived = true
         } else {
             criticalVehicleMessagePopup.criticalVehicleMessage      = message
             criticalVehicleMessagePopup.shownMessageCount           = 1
@@ -555,6 +603,8 @@ ApplicationWindow {
             close()
             if (additionalCriticalMessagesReceived) {
                 additionalCriticalMessagesReceived = false
+                // Full screen video hides the toolbar the drawer drops from.
+                QGroundControl.videoManager.fullScreen = false
                 flyView.dropMainStatusIndicatorTool(true /* showMessages */)
             }
         }
@@ -628,6 +678,7 @@ ApplicationWindow {
     function showIndicatorDrawer(drawerComponent, indicatorItem) {
         indicatorDrawer.sourceComponent = drawerComponent
         indicatorDrawer.indicatorItem = indicatorItem
+        indicatorDrawer.updateItemTop()
         indicatorDrawer.open()
     }
 
@@ -648,7 +699,7 @@ ApplicationWindow {
     Popup {
         id:             indicatorDrawer
         x:              calcXPosition()
-        y:              ScreenTools.toolbarHeight + _margins
+        y:              _above ? Math.max(_top, _bottom - height) : _top
         leftInset:      0
         rightInset:     0
         topInset:       0
@@ -664,6 +715,13 @@ ApplicationWindow {
 
         property bool _expanded:    false
         property real _margins:     ScreenTools.defaultFontPixelHeight / 4
+        // The drawer opens beside the item, which stays in view: below it or above it, where there is more room.
+        // A drawer too tall for the room there scrolls.
+        property real _itemTop:     0
+        property real _itemBottom:  _itemTop + (indicatorItem ? indicatorItem.height : 0)
+        property bool _above:       _itemTop - ScreenTools.toolbarHeight > mainWindow.contentItem.height - _itemBottom
+        property real _top:         Math.max(ScreenTools.toolbarHeight, _above ? 0 : _itemBottom) + _margins
+        property real _bottom:      (_above ? _itemTop : mainWindow.contentItem.height) - _margins
         property bool _fillWindow:  indicatorDrawerLoader.item ? indicatorDrawerLoader.item.fillWindow === true : false
 
         function calcXPosition() {
@@ -675,6 +733,18 @@ ApplicationWindow {
                 return Math.max(_margins, Math.min(xCenter - (contentItem.implicitWidth / 2), mainWindow.contentItem.width - contentItem.implicitWidth - _margins - (indicatorDrawer.padding * 2) - (ScreenTools.defaultFontPixelHeight / 2)))
             } else {
                 return _margins
+            }
+        }
+
+        function updateItemTop() {
+            _itemTop = indicatorItem ? indicatorItem.mapToItem(mainWindow.contentItem, 0, 0).y : 0
+        }
+
+        // An item at the bottom moves with the window's height, once its anchors have followed it
+        Connections {
+            target: mainWindow.contentItem
+            function onHeightChanged() {
+                Qt.callLater(indicatorDrawer.updateItemTop)
             }
         }
 
@@ -724,13 +794,14 @@ ApplicationWindow {
 
         contentItem: QGCFlickable {
             id:             indicatorDrawerLoaderFlickable
+            objectName:     "indicatorDrawerFlickable"
             implicitWidth:  indicatorDrawer._fillWindow ? _availableWidth : Math.min(_availableWidth, indicatorDrawerLoader.width)
             implicitHeight: indicatorDrawer._fillWindow ? _availableHeight : Math.min(_availableHeight, indicatorDrawerLoader.height)
             contentWidth:   indicatorDrawerLoader.width
             contentHeight:  indicatorDrawerLoader.height
 
             property real _availableWidth:  mainWindow.contentItem.width - (2 * indicatorDrawer._margins) - (indicatorDrawer.padding * 2)
-            property real _availableHeight: mainWindow.contentItem.height - ScreenTools.toolbarHeight - (2 * indicatorDrawer._margins) - (indicatorDrawer.padding * 2)
+            property real _availableHeight: indicatorDrawer._bottom - indicatorDrawer._top - (indicatorDrawer.padding * 2)
 
             Loader {
                 id:         indicatorDrawerLoader
@@ -771,7 +842,7 @@ ApplicationWindow {
 
     // Called by AnalyzeView to create an analyze page item owned by mainWindow.
     // The caller sets the visual parent to panelContainer after creation.
-    function createAnalyzePage(source) {
+    function createAnalyzePage(source, properties = {}) {
         if (_inPanelAnalyzePage) {
             _inPanelAnalyzePage.destroy()
             _inPanelAnalyzePage = null
@@ -781,7 +852,7 @@ ApplicationWindow {
             console.warn("createAnalyzePage failed source:", source, "errorString:", component.errorString())
             return null
         }
-        _inPanelAnalyzePage = component.createObject(mainWindow)
+        _inPanelAnalyzePage = component.createObject(mainWindow, properties)
         return _inPanelAnalyzePage
     }
 

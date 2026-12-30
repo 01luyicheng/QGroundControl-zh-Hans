@@ -1,9 +1,5 @@
 #include "VideoManagerVehicleTest.h"
 
-#include <memory>
-
-#include <QtCore/QScopeGuard>
-#include <QtQuick/QQuickItem>
 #include <QtTest/QSignalSpy>
 
 #include "MavlinkCameraControlInterface.h"
@@ -17,22 +13,6 @@
 #include "VideoSettings.h"
 #include "VideoStreamController.h"
 #include "VideoTestHelpers.h"
-
-namespace {
-
-// A VideoView with room for tiles. It follows the active vehicle's current camera.
-constexpr const char* kVehicleVideoViewQml = R"QML(
-import QtQuick
-import QGroundControl.VideoManager
-
-VideoView {
-    width: 800
-    height: 400
-    showTiles: true
-}
-)QML";
-
-}  // namespace
 
 MavlinkCameraControlInterface* VideoManagerVehicleTest::_selectStreamingCamera()
 {
@@ -66,22 +46,13 @@ MavlinkCameraControlInterface* VideoManagerVehicleTest::_camera(int compId) cons
 
 bool VideoManagerVehicleTest::_connectThermalCameras(MockConfiguration::CameraThermalStream thermalStream)
 {
-    QSignalSpy vehicleSpy(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged);
     auto* const mockConfig = new MockConfiguration(QStringLiteral("Thermal Camera MockLink"));
     mockConfig->setFirmwareType(MAV_AUTOPILOT_PX4);
     mockConfig->setVehicleType(MAV_TYPE_QUADROTOR);
     mockConfig->setEnableCamera(true);
     mockConfig->setCameraThermalStream(thermalStream);
-    _mockLink = MockLink::startMockLink(mockConfig);
-    if (!_mockLink) {
-        return false;
-    }
-    (void) connect(_mockLink, &QObject::destroyed, this, [this] { _mockLink = nullptr; });
-    if (!waitForSignal(vehicleSpy, TestTimeout::longMs(), u"activeVehicleChanged")) {
-        return false;
-    }
-    _vehicle = MultiVehicleManager::instance()->activeVehicle();
-    QGCCameraManager* const cameraManager = (_vehicle && waitForInitialConnect()) ? _vehicle->cameraManager() : nullptr;
+    _connectMockLink([mockConfig] { return MockLink::startMockLink(mockConfig); });
+    QGCCameraManager* const cameraManager = _vehicle ? _vehicle->cameraManager() : nullptr;
     if (!cameraManager || !waitForCondition([cameraManager] { return cameraManager->cameras()->count() >= 2; }, TestTimeout::longMs(), u"two cameras discovered")) {
         return false;
     }
@@ -90,13 +61,15 @@ bool VideoManagerVehicleTest::_connectThermalCameras(MockConfiguration::CameraTh
         return false;
     }
     cameraManager->setCurrentCamera(cameraManager->cameras()->indexOf(camera));
-    const auto hasThermalStream = [this](int compId) {
-        MavlinkCameraControlInterface* const candidate = _camera(compId);
-        return candidate && candidate->thermalStreamInstance();
+    const auto streamCount = [this] {
+        qsizetype count = 0;
+        for (const int compId : {MAV_COMP_ID_CAMERA, MAV_COMP_ID_CAMERA2}) {
+            const MavlinkCameraControlInterface* const candidate = _camera(compId);
+            count += candidate ? candidate->selectableStreams().size() : 0;
+        }
+        return count;
     };
-    return waitForCondition(
-        [camera, hasThermalStream] { return (camera->streamLabels().size() == 1) && (hasThermalStream(MAV_COMP_ID_CAMERA) || hasThermalStream(MAV_COMP_ID_CAMERA2)); },
-        TestTimeout::longMs(), u"the cameras' streams announced");
+    return waitForCondition([streamCount] { return streamCount() == 2; }, TestTimeout::longMs(), u"the cameras' streams announced");
 }
 
 void VideoManagerVehicleTest::_testTilesFollowCameraStreams()
@@ -104,11 +77,12 @@ void VideoManagerVehicleTest::_testTilesFollowCameraStreams()
     VideoSettings* const videoSettings = SettingsManager::instance()->videoSettings();
     VideoTestHelpers::FactRestorer facts;
     facts.set(videoSettings->videoSource(), QString(VideoSettings::videoDisabled));
-    facts.set(videoSettings->maxVideoTiles(), 3);
     facts.set(videoSettings->uvcTileCamera(), QString());
     facts.set(videoSettings->disableWhenDisarmed(), false);
+    facts.set(videoSettings->showAllCameras(), true);
+    facts.set(videoSettings->showAllStreams(), true);
 
-    _connectMockLink(MAV_AUTOPILOT_PX4, MockConfiguration::FailNone, MockConfiguration::OptionEnableCamera);
+    QVERIFY_NO_FAILURE(_connectMockLink(MAV_AUTOPILOT_PX4, MockConfiguration::FailNone, MockConfiguration::OptionEnableCamera));
     QVERIFY(_vehicle);
     QGCCameraManager* const cameraManager = _vehicle->cameraManager();
     QVERIFY(cameraManager);
@@ -135,11 +109,11 @@ void VideoManagerVehicleTest::_testTilesFollowCameraStreams()
     auto* const firstReceiver = qobject_cast<FakeVideoReceiver*>(firstSource->receiver());
     QVERIFY(firstReceiver);
     QCOMPARE(firstReceiver->config().uri, QStringLiteral("udp://127.0.0.1:5600"));
-    QCOMPARE(videoManager._sources.size(), 3);
+    QCOMPARE(videoManager._sources.size(), 2);
     QVERIFY_TRUE_WAIT(started() == 1, TestTimeout::mediumMs());
 
-    // The camera advertises a third stream, at an address of its own. No row of tiles is on screen, as with the
-    // video in the picture-in-picture: the stream gets no source, and the camera isn't asked to transmit it.
+    // The camera advertises a third stream, at an address of its own. No tiles are
+    // shown: the stream gets no source, and the camera isn't asked to transmit it.
     mavlink_video_stream_information_t zoom{};
     zoom.stream_id = 3;
     zoom.count = 3;
@@ -151,14 +125,13 @@ void VideoManagerVehicleTest::_testTilesFollowCameraStreams()
     camera->handleVideoStreamInformation(zoom);
     emit cameraManager->streamChanged();
     settle();
-    QCOMPARE(videoManager._sources.size(), 3);
+    QCOMPARE(videoManager._sources.size(), 2);
     QCOMPARE(started(), 1);
 
-    // A row of tiles is shown and tells its room: the stream plays in a tile, named after the camera, as the vehicle
-    // has two, and the stream, and the camera is asked to transmit it.
-    videoManager.setTileRoom(3);
+    // Tiles are shown: the stream plays in a tile, named after the camera, as the vehicle has two, and the stream, and the camera is asked to transmit it.
+    videoManager.setTilesShown(true);
     settle();
-    QCOMPARE(videoManager._sources.size(), 4);
+    QCOMPARE(videoManager._sources.size(), 3);
     VideoStreamController* const zoomSource = videoManager._sources.last();
     QVERIFY(zoomSource->tile());
     QCOMPARE(zoomSource->displayName(), camera->modelName() + QStringLiteral(": Zoom"));
@@ -181,7 +154,7 @@ void VideoManagerVehicleTest::_testTilesFollowCameraStreams()
     QCOMPARE(camera->streamLabels().at(camera->currentStream()), QStringLiteral("Zoom"));
     QCOMPARE(videoManager.primaryStream(), zoomSource);
     QVERIFY(!zoomSource->tile());
-    QCOMPARE(videoManager._sources.size(), 4);
+    QCOMPARE(videoManager._sources.size(), 3);
     QCOMPARE(videoManager._sources.last(), firstSource);
     QVERIFY(firstSource->tile());
     for (const FakeVideoReceiver* const receiver : {firstReceiver, zoomReceiver}) {
@@ -198,25 +171,34 @@ void VideoManagerVehicleTest::_testTilesFollowCameraStreams()
     videoManager.stopVideo();
     QVERIFY_TRUE_WAIT(stopped() == 2, TestTimeout::mediumMs());
     QVERIFY(!_mockLink->cameraStreamTransmitted(MAV_COMP_ID_CAMERA, 1));
-    QCOMPARE(videoManager._sources.size(), 4);
+    QCOMPARE(videoManager._sources.size(), 3);
     videoManager.startVideo();
     QVERIFY_TRUE_WAIT(started() == 4, TestTimeout::mediumMs());
     QVERIFY(_mockLink->cameraStreamTransmitted(MAV_COMP_ID_CAMERA, 1));
     QCOMPARE(stopped(), 2);
 
-    // The row has been out of view for longer than its grace period, as with the video back in the
-    // picture-in-picture, and tells that it has no room: the first stream leaves the display, and the camera is asked
-    // to stop it.
-    videoManager.setTileRoom(0);
+    // With only current streams shown, the camera is asked to stop the first one, and to start it again with all of them.
+    facts.set(videoSettings->showAllStreams(), false);
+    settle();
+    QCOMPARE(videoManager._sources.size(), 2);
+    QVERIFY_TRUE_WAIT(stopped() == 3, TestTimeout::mediumMs());
+    facts.set(videoSettings->showAllStreams(), true);
     settle();
     QCOMPARE(videoManager._sources.size(), 3);
+    QVERIFY_TRUE_WAIT(started() == 5, TestTimeout::mediumMs());
+
+    // The tiles have been hidden for longer than their grace period: the first stream leaves the display, and the camera
+    // is asked to stop it.
+    videoManager.setTilesShown(false);
+    settle();
+    QCOMPARE(videoManager._sources.size(), 2);
     QVERIFY_TRUE_WAIT(!_mockLink->cameraStreamTransmitted(MAV_COMP_ID_CAMERA, 1), TestTimeout::mediumMs());
-    QCOMPARE(stopped(), 3);
+    QCOMPARE(stopped(), 4);
 
     // The vehicle is no longer the one on display: its current stream is stopped.
     videoManager._vehicleStreams->setVehicle(nullptr);
-    QVERIFY_TRUE_WAIT(stopped() == 4, TestTimeout::mediumMs());
-    QCOMPARE(started(), 4);
+    QVERIFY_TRUE_WAIT(stopped() == 5, TestTimeout::mediumMs());
+    QCOMPARE(started(), 5);
 }
 
 void VideoManagerVehicleTest::_testVideoOffStopsCameraStream()
@@ -227,7 +209,7 @@ void VideoManagerVehicleTest::_testVideoOffStopsCameraStream()
     facts.set(videoSettings->uvcTileCamera(), QString());
     facts.set(videoSettings->disableWhenDisarmed(), true);
 
-    _connectMockLink(MAV_AUTOPILOT_PX4, MockConfiguration::FailNone, MockConfiguration::OptionEnableCamera);
+    QVERIFY_NO_FAILURE(_connectMockLink(MAV_AUTOPILOT_PX4, MockConfiguration::FailNone, MockConfiguration::OptionEnableCamera));
     QVERIFY(_vehicle);
     QVERIFY(!_vehicle->armed());
 
@@ -314,7 +296,7 @@ void VideoManagerVehicleTest::_testVideoOffStopsCameraStream()
     QCOMPARE(started(), 4);
 }
 
-void VideoManagerVehicleTest::_testThermalStreamOfAnyCameraIsShown_data()
+void VideoManagerVehicleTest::_testThermalStreamIsShownAsAnyOther_data()
 {
     QTest::addColumn<MockConfiguration::CameraThermalStream>("thermalStream");
     QTest::addColumn<int>("thermalCompId");
@@ -325,7 +307,7 @@ void VideoManagerVehicleTest::_testThermalStreamOfAnyCameraIsShown_data()
     QTest::newRow("another camera's only stream") << MockConfiguration::CameraThermalStreamSecondCamera << static_cast<int>(MAV_COMP_ID_CAMERA2) << 1;
 }
 
-void VideoManagerVehicleTest::_testThermalStreamOfAnyCameraIsShown()
+void VideoManagerVehicleTest::_testThermalStreamIsShownAsAnyOther()
 {
     QFETCH(MockConfiguration::CameraThermalStream, thermalStream);
     QFETCH(int, thermalCompId);
@@ -333,23 +315,38 @@ void VideoManagerVehicleTest::_testThermalStreamOfAnyCameraIsShown()
 
     VideoSettings* const videoSettings = SettingsManager::instance()->videoSettings();
     VideoTestHelpers::FactRestorer facts;
-    facts.set(videoSettings->videoSource(), QString(VideoSettings::videoDisabled));
-    facts.set(videoSettings->maxVideoTiles(), 3);
+    // A video source to fall back to, which a camera without a stream to show would get.
+    facts.set(videoSettings->videoSource(), QString(VideoSettings::videoSourceUDPH264));
+    facts.set(videoSettings->udpUrl(), QStringLiteral("0.0.0.0:5700"));
     facts.set(videoSettings->uvcTileCamera(), QString());
+    facts.set(videoSettings->showAllCameras(), true);
+    facts.set(videoSettings->showAllStreams(), true);
     facts.set(videoSettings->disableWhenDisarmed(), false);
 
     QVERIFY(_connectThermalCameras(thermalStream));
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
     MavlinkCameraControlInterface* const camera = _camera(MAV_COMP_ID_CAMERA);
     MavlinkCameraControlInterface* const thermalCamera = _camera(thermalCompId);
     QVERIFY(thermalCamera);
-    QGCVideoStreamInfo* const thermalInfo = thermalCamera->thermalStreamInstance();
-    QVERIFY(thermalInfo);
+    QGCVideoStreamInfo* const visibleInfo = camera->selectableStreams().first();
+    QGCVideoStreamInfo* const thermalInfo = thermalCamera->selectableStreams().last();
+    QVERIFY(thermalInfo->isThermal());
     QCOMPARE(thermalInfo->streamID(), thermalStreamId);
-    // The view's mode is a setting the cameras share, which the camera saves.
-    const auto restoreThermalMode = qScopeGuard([camera, mode = camera->thermalMode()] { camera->setThermalMode(mode); });
-    camera->setThermalMode(MavlinkCameraControlInterface::THERMAL_BLEND);
 
-    const auto settle = [] { QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall); };
+    // The camera's raw thermal data comes as a stream as well, which QGC can't play.
+    mavlink_video_stream_information_t raw{};
+    raw.stream_id = 3;
+    raw.type = 200;
+    raw.flags = VIDEO_STREAM_STATUS_FLAGS_THERMAL;
+    (void) qstrncpy(raw.name, "Raw", sizeof(raw.name));
+    (void) qstrncpy(raw.uri, "http://127.0.0.1:8566/thermal.mkv", sizeof(raw.uri));
+    thermalCamera->handleVideoStreamInformation(raw);
+
+    const auto settle = [] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+        // The new sources' updates were queued by the manager's.
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+    };
     const auto transmitted = [this, thermalCompId, thermalStreamId] {
         return _mockLink->cameraStreamTransmitted(static_cast<uint8_t>(thermalCompId), static_cast<uint8_t>(thermalStreamId));
     };
@@ -358,202 +355,58 @@ void VideoManagerVehicleTest::_testThermalStreamOfAnyCameraIsShown()
     videoManager._receiverFactory = [](QObject* parent) { return new FakeVideoReceiver(parent); };
     videoManager._createVideoReceivers();
     videoManager._vehicleStreams->setVehicle(_vehicle);
-    videoManager.setTileRoom(3);
+    videoManager.setTilesShown(true);
     settle();
 
-    // The visible-light stream is the main picture, and the thermal stream is the vehicle's, whichever camera has
-    // it: it goes with the main picture, and gets no tile.
-    VideoStreamController* const thermalSource = videoManager.thermalStream();
-    auto* const primaryReceiver = qobject_cast<FakeVideoReceiver*>(videoManager.primaryStream()->receiver());
-    auto* const thermalReceiver = qobject_cast<FakeVideoReceiver*>(thermalSource->receiver());
-    QVERIFY(primaryReceiver);
-    QVERIFY(thermalReceiver);
-    QCOMPARE(primaryReceiver->config().uri, QStringLiteral("udp://127.0.0.1:5600"));
-    QCOMPARE(thermalSource->streamInfo(), thermalInfo);
-    QVERIFY(videoManager.hasThermal());
-    QCOMPARE(videoManager._sources.size(), 3);
-
-    // Nobody looks at it yet: it isn't connected to, and once the camera has been asked for its current stream, it
-    // has not been asked for the thermal one.
-    QVERIFY_TRUE_WAIT(_mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, MAV_COMP_ID_CAMERA) == 1, TestTimeout::mediumMs());
-    QVERIFY_TRUE_WAIT(
-        !_vehicle->isMavCommandPending(MAV_COMP_ID_CAMERA, MAV_CMD_VIDEO_START_STREAMING) && !_vehicle->isMavCommandPending(thermalCompId, MAV_CMD_VIDEO_START_STREAMING),
-        TestTimeout::mediumMs());
-    QVERIFY(!thermalReceiver->active());
-    QVERIFY(!transmitted());
-
-    // The video view shows it over the main picture, as the current camera's thermal mode asks: the stream
-    // connects, and the camera that has it is asked to transmit it.
-    VideoTestHelpers::InlineQmlEngine engine;
-    const std::unique_ptr<QQuickItem> view = engine.create<QQuickItem>(kVehicleVideoViewQml, {{QStringLiteral("videoManager"), QVariant::fromValue(&videoManager)}});
-    QVERIFY2(view, qPrintable(engine.error()));
-    const QQuickItem* const overlay = view->findChild<QQuickItem*>(QStringLiteral("videoViewThermal"));
-    QVERIFY(overlay);
-    settle();
-    QVERIFY(thermalReceiver->videoOutput());
-    QVERIFY(thermalReceiver->active());
-    QCOMPARE(thermalReceiver->config().uri, QStringLiteral("udp://127.0.0.1:5602"));
-    QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
-    primaryReceiver->setDecoding(true);
-    QVERIFY(overlay->isVisible());
-
-    // The thermal view is turned off. Once the stream has been out of use for its grace period it disconnects, and
-    // its camera is asked to stop it.
-    thermalSource->_idleTimer.setInterval(1);
-    camera->setThermalMode(MavlinkCameraControlInterface::THERMAL_OFF);
-    QVERIFY_TRUE_WAIT(!transmitted(), TestTimeout::mediumMs());
-    QVERIFY(!thermalReceiver->active());
-    QVERIFY(!overlay->isVisible());
-
-    // Turned on again, it is asked for again, and no longer while the video is stopped.
-    camera->setThermalMode(MavlinkCameraControlInterface::THERMAL_PIP);
-    QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
-    videoManager.stopVideo();
-    QVERIFY_TRUE_WAIT(!transmitted(), TestTimeout::mediumMs());
-    videoManager.startVideo();
-    QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
-}
-
-void VideoManagerVehicleTest::_testThermalCameraIsMainPictureWhileCurrent()
-{
-    VideoSettings* const videoSettings = SettingsManager::instance()->videoSettings();
-    VideoTestHelpers::FactRestorer facts;
-    // A video source to fall back to, which a camera without a stream to show would get.
-    facts.set(videoSettings->videoSource(), QString(VideoSettings::videoSourceUDPH264));
-    facts.set(videoSettings->udpUrl(), QStringLiteral("0.0.0.0:5700"));
-    facts.set(videoSettings->maxVideoTiles(), 3);
-    facts.set(videoSettings->uvcTileCamera(), QString());
-    facts.set(videoSettings->disableWhenDisarmed(), false);
-
-    // As mavlink-camera-manager: a camera for the visible-light stream and one for the thermal stream.
-    QVERIFY(_connectThermalCameras(MockConfiguration::CameraThermalStreamSecondCamera));
-    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
-    MavlinkCameraControlInterface* const camera = _camera(MAV_COMP_ID_CAMERA);
-    MavlinkCameraControlInterface* const thermalCamera = _camera(MAV_COMP_ID_CAMERA2);
-    QVERIFY(thermalCamera);
-    QGCVideoStreamInfo* const thermalInfo = thermalCamera->thermalStreamInstance();
-    QVERIFY(thermalInfo);
-    const auto restoreThermalMode = qScopeGuard([camera, mode = camera->thermalMode()] { camera->setThermalMode(mode); });
-    camera->setThermalMode(MavlinkCameraControlInterface::THERMAL_BLEND);
-
-    const QString visibleUri = QStringLiteral("udp://127.0.0.1:5600");
-    const QString thermalUri = QStringLiteral("udp://127.0.0.1:5602");
-    // Also what a deleted output still has to tell its source.
-    const auto settle = [] {
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
-    };
-    const auto transmitted = [this] { return _mockLink->cameraStreamTransmitted(MAV_COMP_ID_CAMERA2, 1); };
-    const auto started = [this] { return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, MAV_COMP_ID_CAMERA2); };
-    const auto stopped = [this] { return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_STOP_STREAMING, MAV_COMP_ID_CAMERA2); };
-
-    VideoManager videoManager;
-    videoManager._receiverFactory = [](QObject* parent) { return new FakeVideoReceiver(parent); };
-    videoManager._createVideoReceivers();
-    videoManager._vehicleStreams->setVehicle(_vehicle);
-    VideoTestHelpers::InlineQmlEngine engine;
-    const std::unique_ptr<QQuickItem> view = engine.create<QQuickItem>(kVehicleVideoViewQml, {{QStringLiteral("videoManager"), QVariant::fromValue(&videoManager)}});
-    QVERIFY2(view, qPrintable(engine.error()));
-    settle();
-
-    VideoStreamController* const thermalSource = videoManager.thermalStream();
-    auto* const thermalReceiver = qobject_cast<FakeVideoReceiver*>(thermalSource->receiver());
-    QVERIFY(thermalReceiver);
-    const auto primaryReceiver = [&videoManager] { return qobject_cast<FakeVideoReceiver*>(videoManager.primaryStream()->receiver()); };
-    // While the visible-light camera is the current one: its stream, with the other camera's thermal stream over it.
-    const auto verifyThermalOverVisible = [&] {
-        QCOMPARE(cameraManager->currentCameraInstance(), camera);
-        QVERIFY(primaryReceiver());
-        QCOMPARE(primaryReceiver()->config().uri, visibleUri);
-        QVERIFY(primaryReceiver()->active());
-        QCOMPARE(thermalSource->streamInfo(), thermalInfo);
-        QVERIFY(videoManager.hasThermal());
-        QVERIFY(thermalReceiver->videoOutput());
-        QCOMPARE(thermalReceiver->config().uri, thermalUri);
-        QVERIFY(thermalReceiver->active());
+    // One of the two streams is the main picture, and the other one has a tile.
+    const bool sameCamera = (thermalCamera == camera);
+    const auto verifyShown = [&](const QGCVideoStreamInfo* main, const QGCVideoStreamInfo* inTile) {
+        QCOMPARE(videoManager.primaryStream()->streamInfo(), main);
         QCOMPARE(videoManager._sources.size(), 3);
-    };
-    // While the thermal camera is the current one: its only stream is the main picture, in place of the video source
-    // of the settings, with nothing over it. The visible-light stream has a tile.
-    const auto verifyThermalAsMainPicture = [&] {
-        QCOMPARE(cameraManager->currentCameraInstance(), thermalCamera);
-        QVERIFY(!thermalCamera->currentStreamInstance());
-        QCOMPARE(videoManager.primaryStream()->streamInfo(), thermalInfo);
-        QCOMPARE(videoManager.primaryStream()->displayName(), QStringLiteral("%1: %2").arg(thermalCamera->modelName(), thermalInfo->name()));
-        QVERIFY(primaryReceiver());
-        QCOMPARE(primaryReceiver()->config().uri, thermalUri);
-        QVERIFY(primaryReceiver()->active());
-        QVERIFY(primaryReceiver()->videoOutput());
-        QVERIFY(videoManager.autoStreamConfigured());
-        QVERIFY(!thermalSource->streamInfo());
-        QVERIFY(!videoManager.hasThermal());
-        QVERIFY(!thermalReceiver->videoOutput());
-        QVERIFY(!thermalReceiver->active());
-        QCOMPARE(videoManager._sources.size(), 4);
         const VideoStreamController* const tile = videoManager._sources.last();
         QVERIFY(tile->tile());
-        const auto* const tileReceiver = qobject_cast<FakeVideoReceiver*>(tile->receiver());
-        QVERIFY(tileReceiver);
-        QCOMPARE(tileReceiver->config().uri, visibleUri);
+        QCOMPARE(tile->streamInfo(), inTile);
+        for (const VideoStreamController* const source : {videoManager.primaryStream(), videoManager._sources.last()}) {
+            const auto* const receiver = qobject_cast<FakeVideoReceiver*>(source->receiver());
+            QVERIFY(receiver);
+            QVERIFY(receiver->active());
+            QCOMPARE(receiver->config().uri, (source->streamInfo() == thermalInfo) ? QStringLiteral("udp://127.0.0.1:5602") : QStringLiteral("udp://127.0.0.1:5600"));
+        }
+        // It is recorded with the main picture where one camera has both.
+        QCOMPARE(tile->goesWithMainPicture(), sameCamera);
     };
-
-    verifyThermalOverVisible();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(verifyShown(visibleInfo, thermalInfo));
+    QCOMPARE(videoManager._sources.last()->displayName(), QStringLiteral("%1: %2").arg(thermalCamera->modelName(), thermalInfo->name()));
     QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
-    QCOMPARE(started(), 1);
 
-    // The thermal camera is made the current one.
-    cameraManager->setCurrentCamera(cameraManager->cameras()->indexOf(thermalCamera));
-    settle();
-    verifyThermalAsMainPicture();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
-
-    // The visible-light stream is selected in its tile: its camera is the current one again, and the thermal stream
-    // is shown over it again.
+    // Selected in its tile, it is the main picture, and its camera is the current one.
     videoManager.selectSource(videoManager._sources.last());
     settle();
-    verifyThermalOverVisible();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QCOMPARE(cameraManager->currentCameraInstance(), thermalCamera);
+    QCOMPARE(thermalCamera->currentStreamInstance(), thermalInfo);
+    QVERIFY_NO_FAILURE(verifyShown(thermalInfo, visibleInfo));
 
-    // The same as the camera panel changes the current camera, there and back.
-    cameraManager->setCurrentCamera(cameraManager->cameras()->indexOf(thermalCamera));
-    settle();
-    verifyThermalAsMainPicture();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
-    cameraManager->setCurrentCamera(cameraManager->cameras()->indexOf(camera));
-    settle();
-    verifyThermalOverVisible();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
-    // The thermal camera lists no stream, so the stream is never its current one: it was asked to transmit it for
-    // as long as a source played it, which the stream's grace period made one request.
-    QVERIFY_TRUE_WAIT(!_vehicle->isMavCommandPending(MAV_COMP_ID_CAMERA2, MAV_CMD_VIDEO_START_STREAMING), TestTimeout::mediumMs());
-    QVERIFY(transmitted());
-    QCOMPARE(started(), 1);
-    QCOMPARE(stopped(), 0);
+    // The same as the camera panel selects streams and cameras, there and back.
+    const auto selectInPanel = [&](MavlinkCameraControlInterface* selected, QGCVideoStreamInfo* stream) {
+        cameraManager->setCurrentCamera(cameraManager->cameras()->indexOf(selected));
+        selected->setCurrentStream(static_cast<int>(selected->selectableStreams().indexOf(stream)));
+        settle();
+    };
+    selectInPanel(camera, visibleInfo);
+    QVERIFY_NO_FAILURE(verifyShown(visibleInfo, thermalInfo));
+    selectInPanel(thermalCamera, thermalInfo);
+    QVERIFY_NO_FAILURE(verifyShown(thermalInfo, visibleInfo));
 
-    // The thermal camera is lost, as the camera manager drops a camera whose heartbeats stopped: nothing of its
-    // stream is left on display.
-    cameraManager->cameras()->removeOne(thermalCamera)->deleteLater();
-    cameraManager->setCurrentCamera(0);
-    emit cameraManager->streamChanged();
-    settle();
-    QVERIFY(!thermalSource->streamInfo());
-    QVERIFY(!videoManager.hasThermal());
-    QVERIFY(!thermalReceiver->videoOutput());
-    QVERIFY(!thermalReceiver->active());
-    QCOMPARE(primaryReceiver()->config().uri, visibleUri);
-    QCOMPARE(videoManager._sources.size(), 3);
+    if (!sameCamera) {
+        // The thermal camera is lost, as the camera manager drops a camera whose heartbeats stopped: nothing of its
+        // stream is left on display.
+        cameraManager->cameras()->removeOne(thermalCamera)->deleteLater();
+        cameraManager->setCurrentCamera(0);
+        emit cameraManager->streamChanged();
+        settle();
+        QCOMPARE(videoManager.primaryStream()->streamInfo(), visibleInfo);
+        QCOMPARE(videoManager._sources.size(), 2);
+    }
 }
 
-UT_REGISTER_TEST(VideoManagerVehicleTest, TestLabel::Integration, TestLabel::Vehicle)
+UT_REGISTER_TEST(VideoManagerVehicleTest)

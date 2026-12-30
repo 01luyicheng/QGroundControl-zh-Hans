@@ -1,11 +1,12 @@
 #include "VehicleCameraControl.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include <QtCore/QCryptographicHash>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
-#include <QtCore/QSettings>
+#include <QtCore/QtMath>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
 #include <QtQml/QQmlEngine>
@@ -14,14 +15,16 @@
 
 #include "AppMessages.h"
 #include "AppSettings.h"
+#include "CameraSettings.h"
+#include "Compression.h"
 #include "FTPManager.h"
 #include "LinkInterface.h"
 #include "MAVLinkProtocol.h"
 #include "MissionCommandTree.h"
 #include "QGCCameraIO.h"
 #include "QGCCameraManager.h"
-#include "QGCCompression.h"
 #include "QGCCorePlugin.h"
+#include "QGCFileHelper.h"
 #include "QGCFormat.h"
 #include "QGCLoggingCategory.h"
 #include "QGCNetworkHelper.h"
@@ -50,6 +53,11 @@ QGCCameraOptionRange::QGCCameraOptionRange(QObject* parent, QString param_, QStr
     , optNames(optNames_)
     , optValues(optValues_)
 {}
+
+static bool isFieldOfView(double degrees)
+{
+    return std::isfinite(degrees) && (degrees > 0.0) && (degrees < 180.0);
+}
 
 static bool read_attribute(QDomNode& node, const char* tagName, bool& target)
 {
@@ -171,10 +179,10 @@ VehicleCameraControl::VehicleCameraControl(const mavlink_camera_information_t* i
     _modelName = QGCMAVLink::boundedStringField(info->model_name);
     const QString definitionUri = QGCMAVLink::boundedStringField(info->cam_definition_uri);
 
-    _cacheFileToken = cacheFileToken(_vendor, _modelName, static_cast<int>(_mavlinkCameraInfo.cam_definition_version));
+    const QString fileToken = cacheFileToken(_vendor, _modelName, static_cast<int>(_mavlinkCameraInfo.cam_definition_version));
 
     const QString cacheDir = SettingsManager::instance()->appSettings()->parameterSavePath();
-    const QString cacheFilePath = QDir(cacheDir).filePath(_cacheFileToken + QStringLiteral(".xml"));
+    const QString cacheFilePath = QDir(cacheDir).filePath(fileToken + QStringLiteral(".xml"));
     if (cacheDir.isEmpty()) {
         qCWarning(VehicleCameraControlLog) << "Camera definition cache directory is not set";
     } else if (pathIsInside(cacheDir, cacheFilePath)) {
@@ -194,12 +202,7 @@ VehicleCameraControl::VehicleCameraControl(const mavlink_camera_information_t* i
         _initWhenReady();
     }
 
-    QSettings settings;
-    _photoCaptureMode = static_cast<PhotoCaptureMode>(settings.value(kPhotoMode, static_cast<int>(PHOTO_CAPTURE_SINGLE)).toInt());
-    _photoLapse = settings.value(kPhotoLapse, 1.0).toDouble();
-    _photoLapseCount = settings.value(kPhotoLapseCount, 0).toInt();
-    _thermalOpacity = settings.value(kThermalOpacity, 85.0).toDouble();
-    _thermalMode = static_cast<ThermalViewMode>(settings.value(kThermalMode, static_cast<uint32_t>(THERMAL_BLEND)).toUInt());
+    connect(SettingsManager::instance()->cameraSettings()->photoCaptureMode(), &Fact::rawValueChanged, this, &VehicleCameraControl::photoCaptureModeChanged);
 
     _videoRecordTimeUpdateTimer.setSingleShot(false);
     _videoRecordTimeUpdateTimer.setInterval(333);
@@ -215,6 +218,14 @@ VehicleCameraControl::VehicleCameraControl(const mavlink_camera_information_t* i
     _cameraSettingsRefreshTimer.setInterval(QGC::runningUnitTests() ? kTestCameraSettingsRefreshDelayMsecs : kCameraSettingsRefreshDelayMsecs);
     connect(&_cameraSettingsRefreshTimer, &QTimer::timeout, this, [this]() {
         _cameraSettingsRetries = 0;  // Start a fresh request/retry cycle
+        _requestCameraSettings();
+    });
+
+    // A continuous zoom is a single command, so the refresh after its ack would show only the level it started from
+    constexpr int kContinuousZoomRefreshMsecs = 250;
+    _continuousZoomRefreshTimer.setInterval(QGC::runningUnitTests() ? kTestCameraSettingsRefreshDelayMsecs : kContinuousZoomRefreshMsecs);
+    connect(&_continuousZoomRefreshTimer, &QTimer::timeout, this, [this]() {
+        _cameraSettingsRetries = 0;
         _requestCameraSettings();
     });
 
@@ -360,7 +371,7 @@ QString VehicleCameraControl::firmwareVersion() const
 
 QString VehicleCameraControl::recordTimeStr() const
 {
-    return QTime(0, 0).addMSecs(static_cast<int>(recordTime())).toString("hh:mm:ss");
+    return recordTimeToString(recordTime());
 }
 
 QString VehicleCameraControl::storageFreeStr() const
@@ -440,30 +451,14 @@ void VehicleCameraControl::setCameraMode(CameraMode cameraMode)
     }
 }
 
+MavlinkCameraControlInterface::PhotoCaptureMode VehicleCameraControl::photoCaptureMode() const
+{
+    return static_cast<PhotoCaptureMode>(SettingsManager::instance()->cameraSettings()->photoCaptureMode()->rawValue().toInt());
+}
+
 void VehicleCameraControl::setPhotoCaptureMode(PhotoCaptureMode mode)
 {
-    if (!_resetting) {
-        _photoCaptureMode = mode;
-        QSettings settings;
-        settings.setValue(kPhotoMode, static_cast<int>(mode));
-        emit photoCaptureModeChanged();
-    }
-}
-
-void VehicleCameraControl::setPhotoLapse(qreal interval)
-{
-    _photoLapse = interval;
-    QSettings settings;
-    settings.setValue(kPhotoLapse, interval);
-    emit photoLapseChanged();
-}
-
-void VehicleCameraControl::setPhotoLapseCount(int count)
-{
-    _photoLapseCount = count;
-    QSettings settings;
-    settings.setValue(kPhotoLapseCount, count);
-    emit photoLapseCountChanged();
+    SettingsManager::instance()->cameraSettings()->photoCaptureMode()->setRawValue(static_cast<int>(mode));
 }
 
 void VehicleCameraControl::_setCameraMode(CameraMode mode)
@@ -521,25 +516,27 @@ bool VehicleCameraControl::takePhoto()
     const bool canUseMavlinkImageCapture = (_mavlinkCameraInfo.flags & CAMERA_CAP_FLAGS_CAPTURE_IMAGE) && (_cameraMode != CAM_MODE_VIDEO || photosInVideoMode());
 
     if (canUseMavlinkImageCapture) {
-        const bool timelapse = _photoCaptureMode == PHOTO_CAPTURE_TIMELAPSE;
+        const bool timelapse = photoCaptureMode() == PHOTO_CAPTURE_TIMELAPSE;
+        CameraSettings* const cameraSettings = SettingsManager::instance()->cameraSettings();
         _vehicle->sendMavCommand(
             _compID, MAV_CMD_IMAGE_START_CAPTURE,
-            true,                                             // ShowError
-            0,                                                // All cameras
-            static_cast<float>(timelapse ? _photoLapse : 0),  // Duration between two consecutive pictures (in seconds--ignored if single image)
-            timelapse ? _photoLapseCount : 1);                // Number of images to capture total - 0 for unlimited capture
+            true,                                                                    // ShowError
+            0,                                                                       // All cameras
+            timelapse ? cameraSettings->photoLapse()->rawValue().toFloat() : 0.f,    // Duration between two consecutive pictures (in seconds--ignored if single image)
+            timelapse ? cameraSettings->photoLapseCount()->rawValue().toInt() : 1);  // Number of images to capture total - 0 for unlimited capture
         // Interval state must be visible immediately so the shutter can stop the sequence before the camera reports status
         _setPhotoCaptureStatus(timelapse ? PHOTO_CAPTURE_INTERVAL_IDLE : PHOTO_CAPTURE_IN_PROGRESS);
         _captureInfoRetries = 0;
         return true;
     } else {
-        if (_photoCaptureMode == PHOTO_CAPTURE_SINGLE) {
+        // The mode is shared by all cameras: one that can't capture images doesn't offer the choice
+        if (photoCaptureMode() == PHOTO_CAPTURE_SINGLE || !hasImageCapture()) {
             VideoManager::instance()->grabImage();
             _setPhotoCaptureStatus(PHOTO_CAPTURE_IN_PROGRESS);
             QTimer::singleShot(500, this, [this]() { _setPhotoCaptureStatus(PHOTO_CAPTURE_IDLE); });
             return true;
         } else {
-            QGC::showAppMessage(tr("Timelapse photo capture is not supported on cameras without still capture capability"));
+            QGC::showAppMessage(tr("This camera can't capture a time lapse in video mode"));
         }
     }
 
@@ -631,30 +628,6 @@ bool VehicleCameraControl::stopVideoRecording()
     return true;
 }
 
-void VehicleCameraControl::setThermalMode(ThermalViewMode mode)
-{
-    QSettings settings;
-    settings.setValue(kThermalMode, static_cast<uint32_t>(mode));
-    _thermalMode = mode;
-    emit thermalModeChanged();
-}
-
-void VehicleCameraControl::setThermalOpacity(double val)
-{
-    if (val < 0.0) {
-        val = 0.0;
-    }
-    if (val > 100.0) {
-        val = 100.0;
-    }
-    if (fabs(_thermalOpacity - val) > 0.1) {
-        _thermalOpacity = val;
-        QSettings settings;
-        settings.setValue(kThermalOpacity, val);
-        emit thermalOpacityChanged();
-    }
-}
-
 void VehicleCameraControl::setZoomLevel(qreal level)
 {
     qCDebug(VehicleCameraControlLog) << "Camera set zoom level to" << level;
@@ -662,12 +635,7 @@ void VehicleCameraControl::setZoomLevel(qreal level)
         //-- Limit
         level = std::min(std::max(level, 0.0), 100.0);
         if (_vehicle) {
-            _vehicle->sendMavCommand(
-                _compID,                     // Target component
-                MAV_CMD_SET_CAMERA_ZOOM,     // Command id
-                false,                       // ShowError
-                ZOOM_TYPE_RANGE,             // Zoom type
-                static_cast<float>(level));  // Level
+            _sendZoomCommand(ZOOM_TYPE_RANGE, static_cast<float>(level));
         }
     }
 }
@@ -721,12 +689,7 @@ void VehicleCameraControl::stepZoom(int direction)
 {
     qCDebug(VehicleCameraControlLog) << "Camera step zoom" << direction;
     if (_vehicle && hasZoom()) {
-        _vehicle->sendMavCommand(
-            _compID,                  // Target component
-            MAV_CMD_SET_CAMERA_ZOOM,  // Command id
-            false,                    // ShowError
-            ZOOM_TYPE_STEP,           // Zoom type
-            direction);               // Direction (-1 wide, 1 tele)
+        _sendZoomCommand(ZOOM_TYPE_STEP, direction);  // Direction (-1 wide, 1 tele)
     }
 }
 
@@ -734,26 +697,32 @@ void VehicleCameraControl::startZoom(int direction)
 {
     qCDebug(VehicleCameraControlLog) << "Camera start zoom" << direction;
     if (_vehicle && hasZoom()) {
-        _vehicle->sendMavCommand(
-            _compID,                  // Target component
-            MAV_CMD_SET_CAMERA_ZOOM,  // Command id
-            false,                    // ShowError
-            ZOOM_TYPE_CONTINUOUS,     // Zoom type
-            direction);               // Direction (-1 wide, 1 tele)
+        _sendZoomCommand(ZOOM_TYPE_CONTINUOUS, direction);  // Direction (-1 wide, 1 tele)
+        _continuousZoomRefreshTimer.start();
     }
 }
 
 void VehicleCameraControl::stopZoom()
 {
     qCDebug(VehicleCameraControlLog) << "Camera stop zoom";
+    _continuousZoomRefreshTimer.stop();
     if (_vehicle && hasZoom()) {
-        _vehicle->sendMavCommand(
-            _compID,                  // Target component
-            MAV_CMD_SET_CAMERA_ZOOM,  // Command id
-            false,                    // ShowError
-            ZOOM_TYPE_CONTINUOUS,     // Zoom type
-            0);                       // Direction (-1 wide, 1 tele)
+        _sendZoomCommand(ZOOM_TYPE_CONTINUOUS, 0);
     }
+}
+
+void VehicleCameraControl::_sendZoomCommand(CAMERA_ZOOM_TYPE zoomType, float value)
+{
+    if (_vehicle->isMavCommandPending(_compID, MAV_CMD_SET_CAMERA_ZOOM)) {
+        _queuedZoomCommand = std::make_pair(zoomType, value);
+        return;
+    }
+    _vehicle->sendMavCommand(
+        _compID,                  // Target component
+        MAV_CMD_SET_CAMERA_ZOOM,  // Command id
+        false,                    // ShowError
+        zoomType,                 // Zoom type
+        value);                   // Level or direction, by zoom type
 }
 
 void VehicleCameraControl::stepFocus(int direction)
@@ -834,6 +803,18 @@ void VehicleCameraControl::_mavCommandResult(quint32 vehicleId, int component, i
         //-- Answered, or given up on: the next stream to stop or start can be
         _streamCommandPending = false;
         _syncStreams();
+    }
+    if ((command == MAV_CMD_SET_CAMERA_ZOOM) && (result != MAV_RESULT_IN_PROGRESS) && _queuedZoomCommand) {
+        const auto [zoomType, value] = *_queuedZoomCommand;
+        _queuedZoomCommand.reset();
+        _sendZoomCommand(zoomType, value);
+    }
+    if (((command == MAV_CMD_CAMERA_TRACK_POINT) || (command == MAV_CMD_CAMERA_TRACK_RECTANGLE)) && (result != MAV_RESULT_IN_PROGRESS) && (_trackingState == TRACKING_ACTIVE)) {
+        if (result == MAV_RESULT_ACCEPTED) {
+            _trackingAccepted = true;
+        } else {
+            stopTracking();
+        }
     }
     if (result == MAV_RESULT_IN_PROGRESS) {
         //-- Do Nothing
@@ -996,14 +977,9 @@ bool VehicleCameraControl::_loadCameraDefinitionFile(QByteArray& bytes)
         return false;
     }
     //-- If this is new, cache it
-    if (!_cached) {
+    if (!_cached && !_cacheFile.isEmpty()) {
         qCDebug(VehicleCameraControlLog) << "Saving camera definition file" << _cacheFile;
-        QFile file(_cacheFile);
-        if (!file.open(QIODevice::WriteOnly)) {
-            qWarning() << QString("Could not save cache file %1. Error: %2").arg(_cacheFile).arg(file.errorString());
-        } else {
-            file.write(originalData);
-        }
+        (void) QGCFileHelper::atomicWrite(_cacheFile, originalData);
     }
     return true;
 }
@@ -1622,6 +1598,48 @@ void VehicleCameraControl::_requestStorageInfo()
     }
 }
 
+void VehicleCameraControl::handleCameraFovStatus(const mavlink_camera_fov_status_t& fovStatus)
+{
+    if (isFieldOfView(fovStatus.hfov)) {
+        _reportedFieldsOfView.insert(fovStatus.stream_id, QSizeF(fovStatus.hfov, isFieldOfView(fovStatus.vfov) ? fovStatus.vfov : -1.0));
+    } else {
+        _reportedFieldsOfView.remove(fovStatus.stream_id);
+    }
+}
+
+QSizeF VehicleCameraControl::fieldOfView(const QGCVideoStreamInfo* stream) const
+{
+    const QSizeF everyStream = _reportedFieldsOfView.value(0);
+    QSizeF fov = everyStream;
+    if (stream) {
+        // One for every stream can't be that of a thermal picture as well, whose own lens the stream tells of.
+        const bool ownFirst = stream->isThermal() && isFieldOfView(stream->hfov());
+        fov = _reportedFieldsOfView.value(stream->streamID(), ownFirst ? QSizeF() : everyStream);
+        if (fov.width() <= 0.0) {
+            fov.setWidth(stream->hfov());
+        }
+    }
+    if (!isFieldOfView(fov.width())) {
+        return QSizeF();
+    }
+
+    if (fov.height() <= 0.0) {
+        QSizeF picture = stream ? QSizeF(stream->resolution()) : QSizeF();
+        if (picture.isEmpty()) {
+            picture = QSizeF(_mavlinkCameraInfo.resolution_h, _mavlinkCameraInfo.resolution_v);
+        }
+        if (picture.isEmpty()) {
+            picture = sensorSize();
+        }
+        if (picture.isEmpty()) {
+            picture = QSizeF(16.0, 9.0);
+        }
+        const double halfWidth = std::tan(qDegreesToRadians(fov.width() / 2.0));
+        fov.setHeight(qRadiansToDegrees(2.0 * std::atan(halfWidth * picture.height() / picture.width())));
+    }
+    return fov;
+}
+
 void VehicleCameraControl::handleCameraSettings(const mavlink_camera_settings_t& settings)
 {
     qCDebug(VehicleCameraControlLog).noquote() << "Received CAMERA_SETTINGS - stopping timer, resetting retries:"
@@ -1740,23 +1758,11 @@ void VehicleCameraControl::handleVideoStreamInformation(const mavlink_video_stre
     if (known) {
         // A camera may announce a stream again, with another address, codec or name: whoever plays it follows
         // infoChanged().
-        const bool wasThermal = known->isThermal();
         if (known->update(videoStreamInformation)) {
             qCDebug(VehicleCameraControlLog) << "Stream announced anew, ID:" << videoStreamInformation.stream_id;
-            QStringList labels;
-            for (int i = 0; i < _streams.count(); i++) {
-                const QGCVideoStreamInfo* const stream = qobject_cast<QGCVideoStreamInfo*>(_streams[i]);
-                if (stream && !stream->isThermal()) {
-                    labels.append(stream->name());
-                }
-            }
-            if (labels != _streamLabels) {
-                _streamLabels = labels;
-                emit streamsChanged();
-                emit streamLabelsChanged();
-            }
-            if (wasThermal != known->isThermal()) {
-                emit thermalStreamChanged();
+            if (_updateSelectableStreams()) {
+                emit _vehicle->cameraManager()->streamChanged();
+                _syncStreams();
             }
         }
     } else {
@@ -1764,19 +1770,15 @@ void VehicleCameraControl::handleVideoStreamInformation(const mavlink_video_stre
         QGCVideoStreamInfo* pStream = new QGCVideoStreamInfo(videoStreamInformation, this);
         QQmlEngine::setObjectOwnership(pStream, QQmlEngine::CppOwnership);
         _streams.append(pStream);
-        //-- Thermal is handled separately and not listed
-        if (!pStream->isThermal()) {
-            _streamLabels.append(pStream->name());
-            if (_streamLabels.size() == 1) {
-                //-- The camera's first stream is the current one, which it transmits without being asked
-                _transmittedStreams.insert(pStream->streamID());
-                //-- Unless stopStream() came before the stream was known: it is stopped now
-                _syncStreams();
-            }
-            emit streamsChanged();
-            emit streamLabelsChanged();
-        } else {
-            emit thermalStreamChanged();
+        emit streamsChanged();
+        if (pStream->isPlayable() && _selectableStreams.isEmpty() && (pStream->isActive() || _currentStreamStopped)) {
+            //-- The camera transmits its first stream without being asked, as it says. One it is to stop is stopped
+            //-- whatever it says.
+            _transmittedStreams.insert(pStream->streamID());
+        }
+        if (_updateSelectableStreams()) {
+            //-- Also stops the first stream if stopStream() came before it was known
+            _syncStreams();
         }
     }
     //-- Check for missing count
@@ -1817,17 +1819,27 @@ void VehicleCameraControl::handleTrackingImageStatus(const mavlink_camera_tracki
         << "\n\tPoint:" << trackingImageStatus.point_x << "," << trackingImageStatus.point_y << "\n\tRectangle:" << trackingImageStatus.rec_top_x << ","
         << trackingImageStatus.rec_top_y << " -> " << trackingImageStatus.rec_bottom_x << "," << trackingImageStatus.rec_bottom_y << "\n\tRadius:" << trackingImageStatus.radius;
 
+    if (!_trackingAccepted) {
+        return;
+    }
+
     _trackingImageStatus = trackingImageStatus;
 
-    const bool active = ((_trackingImageStatus.tracking_status & CAMERA_TRACKING_STATUS_FLAGS_ACTIVE) != 0) && trackingEnabled();
-    const bool isPoint = active && (_trackingImageStatus.tracking_mode == CAMERA_TRACKING_MODE_POINT);
-
+    const bool active = (_trackingImageStatus.tracking_status & CAMERA_TRACKING_STATUS_FLAGS_ACTIVE) != 0;
     if (!active) {
-        qCDebug(VehicleCameraControlLog) << "Tracking off";
-        _trackingImageRect = {};
-        _trackingImagePoint = {};
-        _trackingImageRadius = 0.0;
-    } else if (isPoint) {
+        const bool lost = (_trackingImageStatus.tracking_status & CAMERA_TRACKING_STATUS_FLAGS_ERROR) != 0;
+        // A camera that is idle before it was active is still looking for the target
+        if (lost || _trackingImageIsActive) {
+            stopTracking();
+        }
+        if (lost) {
+            emit trackingLost();
+        }
+        return;
+    }
+    const bool isPoint = (_trackingImageStatus.tracking_mode == CAMERA_TRACKING_MODE_POINT);
+
+    if (isPoint) {
         const QPointF point(std::clamp(static_cast<qreal>(_trackingImageStatus.point_x), 0.0, 1.0), std::clamp(static_cast<qreal>(_trackingImageStatus.point_y), 0.0, 1.0));
         qreal radius = static_cast<qreal>(_trackingImageStatus.radius);
         if (qIsNaN(radius) || radius <= 0) {
@@ -1861,8 +1873,8 @@ void VehicleCameraControl::handleTrackingImageStatus(const mavlink_camera_tracki
         }
     }
 
-    if (_trackingImageIsActive != active) {
-        _trackingImageIsActive = active;
+    if (!_trackingImageIsActive) {
+        _trackingImageIsActive = true;
         emit trackingImageIsActiveChanged();
     }
     if (_trackingImageIsPoint != isPoint) {
@@ -1873,7 +1885,7 @@ void VehicleCameraControl::handleTrackingImageStatus(const mavlink_camera_tracki
 
 void VehicleCameraControl::setCurrentStream(int stream)
 {
-    if (stream != _currentStream && stream >= 0 && stream < _streamLabels.count()) {
+    if (stream != _currentStream && stream >= 0 && stream < _selectableStreams.count()) {
         _currentStream = stream;
         emit currentStreamChanged();
         //-- Whoever displays the streams names the extra ones here, before the camera is told which to stop and start
@@ -1967,27 +1979,40 @@ bool VehicleCameraControl::autoStream() const
 
 QGCVideoStreamInfo* VehicleCameraControl::currentStreamInstance()
 {
-    if (_currentStream < _streamLabels.count() && _streamLabels.count()) {
-        QGCVideoStreamInfo* pStream = _findStream(_streamLabels[_currentStream]);
-        return pStream;
-    }
-    return nullptr;
+    return _selectableStreams.value(_currentStream, nullptr);
 }
 
-QGCVideoStreamInfo* VehicleCameraControl::thermalStreamInstance()
+bool VehicleCameraControl::_updateSelectableStreams()
 {
-    //-- For now, it will return the first thermal listed (if any)
+    QList<QGCVideoStreamInfo*> visible;
+    QList<QGCVideoStreamInfo*> thermal;
     for (int i = 0; i < _streams.count(); i++) {
-        if (_streams[i]) {
-            QGCVideoStreamInfo* pStream = qobject_cast<QGCVideoStreamInfo*>(_streams[i]);
-            if (pStream) {
-                if (pStream->isThermal()) {
-                    return pStream;
-                }
-            }
+        auto* const stream = qobject_cast<QGCVideoStreamInfo*>(_streams[i]);
+        if (stream && stream->isPlayable()) {
+            (stream->isThermal() ? thermal : visible).append(stream);
         }
     }
-    return nullptr;
+    const QList<QGCVideoStreamInfo*> selectable = visible + thermal;
+    QStringList labels;
+    for (const QGCVideoStreamInfo* const stream : selectable) {
+        labels.append(stream->name());
+    }
+
+    const bool changed = (selectable != _selectableStreams);
+    const QGCVideoStreamInfo* const former = currentStreamInstance();
+    const int formerIndex = _currentStream;
+    if (_currentStream > 0) {
+        _currentStream = std::max(static_cast<int>(selectable.indexOf(former)), 0);
+    }
+    _selectableStreams = selectable;
+    if (labels != _streamLabels) {
+        _streamLabels = labels;
+        emit streamLabelsChanged();
+    }
+    if ((currentStreamInstance() != former) || (_currentStream != formerIndex)) {
+        emit currentStreamChanged();
+    }
+    return changed;
 }
 
 void VehicleCameraControl::_requestStreamInfo(uint8_t streamID)
@@ -2054,21 +2079,6 @@ QGCVideoStreamInfo* VehicleCameraControl::_findStream(uint8_t id, bool report)
     }
     if (report) {
         qWarning() << "Stream id not found:" << id;
-    }
-    return nullptr;
-}
-
-QGCVideoStreamInfo* VehicleCameraControl::_findStream(const QString name)
-{
-    for (int i = 0; i < _streams.count(); i++) {
-        if (_streams[i]) {
-            QGCVideoStreamInfo* pStream = qobject_cast<QGCVideoStreamInfo*>(_streams[i]);
-            if (pStream) {
-                if (pStream->name() == name) {
-                    return pStream;
-                }
-            }
-        }
     }
     return nullptr;
 }
@@ -2263,53 +2273,47 @@ bool VehicleCameraControl::_loadNameValue(QDomNode option, const QString factNam
 
 void VehicleCameraControl::_handleDefinitionFile(const QString& url)
 {
-    //-- First check and see if we have it cached
-    QFile xmlFile(_cacheFile);
-
-    QString ftpPrefix(QStringLiteral("%1://").arg(FTPManager::mavlinkFTPScheme));
-    if (!xmlFile.exists() && url.startsWith(ftpPrefix, Qt::CaseInsensitive)) {
-        qCDebug(VehicleCameraControlLog) << "No camera definition file cached, attempt ftp download";
-        QString ext = "";
-        if (url.endsWith(".lzma", Qt::CaseInsensitive)) {
-            ext = ".lzma";
-        }
-        if (url.endsWith(".xz", Qt::CaseInsensitive)) {
-            ext = ".xz";
-        }
-        // Built from the sanitised token, not from the raw vendor/model strings, so the
-        // vehicle cannot steer FTPManager's toDir.filePath() join out of the cache folder.
-        QString fileName = _cacheFileToken + QStringLiteral(".xml") + ext;
-        connect(_vehicle->ftpManager(), &FTPManager::downloadComplete, this, &VehicleCameraControl::_ftpDownloadComplete);
-        if (!_vehicle->ftpManager()->download(_compID, url, SettingsManager::instance()->appSettings()->parameterSavePath(), fileName)) {
-            qCWarning(VehicleCameraControlLog) << "Could not start camera definition ftp download:" << url;
-            disconnect(_vehicle->ftpManager(), &FTPManager::downloadComplete, this, &VehicleCameraControl::_ftpDownloadComplete);
-            emit dataReady(QByteArray());
-        }
+    const QByteArray cachedDefinition = _readCachedDefinition();
+    if (!cachedDefinition.isEmpty()) {
+        qCDebug(VehicleCameraControlLog) << "Using cached camera definition file:" << _cacheFile;
+        _cached = true;
+        emit dataReady(cachedDefinition);
         return;
     }
 
-    if (!xmlFile.exists()) {
-        qCDebug(VehicleCameraControlLog) << "No camera definition file cached, attempt http download";
+    const QString ftpPrefix(QStringLiteral("%1://").arg(FTPManager::mavlinkFTPScheme));
+    if (!url.startsWith(ftpPrefix, Qt::CaseInsensitive)) {
+        qCDebug(VehicleCameraControlLog) << "No usable camera definition file cached, attempt http download";
         _httpRequest(url);
         return;
+    }
+
+    qCDebug(VehicleCameraControlLog) << "No usable camera definition file cached, attempt ftp download";
+    connect(_vehicle->ftpManager(), &FTPManager::downloadComplete, this, &VehicleCameraControl::_ftpDownloadComplete);
+    if (!_vehicle->ftpManager()->downloadToTempFile(_compID, url)) {
+        qCWarning(VehicleCameraControlLog) << "Could not start camera definition ftp download:" << url;
+        disconnect(_vehicle->ftpManager(), &FTPManager::downloadComplete, this, &VehicleCameraControl::_ftpDownloadComplete);
+        emit dataReady(QByteArray());
+    }
+}
+
+QByteArray VehicleCameraControl::_readCachedDefinition() const
+{
+    QFile xmlFile(_cacheFile);
+    if (!xmlFile.exists()) {
+        return {};
     }
     if (!xmlFile.open(QIODevice::ReadOnly)) {
-        qWarning() << "Could not read cached camera definition file:" << _cacheFile;
-        _httpRequest(url);
-        return;
+        qCWarning(VehicleCameraControlLog) << "Could not read cached camera definition file:" << _cacheFile;
+        return {};
     }
-    QByteArray bytes = xmlFile.readAll();
+    const QByteArray bytes = xmlFile.readAll();
     QDomDocument doc;
-    const QDomDocument::ParseResult result = doc.setContent(bytes, QDomDocument::ParseOption::Default);
-    if (!result) {
-        qWarning() << "Could not parse cached camera definition file:" << _cacheFile;
-        _httpRequest(url);
-        return;
+    if (!doc.setContent(bytes, QDomDocument::ParseOption::Default)) {
+        qCWarning(VehicleCameraControlLog) << "Could not parse cached camera definition file:" << _cacheFile;
+        return {};
     }
-    //-- We have it
-    qCDebug(VehicleCameraControlLog) << "Using cached camera definition file:" << _cacheFile;
-    _cached = true;
-    emit dataReady(bytes);
+    return bytes;
 }
 
 void VehicleCameraControl::_httpRequest(const QString& url)
@@ -2354,48 +2358,56 @@ void VehicleCameraControl::_ftpDownloadComplete(const QString& fileName, const Q
 
     disconnect(_vehicle->ftpManager(), &FTPManager::downloadComplete, this, &VehicleCameraControl::_ftpDownloadComplete);
 
-    QString outputFileName = QGCCompression::decompressIfNeeded(fileName);
-    if (outputFileName.isEmpty()) {
-        qCWarning(VehicleCameraControlLog) << "Inflate of compressed xml failed" << fileName;
+    QByteArray bytes;
+    if (errorMsg.isEmpty()) {
+        bytes = _readFtpDefinition(fileName);
+    } else {
+        qCWarning(VehicleCameraControlLog) << "Camera definition ftp download failed:" << errorMsg;
     }
-
-    QFile xmlFile(outputFileName);
-
-    if (!xmlFile.exists()) {
-        qCDebug(VehicleCameraControlLog) << "No camera definition file present after ftp download completed";
-        return;
-    }
-    if (!xmlFile.open(QIODevice::ReadOnly)) {
-        qWarning() << "Could not read downloaded camera definition file: " << fileName;
-        return;
-    }
-
-    _cached = true;
-    QByteArray bytes = xmlFile.readAll();
+    // Also without a definition: the camera waits for this to finish its setup
     emit dataReady(bytes);
+}
+
+QByteArray VehicleCameraControl::_readFtpDefinition(const QString& fileName)
+{
+    QByteArray bytes;
+    const Compression::Outcome outcome = Compression::decompressFileToMemory(fileName, bytes, Compression::kMaxMetadataBytes);
+    (void) QFile::remove(fileName);
+    if (!outcome) {
+        qCWarning(VehicleCameraControlLog) << "Could not read downloaded camera definition file:" << fileName << outcome.description();
+        return {};
+    }
+    return bytes;
 }
 
 void VehicleCameraControl::_dataReady(QByteArray data)
 {
-    if (data.size()) {
+    if (data.isEmpty()) {
+        qCDebug(VehicleCameraControlLog) << "No camera definition received, trying to search on our own...";
+        data = _readOfflineDefinition();
+        // Keeps it out of the cache, so that the next connection asks the camera for its own again
+        _cached = true;
+    }
+    if (!data.isEmpty()) {
         qCDebug(VehicleCameraControlLog) << "Parsing camera definition";
         _loadCameraDefinitionFile(data);
-    } else {
-        qCDebug(VehicleCameraControlLog) << "No camera definition received, trying to search on our own...";
-        QFile definitionFile;
-        if (QGCCorePlugin::instance()->getOfflineCameraDefinitionFile(_modelName, definitionFile)) {
-            qCDebug(VehicleCameraControlLog) << "Found offline definition file for: " << _modelName << ", loading: " << definitionFile.fileName();
-            if (definitionFile.open(QIODevice::ReadOnly)) {
-                QByteArray newData = definitionFile.readAll();
-                _loadCameraDefinitionFile(newData);
-            } else {
-                qCDebug(VehicleCameraControlLog) << "error opening offline definition file for: " << _modelName;
-            }
-        } else {
-            qCDebug(VehicleCameraControlLog) << "No offline camera definition file found";
-        }
     }
     _initWhenReady();
+}
+
+QByteArray VehicleCameraControl::_readOfflineDefinition()
+{
+    QFile definitionFile;
+    if (!QGCCorePlugin::instance()->getOfflineCameraDefinitionFile(_modelName, definitionFile)) {
+        qCDebug(VehicleCameraControlLog) << "No offline camera definition file found";
+        return {};
+    }
+    qCDebug(VehicleCameraControlLog) << "Found offline definition file for: " << _modelName << ", loading: " << definitionFile.fileName();
+    if (!definitionFile.open(QIODevice::ReadOnly)) {
+        qCDebug(VehicleCameraControlLog) << "error opening offline definition file for: " << _modelName;
+        return {};
+    }
+    return definitionFile.readAll();
 }
 
 void VehicleCameraControl::_paramDone()
@@ -2478,16 +2490,28 @@ Fact* VehicleCameraControl::mode()
     return _paramComplete && factExists(kCAM_MODE) ? getFact(kCAM_MODE) : nullptr;
 }
 
-void VehicleCameraControl::setTrackingEnabled(bool set)
+void VehicleCameraControl::toggleTracking()
 {
-    if (_trackingEnabled == set) {
-        return;
-    }
-    _trackingEnabled = set;
-    if (!set) {
+    switch (_trackingState) {
+    case TRACKING_OFF:
+        _setTrackingState(TRACKING_CHOOSING);
+        break;
+    case TRACKING_CHOOSING:
+        _setTrackingState(TRACKING_OFF);
+        break;
+    case TRACKING_ACTIVE:
         stopTracking();
+        break;
     }
-    emit trackingEnabledChanged();
+}
+
+void VehicleCameraControl::_setTrackingState(TrackingState state)
+{
+    _trackingAccepted = false;
+    if (_trackingState != state) {
+        _trackingState = state;
+        emit trackingStateChanged();
+    }
 }
 
 void VehicleCameraControl::startTrackingRect(QRectF rec)
@@ -2500,6 +2524,7 @@ void VehicleCameraControl::startTrackingRect(QRectF rec)
     qCDebug(VehicleCameraControlLog) << "Start Tracking (Rectangle: [" << static_cast<float>(rec.x()) << ", " << static_cast<float>(rec.y()) << "] - ["
                                      << static_cast<float>(rec.x() + rec.width()) << ", " << static_cast<float>(rec.y() + rec.height()) << "]";
 
+    _setTrackingState(TRACKING_ACTIVE);
     _vehicle->sendMavCommand(_compID, MAV_CMD_CAMERA_TRACK_RECTANGLE, true, static_cast<float>(rec.x()), static_cast<float>(rec.y()), static_cast<float>(rec.x() + rec.width()),
                              static_cast<float>(rec.y() + rec.height()));
 
@@ -2516,6 +2541,7 @@ void VehicleCameraControl::startTrackingPoint(QPointF point, double radius)
     qCDebug(VehicleCameraControlLog) << "Start Tracking (Point: [" << static_cast<float>(point.x()) << ", " << static_cast<float>(point.y())
                                      << "], Radius:  " << static_cast<float>(radius);
 
+    _setTrackingState(TRACKING_ACTIVE);
     _vehicle->sendMavCommand(_compID, MAV_CMD_CAMERA_TRACK_POINT, true, static_cast<float>(point.x()), static_cast<float>(point.y()), static_cast<float>(radius));
 
     _requestTrackingStatus();
@@ -2543,6 +2569,7 @@ void VehicleCameraControl::stopTracking()
         _trackingImageIsPoint = false;
         emit trackingImageIsPointChanged();
     }
+    _setTrackingState(TRACKING_OFF);
 }
 
 void VehicleCameraControl::_requestTrackingStatus()

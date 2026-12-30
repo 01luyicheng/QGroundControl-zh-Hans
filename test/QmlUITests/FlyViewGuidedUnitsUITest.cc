@@ -1,7 +1,6 @@
 #include "FlyViewGuidedUnitsUITest.h"
 
 #include <QtCore/QRegularExpression>
-#include <QtCore/QScopeGuard>
 #include <QtQuick/QQuickItem>
 #include <QtTest/QTest>
 
@@ -12,7 +11,7 @@
 #include "UnitsSettings.h"
 #include "Vehicle.h"
 
-UT_REGISTER_TEST(FlyViewGuidedUnitsUITest, TestLabel::Integration)
+UT_REGISTER_TEST(FlyViewGuidedUnitsUITest)
 
 namespace {
 
@@ -23,8 +22,6 @@ constexpr double kFeetToMeters = 0.3048;
 void FlyViewGuidedUnitsUITest::_testSliderFollowsUnitsChange()
 {
     Fact* const verticalUnitsFact = SettingsManager::instance()->unitsSettings()->verticalDistanceUnits();
-    const QVariant savedUnits = verticalUnitsFact->rawValue();
-    const auto restoreUnits = qScopeGuard([verticalUnitsFact, savedUnits] { verticalUnitsFact->setRawValue(savedUnits); });
     verticalUnitsFact->setRawValue(UnitsSettings::VerticalDistanceUnitsMeters);
 
     runWithMockLink(
@@ -33,14 +30,11 @@ void FlyViewGuidedUnitsUITest::_testSliderFollowsUnitsChange()
             // Home position arrives on MockLink's first 1Hz tick and is required for the PX4 AMSL conversion
             QVERIFY_TRUE_WAIT(vehicle->homePosition().isValid() && !qIsNaN(vehicle->homePosition().altitude()), TestTimeout::shortMs());
 
-            // The airborne transition creates QGCPressure, which warns on hosts without a pressure backend
-            ignoreLogMessage("Utilities.QGCSensors", QtWarningMsg, QRegularExpression(QStringLiteral("Failed to connect to pressure backend")));
-            ignoreLogMessage("Utilities.QGCSensors", QtWarningMsg, QRegularExpression(QStringLiteral("Error Initializing Pressure Sensor")));
             vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_NAV_TAKEOFF, false /* showError */, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 10.0f /* altitude */);
             QVERIFY_TRUE_WAIT(vehicle->airborne(), TestTimeout::longMs());
 
             // Off-center so the click can't land on the vehicle icon (map is centered on the vehicle)
-            QVERIFY(clickItemFraction(QStringLiteral("flyViewGeoMapAdapter"), 0.35, 0.65));
+            QVERIFY(clickItemFraction(QStringLiteral("flyViewMapAdapter"), 0.35, 0.65));
             QVERIFY(clickButton(QStringLiteral("mapClickROI")));
             QVERIFY(verifyVisibility(QStringLiteral("guidedValueSlider"), true, QStringLiteral("after choosing ROI")));
             QQuickItem* const slider = findVisibleItem(_rootItem, QStringLiteral("guidedValueSlider"));
@@ -72,7 +66,7 @@ void FlyViewGuidedUnitsUITest::_testSliderFollowsUnitsChange()
             mockLink->clearReceivedMavCommandCounts();
 
             // Confirm by emitting the delay button's activated signal instead of simulating press-and-hold
-            QQuickItem* const confirmButton = findVisibleItem(_rootItem, QStringLiteral("guidedActionConfirmButton"), 3000);
+            QQuickItem* const confirmButton = findVisibleItem(_rootItem, QStringLiteral("guidedActionConfirmButton"));
             QVERIFY2(confirmButton, "Guided action confirm button never became visible");
             QVERIFY(QMetaObject::invokeMethod(confirmButton, "activated"));
 

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from typing import TYPE_CHECKING, Any
 
-from ..._helpers import REPO_ROOT, get_steps, load_workflow
+from ..._helpers import REPO_ROOT, load_workflow
 from .._workflows import local_action
 
 if TYPE_CHECKING:
@@ -80,6 +80,17 @@ def _effective_configure_cache_value(
         return None
 
     return resolve(name, frozenset())
+
+
+def _effective_test_exclude(test_presets: dict[str, dict[str, Any]], name: str) -> str:
+    """The label expression test preset *name* excludes, its own or its parents'."""
+    preset = test_presets[name]
+    if label := preset.get("filter", {}).get("exclude", {}).get("label"):
+        return label
+    return next(
+        filter(None, (_effective_test_exclude(test_presets, p) for p in _inherited_names(preset))),
+        "",
+    )
 
 
 def test_every_visible_configure_preset_has_build_and_workflow_presets() -> None:
@@ -280,7 +291,7 @@ def test_android_preset_resolves_minimum_sdk_before_loading_toolchain(tmp_path: 
 def test_windows_qt_architectures_use_one_msvc_generation() -> None:
     sources = (
         REPO_ROOT / "tools/ci/planning/android_matrix.py",
-        REPO_ROOT / ".github/workflows/windows.yml",
+        REPO_ROOT / "tools/ci/planning/windows_matrix.py",
     )
     generations = {
         generation
@@ -309,12 +320,35 @@ def test_developer_debug_presets_keep_full_debug_info_and_per_file_builds() -> N
             )
 
 
-def test_sanitizer_job_excludes_the_labels_its_test_preset_excludes() -> None:
-    # `ctest --preset Linux-sanitizers` locally and CI's sanitizer leg must skip the same tests.
-    steps = get_steps(load_workflow("linux.yml"), "debug-validation")
-    (tests,) = (step for step in steps if local_action(step) == "test-phase")
-    excluded = _load_preset_graph()["test"]["Linux-sanitizers"]["filter"]["exclude"]["label"]
-    assert f"'{excluded}'" in tests["with"]["exclude-labels"]
+def test_linux_test_legs_match_their_presets() -> None:
+    # `ctest --preset <preset>` locally and CI's leg must skip the same tests.
+    job = load_workflow("linux.yml")["jobs"]["debug-validation"]
+    (tests,) = (step for step in job["steps"] if local_action(step) == "test-phase")
+    assert tests["with"]["exclude-labels"] == "${{ matrix.exclude-labels }}"
+    presets = _load_preset_graph()
+    legs = {
+        leg["preset"]: (leg["build-type"], leg["exclude-labels"])
+        for leg in job["strategy"]["matrix"]["include"]
+    }
+    assert legs == {
+        name: (
+            _effective_configure_cache_value(presets["configure"], name, "CMAKE_BUILD_TYPE"),
+            _effective_test_exclude(presets["test"], name),
+        )
+        for name in ("Linux-coverage", "Linux-sanitizers", "Linux-tsan", "Linux-release-tests")
+    }
+
+
+def test_configure_presets_do_not_share_a_build_directory() -> None:
+    names: dict[str, str] = {}
+    for name, preset in _load_preset_graph()["configure"].items():
+        if preset.get("hidden"):
+            continue
+        # macOS and Windows ignore case, and a build in build/ puts its output in build/Release and so on.
+        directory = preset["binaryDir"].casefold()
+        assert directory not in names, f"{name} and {names[directory]} both build in {directory}"
+        names[directory] = name
+        assert not directory.endswith(("/debug", "/release", "/relwithdebinfo", "/minsizerel"))
 
 
 def test_sanitizer_preset_supplies_ci_runtime_options_to_every_test(tmp_path: Path) -> None:

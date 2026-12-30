@@ -5,7 +5,7 @@
 #include <QtCore/QPointF>
 #include <QtCore/QRectF>
 #include <QtCore/QSizeF>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "FactGroup.h"
 #include "MAVLinkEnums.h"
@@ -64,21 +64,16 @@ class MavlinkCameraControlInterface : public FactGroup
     Q_PROPERTY(qreal               focusLevel            READ focusLevel            WRITE setFocusLevel       NOTIFY focusLevelChanged)
     Q_PROPERTY(QStringList         activeSettings        READ activeSettings                                  NOTIFY activeSettingsChanged)
     Q_PROPERTY(StorageStatus       storageStatus         READ storageStatus                                   NOTIFY storageStatusChanged)
-    Q_PROPERTY(qreal               photoLapse            READ photoLapse            WRITE setPhotoLapse       NOTIFY photoLapseChanged)
-    Q_PROPERTY(int                 photoLapseCount       READ photoLapseCount       WRITE setPhotoLapseCount  NOTIFY photoLapseCountChanged)
     Q_PROPERTY(PhotoCaptureMode    photoCaptureMode      READ photoCaptureMode      WRITE setPhotoCaptureMode NOTIFY photoCaptureModeChanged)
     Q_PROPERTY(int                 currentStream         READ currentStream         WRITE setCurrentStream    NOTIFY currentStreamChanged)
     Q_PROPERTY(bool                autoStream            READ autoStream                                      NOTIFY autoStreamChanged)
     Q_PROPERTY(QmlObjectListModel* streams               READ streams                                         NOTIFY streamsChanged)
     Q_PROPERTY(QGCVideoStreamInfo* currentStreamInstance READ currentStreamInstance                           NOTIFY currentStreamChanged)
-    Q_PROPERTY(QGCVideoStreamInfo* thermalStreamInstance READ thermalStreamInstance                           NOTIFY thermalStreamChanged)
     Q_PROPERTY(quint32             recordTime            READ recordTime                                      NOTIFY recordTimeChanged)
     Q_PROPERTY(QString             recordTimeStr         READ recordTimeStr                                   NOTIFY recordTimeChanged)
     Q_PROPERTY(QStringList         streamLabels          READ streamLabels                                    NOTIFY streamLabelsChanged)
-    Q_PROPERTY(ThermalViewMode     thermalMode           READ thermalMode           WRITE setThermalMode      NOTIFY thermalModeChanged)
-    Q_PROPERTY(double              thermalOpacity        READ thermalOpacity        WRITE setThermalOpacity   NOTIFY thermalOpacityChanged)
     // Camera tracking properties
-    Q_PROPERTY(bool                trackingEnabled       READ trackingEnabled       WRITE setTrackingEnabled  NOTIFY trackingEnabledChanged)
+    Q_PROPERTY(TrackingState       trackingState         READ trackingState                                   NOTIFY trackingStateChanged)
     Q_PROPERTY(bool                trackingImageIsActive READ trackingImageIsActive                           NOTIFY trackingImageIsActiveChanged)
     Q_PROPERTY(bool                trackingImageIsPoint  READ trackingImageIsPoint                            NOTIFY trackingImageIsPointChanged)
     Q_PROPERTY(QRectF              trackingImageRect     READ trackingImageRect                               NOTIFY trackingImageRectChanged)
@@ -144,14 +139,13 @@ public:
     };
     Q_ENUM(StorageStatus)
 
-    enum ThermalViewMode
+    enum TrackingState
     {
-        THERMAL_OFF = 0,
-        THERMAL_BLEND,
-        THERMAL_FULL,
-        THERMAL_PIP,
+        TRACKING_OFF = 0,
+        TRACKING_CHOOSING,  ///< The user is to choose a target on the video
+        TRACKING_ACTIVE,    ///< The camera was given a target
     };
-    Q_ENUM(ThermalViewMode)
+    Q_ENUM(TrackingState)
 
     Q_INVOKABLE virtual void setCameraModeVideo() = 0;
     Q_INVOKABLE virtual void setCameraModePhoto() = 0;
@@ -174,6 +168,8 @@ public:
     Q_INVOKABLE virtual void startTrackingRect(QRectF rec) = 0;
     Q_INVOKABLE virtual void startTrackingPoint(QPointF point, double radius) = 0;
     Q_INVOKABLE virtual void stopTracking() = 0;
+    /// Has the user choose a target, or ends that or the tracking.
+    Q_INVOKABLE virtual void toggleTracking() = 0;
 
     virtual int version() const = 0;
     virtual QString modelName() const = 0;
@@ -182,6 +178,8 @@ public:
     virtual qreal focalLength() const = 0;
     virtual QSizeF sensorSize() const = 0;
     virtual QSize resolution() const = 0;
+    /// The gimbal device the camera is on: its component id, or 1 to 6 for one without its own. 0: none is known.
+    virtual uint8_t gimbalDeviceId() const = 0;
     virtual bool canRecordVideo() const = 0;
     virtual bool canTakePhoto() const = 0;
     virtual bool hasModes() const = 0;
@@ -201,11 +199,7 @@ public:
     virtual int compID() const = 0;
     virtual bool isBasic() const = 0;
 
-    virtual PhotoCaptureMode photoCaptureMode() const { return _photoCaptureMode; }
-
-    virtual qreal photoLapse() const { return _photoLapse; }
-
-    virtual int photoLapseCount() const { return _photoLapseCount; }
+    virtual PhotoCaptureMode photoCaptureMode() const { return PHOTO_CAPTURE_SINGLE; }
 
     virtual CameraMode cameraMode() const { return _cameraMode; }
 
@@ -222,7 +216,13 @@ public:
 
     virtual QmlObjectListModel* streams() = 0;
     virtual QGCVideoStreamInfo* currentStreamInstance() = 0;
-    virtual QGCVideoStreamInfo* thermalStreamInstance() = 0;
+    /// How wide and high an angle the picture of @p stream covers, in degrees, as the camera sends it. Null stands for
+    /// a camera without streams. Empty where the camera doesn't report it.
+    virtual QSizeF fieldOfView(const QGCVideoStreamInfo* stream) const = 0;
+    /// The streams the user can select from, those QGC can play, in the order of streamLabels(): the ones in visible
+    /// light before the thermal ones.
+    virtual QList<QGCVideoStreamInfo*> selectableStreams() const = 0;
+    /// The index in selectableStreams() of the current one.
     virtual int currentStream() const = 0;
     virtual void setCurrentStream(int stream) = 0;
     /// Names the streams on display besides the current one, by their stream ids. The camera is asked to transmit
@@ -245,20 +245,12 @@ public:
 
     virtual QStringList streamLabels() const = 0;  ///< Stream names to show the user (for selection)
 
-    virtual ThermalViewMode thermalMode() const = 0;
-    virtual void setThermalMode(ThermalViewMode mode) = 0;
-    virtual double thermalOpacity() const = 0;
-    virtual void setThermalOpacity(double val) = 0;
-
     virtual void setZoomLevel(qreal level) = 0;
     virtual void setFocusLevel(qreal level) = 0;
     virtual void setCameraMode(CameraMode cameraMode) = 0;
     virtual void setPhotoCaptureMode(PhotoCaptureMode mode) = 0;
-    virtual void setPhotoLapse(qreal interval) = 0;
-    virtual void setPhotoLapseCount(int count) = 0;
 
-    virtual bool trackingEnabled() const = 0;
-    virtual void setTrackingEnabled(bool set) = 0;
+    virtual TrackingState trackingState() const = 0;
 
     virtual bool trackingImageIsActive() const = 0;
     virtual bool trackingImageIsPoint() const = 0;
@@ -274,6 +266,7 @@ public:
     virtual void handleCameraCaptureStatus(const mavlink_camera_capture_status_t& cameraCaptureStatus) = 0;
     virtual void handleParamExtAck(const mavlink_param_ext_ack_t& paramExtAck) = 0;
     virtual void handleParamExtValue(const mavlink_param_ext_value_t& paramExtValue) = 0;
+    virtual void handleCameraFovStatus(const mavlink_camera_fov_status_t& fovStatus) = 0;
     virtual void handleCameraSettings(const mavlink_camera_settings_t& settings) = 0;
     virtual void handleStorageInformation(const mavlink_storage_information_t& storageInformation) = 0;
     virtual void handleTrackingImageStatus(const mavlink_camera_tracking_image_status_t& trackingImageStatus) = 0;
@@ -284,14 +277,14 @@ public:
     QString captureImageStatusToStr(uint8_t image_status);
     QString captureVideoStatusToStr(uint8_t video_status);
     QString storageStatusToStr(uint8_t status);
+    /// A recording time as minutes and seconds, with hours ahead of them only from the first hour on: 00:05, 1:02:03
+    static QString recordTimeToString(quint32 milliseconds);
 
 signals:
     void infoChanged();
     void videoCaptureStatusChanged();
     void photoCaptureStatusChanged();
     void photoCaptureModeChanged();
-    void photoLapseChanged();
-    void photoLapseCountChanged();
     void cameraModeChanged();
     void activeSettingsChanged();
     void storageFreeChanged();
@@ -303,18 +296,17 @@ signals:
     void focusLevelChanged();
     void streamsChanged();
     void currentStreamChanged();
-    void thermalStreamChanged();
     void autoStreamChanged();
     void recordTimeChanged();
     void streamLabelsChanged();
-    void trackingEnabledChanged();
+    void trackingStateChanged();
+    /// The camera lost its target, which ended the tracking.
+    void trackingLost();
     void trackingImageIsActiveChanged();
     void trackingImageIsPointChanged();
     void trackingImageRectChanged();
     void trackingImagePointChanged();
     void trackingImageRadiusChanged();
-    void thermalModeChanged();
-    void thermalOpacityChanged();
     void storageStatusChanged();
     void captureVideoStateChanged();
     void capturePhotosStateChanged();
@@ -349,8 +341,5 @@ protected:
     CameraMode _cameraMode = CAM_MODE_UNDEFINED;
     VideoCaptureStatus _videoCaptureStatusValue = VIDEO_CAPTURE_STATUS_STOPPED;
     PhotoCaptureStatus _photoCaptureStatusValue = PHOTO_CAPTURE_IDLE;
-    PhotoCaptureMode _photoCaptureMode = PHOTO_CAPTURE_SINGLE;
-    qreal _photoLapse = 1.0;
-    int _photoLapseCount = 0;
     QTimer _videoRecordTimeUpdateTimer;
 };

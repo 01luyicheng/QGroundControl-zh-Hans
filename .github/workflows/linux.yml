@@ -53,16 +53,12 @@ jobs:
     env:
       QGC_APPIMAGE_UPDATE_INFORMATION: >-
         ${{ github.repository == 'mavlink/qgroundcontrol' && format('gh-releases-zsync|mavlink|qgroundcontrol|latest|{0}.AppImage.zsync', matrix.package) || '' }}
-      # The repository variable QGC_COMPILER_CACHE=sccache pilots sccache on RunsOn S3
-      # (.github/ci-notes/caching.md#sccache-pilot).
-      QGC_COMPILER_CACHE: ${{ vars.QGC_COMPILER_CACHE }}
 
     permissions:
       contents: read
       id-token: write
       attestations: write
       actions: read
-      checks: write
 
     strategy:
       fail-fast: false
@@ -102,12 +98,12 @@ jobs:
         uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2.7.1
         with:
           show_costs: summary
-          sccache: ${{ vars.QGC_COMPILER_CACHE == 'sccache' && 's3' || '' }}
 
       - name: Checkout repo
         uses: actions/checkout@v7
         with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+          # A pull request's changed lines need its merge commit's parents.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
           persist-credentials: false
 
       - name: Build Setup
@@ -120,17 +116,36 @@ jobs:
       - name: Install Dependencies
         uses: ./.github/actions/install-dependencies
 
+      # The AppImage ships the GStreamer version the other platforms' packages do, not Ubuntu 24.04's 1.24.2.
+      - name: Build GStreamer
+        id: gstreamer
+        uses: ./.github/actions/build-gstreamer
+
       - name: Configure
         uses: ./.github/actions/cmake-configure
         with:
           preset: ${{ matrix.arch == 'linux_gcc_arm64' && 'Linux-arm64' || 'Linux' }}
-          extra-args: -DQGC_APPIMAGE_UPDATE_INFORMATION=${{ env.QGC_APPIMAGE_UPDATE_INFORMATION }}
+          extra-args: >-
+            -DGStreamer_ROOT_DIR=${{ steps.gstreamer.outputs.root-dir }}
+            -DQGC_APPIMAGE_UPDATE_INFORMATION=${{ env.QGC_APPIMAGE_UPDATE_INFORMATION }}
+            -DQGC_BUILD_PORTABLE_TESTS=${{ matrix.arch == 'linux_gcc_arm64' && 'ON' || 'OFF' }}
 
       - name: Build
         id: build
         uses: ./.github/actions/cmake-build
         with:
-          reviewdog: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
+          annotate-warnings: 'true'
+
+      # The Debug test legs are x64 only.
+      - name: Run portable tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.arch == 'linux_gcc_arm64' }}
+        uses: ./.github/actions/run-unit-tests
+        with:
+          include-labels: Portable
+          junit-output: junit-portable.xml
+          ctest-output: portable-output.txt
+          report-name: Portable tests (${{ matrix.host }})
+          artifact-name: test-results-portable-${{ matrix.host }}
 
       - name: Verify Executable
         uses: ./.github/actions/verify-executable
@@ -141,20 +156,17 @@ jobs:
         if: matrix.arch == 'linux_gcc_64'
         run: |
           python3 "${GITHUB_WORKSPACE}/tools/ci/reporting/size_analysis.py" \
-            --binary "${RUNNER_TEMP}/build/Release/QGroundControl" --install-bloaty
+            --binary "${RUNNER_TEMP}/build/Release/QGroundControl"
 
       - name: Create AppImage
         working-directory: ${{ runner.temp }}/build
         run: cmake --install . --config Release
 
-      # Known issue: Ubuntu's libavcodec, loaded by the bundled gst-libav plugin, pulls GPL x264 and x265
-      # into the AppImage, so its GPL findings only warn (.github/ci-notes/reporting.md#artifact-report).
       - name: Report AppImage contents
         uses: ./.github/actions/artifact-report
         with:
           package: ${{ runner.temp }}/build/${{ matrix.package }}.AppImage
           artifact-name: ${{ matrix.package }}
-          gpl-findings: warn
 
       - name: Verify AppImage
         uses: ./.github/actions/verify-executable
@@ -236,7 +248,7 @@ jobs:
           --appimage "${RUNNER_TEMP}/appimage/QGroundControl-x86_64.AppImage" --image "${IMAGE}"
 
   debug-validation:
-    name: ${{ matrix.mode == 'coverage' && 'Test + Coverage linux_gcc_64 Debug' || 'Sanitizers linux_gcc_64 Debug (ASan+UBSan)' }}
+    name: ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.should_build == 'true'
     runs-on: >-
@@ -256,7 +268,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [coverage, sanitizers]
+        # Each leg excludes the labels its test preset excludes (test_cmake_presets.py).
+        include:
+          - mode: coverage
+            name: Test + Coverage linux_gcc_64 Debug
+            preset: Linux-coverage
+            build-type: Debug
+            exclude-labels: Flaky|Network
+          - mode: sanitizers
+            name: Sanitizers linux_gcc_64 Debug (ASan+UBSan)
+            preset: Linux-sanitizers
+            build-type: Debug
+            exclude-labels: Flaky|Network|NoSanitizer
+          - mode: tsan
+            name: ThreadSanitizer linux_gcc_64 Debug
+            preset: Linux-tsan
+            build-type: Debug
+            exclude-labels: Flaky|Network|NoSanitizer|NoThreadSanitizer
+          # Optimized and without assertions, like the packages
+          - mode: release
+            name: Test linux_gcc_64 Release
+            preset: Linux-release-tests
+            build-type: Release
+            exclude-labels: Flaky|Network
 
     defaults:
       run:
@@ -281,9 +315,11 @@ jobs:
         with:
           show_costs: summary
 
+      # A pull request's merge commit and its parents hold the lines that qmllint reports on.
       - name: Checkout repo
         uses: actions/checkout@v7
         with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
 
       - name: Build Setup
@@ -291,23 +327,35 @@ jobs:
         with:
           qt-host: linux
           qt-arch: linux_gcc_64
-          build-type: Debug
+          build-type: ${{ matrix.build-type }}
           cache-variant: ${{ matrix.mode }}
           python-groups: ${{ matrix.mode == 'coverage' && 'scripts,coverage' || 'scripts' }}
 
       - name: Install Dependencies
         uses: ./.github/actions/install-dependencies
 
+      # The sanitizers and Release test the GStreamer that the AppImage ships, coverage Ubuntu 24.04's 1.24.2, the oldest QGC supports.
+      - name: Build GStreamer
+        id: gstreamer
+        if: matrix.mode == 'sanitizers' || matrix.mode == 'release'
+        uses: ./.github/actions/build-gstreamer
+
       - name: Configure
         uses: ./.github/actions/cmake-configure
         with:
-          # Both presets use line tables (-g1) and unity builds of QGC targets: full -g costs ~17% compile CPU
-          # and ~3.5x object size, and unity halves compile CPU. Release jobs stay non-unity because they ship.
-          preset: ${{ matrix.mode == 'coverage' && 'Linux-coverage' || 'Linux-sanitizers' }}
+          # The Debug presets use line tables (-g1): full -g costs ~17% compile CPU and ~3.5x object size. All use
+          # unity builds of QGC targets, which halve compile CPU. The jobs that package stay non-unity.
+          preset: ${{ matrix.preset }}
+          extra-args: ${{ steps.gstreamer.outputs.root-dir && format('-DGStreamer_ROOT_DIR={0}', steps.gstreamer.outputs.root-dir) || '' }}
 
       - name: Build
         id: build
         uses: ./.github/actions/cmake-build
+
+      # GCC 13's ThreadSanitizer cannot map its shadow memory with more random address bits.
+      - name: Limit address randomization
+        if: matrix.mode == 'tsan'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
 
       - name: Run and report tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -315,9 +363,7 @@ jobs:
         # Sanitizer runtime options come from CTest (cmake/QGCTest.cmake), as in local runs.
         with:
           suite: linux-${{ matrix.mode }}
-          # Instrumented integration tests run slower; at one per CPU MissionControllerTest exceeds its timeout.
-          integration-parallel: ${{ matrix.mode == 'coverage' && '2' || 'auto' }}
-          exclude-labels: ${{ matrix.mode == 'sanitizers' && 'Flaky|Network|NoSanitizer' || 'Flaky|Network' }}
+          exclude-labels: ${{ matrix.exclude-labels }}
           upload-codecov: ${{ vars.CODECOV_TEST_ANALYTICS == 'true' }}
 
       # coverage_report.py fails when the tests produced no .gcda files.
@@ -370,6 +416,30 @@ jobs:
         if: ${{ !cancelled() && matrix.mode == 'coverage' }}
         run: python3 "${GITHUB_WORKSPACE}/tools/translations/qgc_lupdate.py" --check
 
+      # Only a finished build has the types that QML files use. Findings are warnings in the PR comment.
+      - name: Run qmllint
+        id: qmllint
+        if: >-
+          ${{ !cancelled() && steps.build.outcome == 'success' && matrix.mode == 'coverage' &&
+          github.event_name == 'pull_request' }}
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          python3 "${GITHUB_WORKSPACE}/tools/analyze.py" --tool qmllint --qml-build
+          --build-dir "${RUNNER_TEMP}/build" --step-summary --advisory
+
+      - name: Upload qmllint output
+        if: ${{ !cancelled() && steps.qmllint.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qmllint-output
+          path: |
+            ${{ runner.temp }}/build/qmllint-timings.json
+            ${{ runner.temp }}/build/qmllint-diagnostics.json
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run normally excluded tests
         id: excluded
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.mode == 'coverage' && github.event_name == 'workflow_dispatch' }}
@@ -389,10 +459,8 @@ jobs:
         uses: ./.github/actions/debug-runner
 
   # The custom-example overlay changes the app name and feature set, global compile definitions, so it is its own
-  # build. Pull requests unit-test and boot the Debug variant (the stock legs run the integration suites); pushes also
-  # package and boot the Release AppImage.
-  # One Debug build of the custom-example overlay: unit tests and a build-tree boot on every event, and
-  # outside pull requests its stripped AppImage too. The stock Release legs cover Release compiles.
+  # build. One Debug build: unit tests and a build-tree boot on every event, and outside pull requests its stripped
+  # AppImage too. The stock legs run the integration suites and cover Release compiles.
   custom-plugin:
     name: Custom Plugin
     needs: changes
@@ -454,8 +522,15 @@ jobs:
       - name: Configure
         uses: ./.github/actions/cmake-configure
         with:
-          preset: Linux-debug
-          extra-args: -DQGC_CUSTOM_DIR=custom-example
+          preset: Linux-custom
+
+      # This is the only job that builds and tests the video code without any GPU path.
+      - name: Require no GPU path in the build
+        run: |
+          if grep -- "-- QGCGStreamer: .* zero-copy GPU path enabled" "${RUNNER_TEMP}/build/cmake-configure.log"; then
+            echo "::error::A GPU path is still enabled in the build without GPU paths"
+            exit 1
+          fi
 
       - name: Build
         id: build
@@ -501,104 +576,12 @@ jobs:
         timeout-minutes: 15
         uses: ./.github/actions/debug-runner
 
-  # No other job compiles the build with no GPU path at all, which is what configure produces where
-  # it finds the GStreamer pieces of none. This one compiles the GStreamer module, the application's
-  # GStreamer sources and the GStreamer tests that way and runs nothing.
-  no-gpu-path:
-    name: Video without GPU paths (compile)
-    needs: changes
-    if: needs.changes.outputs.should_build == 'true'
-    runs-on: >-
-      ${{
-        github.repository_owner == 'mavlink' &&
-        format('runs-on={0}-no-gpu-path-{1}-{2}/runner=linux-x64-tester',
-          github.run_id, github.run_attempt, strategy.job-index) ||
-        'ubuntu-24.04'
-      }}
-    timeout-minutes: 30
-
-    permissions:
-      actions: read
-      contents: read
-
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      # The Harden-Runner community tier audits GitHub-hosted runners only, not RunsOn.
-      - name: Harden Runner
-        if: runner.environment == 'github-hosted'
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - name: Record build timeline
-        uses: Kesin11/actions-timeline@460b1f8a750077029ad3589824d371b200e91dcf # v3.2.1
-        continue-on-error: true
-        with:
-          show-waiting-runner: true
-
-      - name: Enable RunsOn magic cache
-        uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2.7.1
-        with:
-          show_costs: summary
-
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      # A variant of its own: the build saves no compiler cache, and must not restore another leg's.
-      - name: Build Setup
-        uses: ./.github/actions/build-setup
-        with:
-          qt-host: linux
-          qt-arch: linux_gcc_64
-          build-type: Debug
-          cache-variant: no-gpu-path
-
-      - name: Install Dependencies
-        uses: ./.github/actions/install-dependencies
-
-      - name: Configure without GPU paths
-        uses: ./.github/actions/cmake-configure
-        with:
-          preset: Linux-debug
-          extra-args: -DQGC_GST_ENABLE_GPU_PATHS=OFF
-
-      - name: Require no GPU path in the build
-        run: |
-          if grep -- "-- QGCGStreamer: .* zero-copy GPU path enabled" "${RUNNER_TEMP}/build/cmake-configure.log"; then
-            echo "::error::A GPU path is still enabled in the build without GPU paths"
-            exit 1
-          fi
-
-      - name: Build without GPU paths
-        uses: ./.github/actions/cmake-build
-        with:
-          target: QGCGStreamer
-
-      # The module's definitions are PUBLIC: the application's GStreamer sources and the GStreamer
-      # tests compile with them too. Those belong to the application and the test target, which
-      # are not built here: their object files are.
-      - name: Compile the application's GStreamer sources and tests without GPU paths
-        uses: ./.github/actions/cmake-build
-        with:
-          objects-under: src/VideoManager/GStreamer test/VideoManager/GStreamer
-
-      - name: Debug failed runner
-        if: ${{ failure() && !cancelled() && inputs.debug_runner && github.ref_type == 'branch' }}
-        timeout-minutes: 15
-        uses: ./.github/actions/debug-runner
-
   # The check a ruleset should require (none does today): a skipped matrix job reports an
   # unexpanded name, so this job has the stable one. always(): a skipped gate would count as passing.
   linux-ok:
     name: Linux
     if: always()
-    needs: [changes, build, appimage-distros, debug-validation, custom-plugin, no-gpu-path]
+    needs: [changes, build, appimage-distros, debug-validation, custom-plugin]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -611,5 +594,5 @@ jobs:
       - name: Require every leg to pass
         uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
-          allowed-skips: build, appimage-distros, debug-validation, custom-plugin, no-gpu-path
+          allowed-skips: build, appimage-distros, debug-validation, custom-plugin
           jobs: ${{ toJSON(needs) }}

@@ -22,11 +22,61 @@ Vehicle messages now have a read/unread state. Unread messages are shown in bold
 Press **Mark as Read** to mark them read while keeping the messages, instead of having to delete them. **Clear** still deletes them.
 See [Vehicle Messages](../fly_view/fly_view_toolbar.md#vehicle-messages) for details.
 
+### Compact Toolbar
+
+The Fly View toolbar is smaller and partly see-through, and controls sit closer to the window edges, which leaves more space for video and the map to show through.
+An icon for the vehicle type replaces the status text, such as **Ready** or **Flying**. The color behind the icon shows the status, and clicking it shows the text at the top of the dropdown.
+The text is still shown in the toolbar when no vehicle is connected or communication is lost.
+See [Flight Status](../fly_view/fly_view_toolbar.md#flight-status) for details.
+
+### Camera Panel
+
+Camera, gimbal and video settings are now in one panel, with a tab for each.
+The camera strip, now in the top right corner below the toolbar, opens it, and now also shows the video's frame rate and the gimbal's status, in place of the **Video** and **Gimbal** toolbar indicators.
+Gimbal angles are no longer shown there, but can be added to the instrument panel.
+The camera's photo and video controls now stay visible in full screen video.
+A camera's thermal stream is now a video stream like any other: it can be shown in a [tile](../fly_view/video.md#video-tiles), and a tap on the tile makes it the main picture. The thermal view modes are gone.
+On a vehicle with several gimbals, selecting a camera now also selects the gimbal it is on, when the camera reports it.
+See [Camera Tools](../fly_view/camera_tools.md) for details.
+
+### Map and Video Tiles
+
+The map and all videos are now tiles in one strip in the bottom left corner of the Fly View. Tap a tile to show it in the main view.
+This replaces the video switcher window. As with that window, you can resize or hide the tiles, and detach one to a window of its own.
+There is no longer a limit to the number of tiles: the strip scrolls when they don't fit. The **Video Tiles** setting is gone.
+By default each of the vehicle's cameras is shown with its current stream. Turn on the new **Show All Streams of Each Camera** video setting to see their other streams too, or turn off **Show All Cameras** to see only the current camera. The tiles' videos also play while the map has the main view, so each takes some of the link's bandwidth.
+See [Tiles](../fly_view/video.md#video-tiles) for details.
+
+### Video Scaling
+
+The video now shows the whole picture by default, with black bars where its shape differs from the window's. Before, it filled the window's height, which could cut off its sides.
+The **Video Scaling** setting replaces **Video Display Fit**. Choose **Fill Window** to have no bars and cut off what doesn't fit. **Fit Width** and **Fit Height** are gone, and change to **Whole Picture**.
+See [Video Display](../settings_view/video.md#video-display) for details.
+
+### Point the Gimbal from the Video
+
+Hold on a spot of the video to point the gimbal at it, or drag to move it.
+This replaces the **On-Screen Control** settings: it is always available when the vehicle has a gimbal, and a single click no longer moves the gimbal.
+See [Point the gimbal from the video](../fly_view/camera_tools.md#gimbal_video) for details.
+
+### Target Tracking
+
+The tracking button now lets you choose one target each time you press it. It turns green while the camera has a target.
+Tracking ends when you press it again, move the gimbal or the camera loses the target.
+See [Track a target](../fly_view/camera_tools.md#tracking) for details.
+
 ### Flight Status Severity Label
 
 The red count of critical messages on the **Flight Status** indicator is replaced by a label showing the most severe issue: **Error**, **Warning** or **Info**.
 It combines unread vehicle messages, health and arming checks, and an incomplete pre-flight checklist, so it stays shown until those issues are resolved, not just until messages are marked read.
 See [Flight Status Badges](../fly_view/fly_view_toolbar.md#flight-status-badges) for details.
+
+## Minimum Supported Firmware Versions
+
+QGroundControl now supports PX4 1.14 and ArduPilot 4.5 (ArduCopter, ArduPlane, ArduRover and ArduSub), and newer versions of each.
+A vehicle with older firmware still connects, but a warning that its version is unsupported and untested is shown.
+Workarounds for older versions are removed, so some setup pages and commands may no longer work correctly with them.
+See [Supported Firmware Versions](supported_firmware.md) for details.
 
 ## Vehicle Setup
 
@@ -55,6 +105,11 @@ Terrain elevation is not affected.
 To fix this, delete the cache once: in **Application Settings > Maps**, under **Offline Maps**, open **Default Tile Set** and press **Delete**.
 This also deletes the tile sets you created, so download those again afterwards.
 See [Maps](../settings_view/maps.md#offline-maps) for details. Other platforms are not affected.
+
+### Import Zipped Tile Sets
+
+**Import** under **Offline Maps** now also takes a ZIP archive that contains an exported tile set file, so you no longer have to unpack it first.
+See [Maps](../settings_view/maps.md#offline-maps) for details.
 
 ### Max Memory Cache Setting Removed
 
@@ -103,3 +158,13 @@ Custom code that needs terrain heights uses `TerrainElevation` (`src/Terrain/Ter
 
 Custom builds can now add their own pages to Application Settings, and replace, reposition, or remove the stock pages, using the same JSON-driven page generation as regular QGC — no hand-written settings QML required.
 See [Generated Settings Pages](../../qgc-dev-guide/views/settings_generation.md#custom-build-settings-pages) in the developer guide for details.
+
+### Compression API
+
+- `namespace Compression` (`Compression.h`) replaces `QGCCompression`.
+  It decompresses a stream with `decompressFileToFile()`, `decompressFileToMemory()` and `decompressDataToMemory()`, and extracts an archive with `extractArchive()`.
+  Each returns a `Compression::Outcome` in place of a `bool` or the data and `lastError()`, and every read into memory takes a size limit.
+  The functions of `CompressionJob` run an extraction or a decompression on a worker thread, as a `BackgroundJob`.
+- `QGCArchiveWatcher`, `QGCArchiveModel`, `QGCArchiveFile`, `QGCDecompressDevice` and `QGCArchiveDeviceBase` are removed, and so are archive listing, and the archive functions and properties of `FTPController`.
+- The build options `QGC_ENABLE_ZSTD`, `QGC_ENABLE_LZMA` (legacy `.lzma` streams), `QGC_ENABLE_7ZIP` and `QGC_ENABLE_TAR` are new and off by default, like `QGC_ENABLE_BZIP2` and `QGC_ENABLE_LZ4`: a default build reads gzip, xz and ZIP only.
+- `QGC_USE_SYSTEM_LIBS` now uses an installed zlib, liblzma or libarchive that is at least as new as QGroundControl needs, where it built the bundled copy without a word.

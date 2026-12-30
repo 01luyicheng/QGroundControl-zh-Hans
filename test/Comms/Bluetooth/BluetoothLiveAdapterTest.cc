@@ -48,22 +48,6 @@ static QString _firstAdapterAddressOrEmpty(const QVariantList& adapters)
     return QString();
 }
 
-void BluetoothLiveAdapterTest::init()
-{
-    UnitTest::init();
-
-    // Qt's Bluetooth stack emits environment-dependent warnings when BlueZ is
-    // unavailable or no adapter is present (e.g. headless CI). These are infrastructure
-    // noise, not behavior under test.
-    ignoreLogMessage("default", QtWarningMsg, QRegularExpression(QStringLiteral("Cannot find a compatible running Bluez")));
-    ignoreLogMessage("qt.bluetooth", QtWarningMsg, QRegularExpression(QStringLiteral("LE controller has invalid adapter")));
-    ignoreLogMessage("qt.bluetooth.bluez", QtInfoMsg, QRegularExpression(QStringLiteral("Missing CAP_NET_ADMIN")));
-    ignoreLogMessage("qt.bluetooth.bluez", QtWarningMsg,
-                     QRegularExpression(QStringLiteral("Cannot open HCI socket|Cannot determine bluetoothd version|"
-                                                       "Disabling Qt Bluetooth LE feature|Cannot find Bluez 5 adapter")));
-    ignoreLogMessage("qt.bluetooth.darwin", QtWarningMsg, QRegularExpression(QStringLiteral("no valid device found|Default Bluetooth controller is OFF")));
-}
-
 void BluetoothLiveAdapterTest::_testLiveAdapterSelectionAndState()
 {
     const QList<QBluetoothHostInfo> localHosts = _localAdaptersOrSkip();
@@ -152,13 +136,16 @@ void BluetoothLiveAdapterTest::_testLiveScanLifecycle()
     QVERIFY2(!adapterAddress.isEmpty(), "No valid adapter address exposed by BluetoothConfiguration");
     config.selectAdapter(adapterAddress);
 
+    if (!config.isAdapterPoweredOn()) {
+        QSKIP("Leave the local Bluetooth adapter powered off");
+    }
     config.startScan();
 
     // Exit as soon as the config reports scanning=true OR an error is emitted,
     // rather than polling every 100 ms for up to 5 s. QTRY_VERIFY pumps the
     // event loop on a tight default interval (~50 ms) so signals land
     // promptly; the timeout matches the previous upper bound.
-    QTRY_VERIFY_WITH_TIMEOUT(config.scanning() || (errorSpy.count() > 0), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(config.scanning() || (errorSpy.count() > 0), TestTimeout::mediumMs());
     const bool observedScanOrError = config.scanning() || (errorSpy.count() > 0);
     QVERIFY2(observedScanOrError, "Scan neither started nor produced an error within timeout");
 
@@ -174,9 +161,9 @@ void BluetoothLiveAdapterTest::_testLiveScanLifecycle()
         // Single bounded QTRY call replaces the previous spy.wait / fixed-delay wait
         // fallback pair — exits immediately once scanning is false, otherwise
         // times out at the same 3 s bound.
-        QTRY_VERIFY_WITH_TIMEOUT(!config.scanning(), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(!config.scanning(), TestTimeout::mediumMs());
         QVERIFY2(!config.scanning(), "Scan did not stop within timeout");
     }
 }
 
-UT_REGISTER_TEST(BluetoothLiveAdapterTest, TestLabel::Integration, TestLabel::Comms)
+UT_REGISTER_TEST(BluetoothLiveAdapterTest)

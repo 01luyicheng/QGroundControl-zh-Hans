@@ -14,7 +14,7 @@
 #include <QtCore/QTimer>
 #include <QtCore/QVariantList>
 #include <QtPositioning/QGeoCoordinate>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "QGCMAVLink.h"
 #include "VehicleFactGroup.h"
@@ -22,7 +22,6 @@
 
 class Actuators;
 class HealthAndArmingCheckReport;
-class MAVLinkStreamConfig;
 class QGCMapCircle;
 class QJsonDocument;
 class QmlObjectListModel;
@@ -110,6 +109,7 @@ class Vehicle : public VehicleFactGroup, public VehicleTypes
     friend class SendMavCommandWithSignallingTest;  // Unit test
     friend class SendMavCommandWithHandlerTest;     // Unit test
     friend class RequestMessageTest;                // Unit test
+    friend class VehicleTest;                       // Unit test
     friend class RetryableRequestMessageStateTest;  // Unit test
 #endif
     friend class GimbalController;                  // Allow GimbalController to call _addFactGroup
@@ -631,6 +631,9 @@ public:
     ///
     bool isMavCommandPending(int targetCompId, MAV_CMD command);
 
+    /// Every command which is pending, for test diagnostics
+    QStringList pendingMavCommands() const;
+
     /// Same as sendMavCommand but available from Qml.
     Q_INVOKABLE void sendCommand(int compId, int command, bool showError, double param1 = 0.0, double param2 = 0.0, double param3 = 0.0, double param4 = 0.0, double param5 = 0.0,
                                  double param6 = 0.0, double param7 = 0.0);
@@ -926,7 +929,6 @@ private:
     void _writeCsvLine();
     void _flightTimerStart();
     void _flightTimerStop();
-    void _setMessageInterval(int messageId, int rate);
     bool setFlightModeCustom(const QString& flightMode, uint8_t* base_mode, uint32_t* custom_mode);
     QString _formatMavCommand(MAV_CMD command, float param1);
 
@@ -1078,7 +1080,7 @@ private:
     QTimer _orbitTelemetryTimer;
     static const int _orbitTelemetryTimeoutMsecs = 3000;  // No telemetry for this amount and orbit will go inactive
 
-    std::unique_ptr<MAVLinkStreamConfig> _mavlinkStreamConfig;
+    QList<uint16_t> _pidTuningMessageIds;                 ///< Messages with a raised rate for the current PID tuning mode
 
     MavCommandQueue* _mavCmdQueue = nullptr;
     RequestMessageCoordinator* _reqMsgCoord = nullptr;

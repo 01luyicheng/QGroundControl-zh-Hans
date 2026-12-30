@@ -41,13 +41,24 @@
         {
             "name": "forcedAspectRatio",
             "shortDesc": "Shows the video with this aspect ratio instead of its own.",
-            "longDesc": "Auto shows the video with the aspect ratio of its frames. For a camera whose video looks squeezed or stretched, choose the ratio of its picture: the video, and the photos taken of it, are then stretched to that ratio. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Changing between Auto and a ratio restarts the video stream.",
+            "longDesc": "Auto shows the video with the aspect ratio of its frames. For a camera whose video looks squeezed or stretched, choose the ratio of its picture: the video, and the photos taken of it, are then stretched to that ratio, before Rotation turns them. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Changing between Auto and a ratio restarts the video stream.",
             "type": "uint32",
             "enumStrings": "Auto,16:9,4:3,5:4,3:2,1:1",
             "enumValues": "0,1,2,3,4,5",
             "default": 0,
             "label": "Aspect Ratio",
             "keywords": "aspect ratio,squeezed,stretched,anamorphic,16:9,4:3"
+        },
+        {
+            "name": "videoRotation",
+            "shortDesc": "Rotates the video clockwise, for a camera mounted on its side or upside down.",
+            "longDesc": "Rotates the video clockwise on screen and in screenshots, for a camera mounted on its side or upside down. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Recordings keep the stream's own orientation.",
+            "type": "uint32",
+            "enumStrings": "0°,90°,180°,270°",
+            "enumValues": "0,90,180,270",
+            "default": 0,
+            "label": "Rotation",
+            "keywords": "rotate,rotation,orientation,portrait,sideways,upside down"
         },
         {
             "name": "gridLines",
@@ -69,12 +80,12 @@
         {
             "name": "videoFit",
             "shortDesc": "How the video fills its view when the two differ in shape.",
-            "longDesc": "Handle Video Aspect Ratio.",
+            "longDesc": "Whole Picture shows all of the video, with black bars where its shape differs from the view's. Fill Window leaves no bars, and cuts off what doesn't fit.",
             "type": "uint32",
-            "enumStrings": "Fit Width,Fit Height,Fill,No Crop",
-            "enumValues": "0,1,2,3",
-            "default": 1,
-            "label": "Video Display Fit"
+            "enumStrings": "Whole Picture,Fill Window",
+            "enumValues": "3,2",
+            "default": 3,
+            "label": "Video Scaling"
         },
         {
             "name": "recordingFormat",
@@ -86,6 +97,15 @@
             "default": 2,
             "label": "Record File Format",
             "keywords": "record,recording format,mp4,mkv"
+        },
+        {
+            "name": "saveTelemetrySubtitles",
+            "shortDesc": "Saves the telemetry shown while recording as a subtitle file beside each video recording.",
+            "longDesc": "Saves the values of the telemetry bar as a subtitle file (.ass) beside each video recording, which players show over the video. A change applies from the next recording file.",
+            "type": "bool",
+            "default": true,
+            "label": "Save Telemetry Subtitles",
+            "keywords": "record,subtitle,telemetry,ass"
         },
         {
             "name": "maxVideoSize",
@@ -169,6 +189,22 @@
             "keywords": "reconnect,stream loss,timeout,recovery,rtsp,udp,tcp,mpegts"
         },
         {
+            "name": "acceptSelfSignedCertificates",
+            "shortDesc": "Plays rtsps:// streams from servers with a self-signed certificate.",
+            "longDesc": "The first self-signed certificate of each server is saved once its stream plays, and a different one is refused later. Turning this off forgets the saved certificates. When off, only certificates this system trusts are accepted. Qt Multimedia's player doesn't use this setting.",
+            "type": "bool",
+            "default": false,
+            "label": "Accept self-signed certificates",
+            "keywords": "rtsps,tls,certificate,self-signed,secure,encryption"
+        },
+        {
+            "name": "trustedCertificates",
+            "shortDesc": "Self-signed certificates trusted for rtsps:// video streams",
+            "type": "string",
+            "default": "",
+            "label": "Trusted video server certificates"
+        },
+        {
             "name": "videoBackend",
             "shortDesc": "Plays network video streams with GStreamer, or with Qt Multimedia's player.",
             "longDesc": "GStreamer plays every stream source and records them. Qt Multimedia plays them with FFmpeg: RTSP, MPEG-TS over UDP or TCP, and H.264 or H.265 RTP over UDP with payload type 96. It records a stream by encoding the video on display anew, with the Recording Codec and Recording Quality settings, and the decoder, CPU video path and RTP jitter latency settings don't apply to it. Changing it restarts the video stream.",
@@ -220,15 +256,22 @@
             "keywords": "videoconvert,videoconvertscale,nvvidconv,imxvideoconvert,gstreamer,advanced"
         },
         {
-            "name": "maxVideoTiles",
-            "shortDesc": "How many other video sources are shown in tiles beside the main video. 0 shows none.",
-            "longDesc": "Besides the main video, the video view shows the other streams of the vehicle's cameras, and the USB camera chosen for a tile, each in a small tile: at most this many, fewer where the video is too narrow for them, 0 for none. Each tile takes a network connection and a video decoder, of which tablets have few.",
-            "type": "uint32",
-            "min": 0,
-            "max": 4,
-            "default": 3,
-            "label": "Video Tiles",
-            "keywords": "tile,tiles,multiple cameras,multi-camera,second stream,other streams"
+            "name": "showAllCameras",
+            "shortDesc": "Show the video of the vehicle's other cameras in tiles, not only the current camera's.",
+            "longDesc": "Shows the video of each MAVLink camera of the vehicle in a tile. When off, only the current camera's video is shown, and the other cameras aren't asked to send theirs.",
+            "type": "bool",
+            "default": true,
+            "label": "Show All Cameras",
+            "keywords": "multi-camera,second camera,tile,bandwidth"
+        },
+        {
+            "name": "showAllStreams",
+            "shortDesc": "Show every stream of a camera in tiles, not only its current one.",
+            "longDesc": "Shows each stream a MAVLink camera offers, such as its zoom and thermal streams, in a tile. When off, only the current stream of each camera is shown, and cameras aren't asked to send the others.",
+            "type": "bool",
+            "default": false,
+            "label": "Show All Streams of Each Camera",
+            "keywords": "multiple streams,thermal,tile,bandwidth"
         },
         {
             "name": "uvcTileCamera",

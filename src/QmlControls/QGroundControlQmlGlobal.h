@@ -5,7 +5,7 @@
 #include <QtCore/QVariantMap>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtQml/QJSValue>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "QmlUnitsConversion.h"
 
@@ -79,6 +79,7 @@ public:
     Q_PROPERTY(bool                 singleVehicleSupport    READ   singleVehicleSupport    CONSTANT)
     Q_PROPERTY(bool                 px4ProFirmwareSupported READ   px4ProFirmwareSupported CONSTANT)
     Q_PROPERTY(bool                 apmFirmwareSupported    READ   apmFirmwareSupported    CONSTANT)
+    Q_PROPERTY(bool                 mockLinkAvailable       READ   mockLinkAvailable       CONSTANT)
     Q_PROPERTY(bool                 betaflightFirmwareSupported READ betaflightFirmwareSupported CONSTANT)
     Q_PROPERTY(double               flightMapInitialZoom    MEMBER _flightMapInitialZoom   CONSTANT)  ///< Zoom level to use when either gcs or vehicle shows up for first time
     Q_PROPERTY(QString              parameterFileExtension  READ   parameterFileExtension  CONSTANT)
@@ -105,6 +106,8 @@ public:
     /// Starts a MockLink whose MockConfiguration properties are set from the map (e.g. { name: "PX4", firmware: 12 })
     Q_INVOKABLE void startMockLink(const QVariantMap& properties);
     Q_INVOKABLE void stopOneMockLink(void);
+    /// ArduPilot releases a MockLink of the vehicle type can be started at, newest first
+    Q_INVOKABLE QStringList mockLinkApmFirmwareVersions(int vehicleType) const;
 
     Q_INVOKABLE bool linesIntersect(QPointF xLine1, QPointF yLine1, QPointF xLine2, QPointF yLine2);
 
@@ -197,6 +200,12 @@ public:
     static QString qgcVersion();
     static QString qgcAppDate();
     static QString newStableVersion();
+#ifdef QGC_ENABLE_MOCKLINK
+    static bool mockLinkAvailable() { return true; }
+#else
+    static bool mockLinkAvailable() { return false; }
+#endif
+
 #ifdef QGC_DAILY_BUILD
     static bool qgcDailyBuild() { return true; }
 #else

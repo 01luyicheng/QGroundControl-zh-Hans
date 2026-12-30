@@ -9,7 +9,7 @@
 #include "FlightMapSettings.h"
 #include "SettingsManager.h"
 
-UT_REGISTER_TEST(MapProviderSettingsUITest, TestLabel::Integration)
+UT_REGISTER_TEST(MapProviderSettingsUITest)
 
 namespace {
 

@@ -99,7 +99,9 @@ if(LINUX OR WIN32)
         qsqlmimer
     )
     if(LINUX)
-        list(APPEND _deploy_exclude_plugins qtiff)
+        # Qt's arm64 package has a GStreamer backend for Qt Multimedia, which uses FFmpeg by default. Its GStreamer
+        # libraries (gstplay, gstphotography) don't ship, so it could not load.
+        list(APPEND _deploy_exclude_plugins qtiff gstreamermediaplugin)
     endif()
 endif()
 
@@ -108,7 +110,6 @@ qt_generate_deploy_qml_app_script(
     ${CMAKE_PROJECT_NAME}
     OUTPUT_SCRIPT
     _deploy_script
-    MACOS_BUNDLE_POST_BUILD
     NO_UNSUPPORTED_PLATFORM_ERROR
     DEPLOY_USER_QML_MODULES_ON_UNSUPPORTED_PLATFORM
     DEPLOY_TOOL_OPTIONS
@@ -117,9 +118,16 @@ qt_generate_deploy_qml_app_script(
     ${_deploy_exclude_plugins}
 )
 
-# macdeployqt spawns install_name_tool/otool/strip tens of thousands of times by bare name; the
-# /usr/bin xcrun shims add ~6 ms per spawn, so resolve the active toolchain directly for the deploy.
+# macdeployqt spawns install_name_tool/otool/strip thousands of times by bare name; the /usr/bin
+# xcrun shims add ~6 ms per spawn, so resolve the active toolchain directly for the deploy, and
+# batch install_name_tool's changes.
 if(MACOS)
+    install(
+        CODE "
+        include(\"${CMAKE_CURRENT_LIST_DIR}/DeferInstallNames.cmake\")
+        set(_qgc_install_names_dir \"${CMAKE_BINARY_DIR}/install-names\")
+    "
+    )
     install(
         CODE [[
         set(_qgc_saved_path "$ENV{PATH}")
@@ -133,6 +141,7 @@ if(MACOS)
         if(_qgc_xcrun_rc EQUAL 0 AND EXISTS "${_qgc_install_name_tool}")
             cmake_path(GET _qgc_install_name_tool PARENT_PATH _qgc_toolchain_bin)
             set(ENV{PATH} "${_qgc_toolchain_bin}:$ENV{PATH}")
+            qgc_defer_install_names("${_qgc_install_name_tool}" "${_qgc_install_names_dir}")
         endif()
     ]]
     )
@@ -142,7 +151,14 @@ install(SCRIPT "${_deploy_script}")
 message(STATUS "QGC: Qt deployment script: ${_deploy_script}")
 
 if(MACOS)
-    install(CODE [[set(ENV{PATH} "${_qgc_saved_path}")]])
+    install(
+        CODE [[
+        set(ENV{PATH} "${_qgc_saved_path}")
+        if(_qgc_xcrun_rc EQUAL 0 AND EXISTS "${_qgc_install_name_tool}")
+            qgc_apply_install_names("${_qgc_install_name_tool}" "${_qgc_install_names_dir}" "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+        endif()
+    ]]
+    )
 endif()
 
 # Strip unused SQL-driver/TIFF plugins whose missing backing libs would abort
@@ -227,6 +243,7 @@ if(ANDROID)
     # Linux Installation & AppImage Creation
     # ----------------------------------------------------------------------------
 elseif(LINUX)
+    include("${CMAKE_CURRENT_LIST_DIR}/RevisionFile.cmake")
     configure_file("${QGC_APPIMAGE_DESKTOP_ENTRY_PATH}" "${CMAKE_BINARY_DIR}/${QGC_PACKAGE_NAME}.desktop" @ONLY)
     install(FILES "${CMAKE_BINARY_DIR}/${QGC_PACKAGE_NAME}.desktop" DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
     install(
@@ -239,7 +256,7 @@ elseif(LINUX)
         DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps/"
         RENAME ${CMAKE_PROJECT_NAME}.svg
     )
-    configure_file("${QGC_APPIMAGE_METADATA_PATH}" "${CMAKE_BINARY_DIR}/${QGC_PACKAGE_NAME}.appdata.xml" @ONLY)
+    qgc_configure_revision_file("${QGC_APPIMAGE_METADATA_PATH}" "${CMAKE_BINARY_DIR}/${QGC_PACKAGE_NAME}.appdata.xml" QGC_APP_DATE)
     install(FILES "${CMAKE_BINARY_DIR}/${QGC_PACKAGE_NAME}.appdata.xml" DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo/")
     configure_file("${QGC_APPIMAGE_APPRUN_PATH}" "${CMAKE_BINARY_DIR}/AppRun" COPYONLY)
 
@@ -269,7 +286,6 @@ elseif(LINUX)
         set(QGC_PACKAGE_NAME \"${QGC_PACKAGE_NAME}\")
         set(QGC_BUILD_DIR \"${CMAKE_BINARY_DIR}\")
         set(CMAKE_SYSTEM_PROCESSOR \"${CMAKE_SYSTEM_PROCESSOR}\")
-        set(QGC_RUN_APPIMAGELINT \"${QGC_RUN_APPIMAGELINT}\")
         set(QGC_APPIMAGE_UPDATE_INFORMATION \"${QGC_APPIMAGE_UPDATE_INFORMATION}\")
         set(QGC_LINUX_DISTRO_FAMILY \"${QGC_LINUX_DISTRO_FAMILY}\")
     "
@@ -318,11 +334,21 @@ elseif(MACOS)
     find_program(CREATE_DMG_PROGRAM create-dmg)
     if(NOT CREATE_DMG_PROGRAM)
         message(STATUS "QGC: Fetching create-dmg tool via CPM")
+        include(CPMPatchCache)
+        set(_create_dmg_patch "${CMAKE_CURRENT_LIST_DIR}/create-dmg-wait-for-volume.patch")
+        qgc_cpm_patch_cache_key(
+            _create_dmg_cache_key
+            GIT_REPOSITORY "https://github.com/create-dmg/create-dmg.git"
+            GIT_TAG v1.2.3
+            PATCHES "${_create_dmg_patch}"
+        )
         CPMAddPackage(
             NAME create-dmg
             GITHUB_REPOSITORY create-dmg/create-dmg
             GIT_TAG v1.2.3
+            CUSTOM_CACHE_KEY "${_create_dmg_cache_key}"
             DOWNLOAD_ONLY YES
+            PATCHES "${_create_dmg_patch}"
         )
         set(CREATE_DMG_PROGRAM "${create-dmg_SOURCE_DIR}/create-dmg")
     endif()
@@ -403,6 +429,10 @@ elseif(
 endif()
 
 if(_qgc_cpack_module)
+    if(QGC_CPACK_GENERATOR STREQUAL "DEB" OR QGC_CPACK_GENERATOR STREQUAL "RPM")
+        set(CPACK_PROJECT_CONFIG_FILE "${CMAKE_BINARY_DIR}/qgc-package-release.cmake")
+        qgc_configure_revision_file("${CMAKE_CURRENT_LIST_DIR}/CPack/PackageRelease.cmake.in" "${CPACK_PROJECT_CONFIG_FILE}" QGC_APP_VERSION_DEV QGC_GIT_HASH)
+    endif()
     include("${CMAKE_SOURCE_DIR}/cmake/install/${_qgc_cpack_module}")
     add_custom_target(
         qgc-package

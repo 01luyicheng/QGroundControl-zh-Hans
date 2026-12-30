@@ -1,34 +1,53 @@
 #pragma once
 
+#include <memory>
+
 #include "VideoManagerTestBase.h"
 
-/// The video's QML: VideoView with its tiles and overlays, the Fly View's video around it, and the Video indicator
-/// with the settings and statistics in its drawer, each showing a VideoManager whose sources play into
+class QQuickItem;
+class QQuickWindow;
+
+namespace TestFixtures {
+
+class QmlFactory;
+
+}  // namespace TestFixtures
+
+/// The video's QML: VideoView with its overlays, the Fly View's video and tiles around it, the video health
+/// and statistics, each showing a VideoManager whose sources play into
 /// FakeVideoReceivers.
 class VideoQmlTest : public VideoManagerTestBase
 {
     Q_OBJECT
 
 private slots:
-    void _testDecodingSettingsGroupRestartsStreams();
-    void _testStreamSettingsGroupFollowsLowLatency();
     void _testPlaceholderTellsWhyThereIsNoVideo_data();
     void _testPlaceholderTellsWhyThereIsNoVideo();
     void _testQmlVideoOutputRegistersItself();
     void _testStreamStatsReachQml();
     void _testStatsGroupShowsCamera();
-    void _testIndicatorReportsMeasuredSource();
+    void _testVideoHealthReportsMeasuredSource();
     void _testSourceStatsShowMeasuredSources();
     void _testVideoViewFitsVideo_data();
     void _testVideoViewFitsVideo();
     void _testTelemetryOverlayFollowsTelemetry();
     void _testCameraPinchZoomSteps();
-    void _testVideoViewPlacesThermalPip();
-    void _testVideoViewShowsOtherSourcesInTiles();
-    void _testTappedTileBecomesMainPicture();
-    void _testTilesOutlastViewOnItsWayToFullSize();
+    void _testCameraTracksWhatIsPointedAt_data();
+    void _testCameraTracksWhatIsPointedAt();
+    void _testTilesShowEveryOtherSource();
+    void _testHiddenTilesLetGoOfTheirStreams();
+    void _testTappedTileTakesMainView();
+    void _testDetachedTilePlaysInWindow();
+    void _testDraggedHandleResizesTiles();
     void _testFlyViewLeavesTapsOnTilesToThem();
+    void _testTargetIsChosenInCamerasMainVideo_data();
+    void _testTargetIsChosenInCamerasMainVideo();
     void _testVideoViewReportsClicksAndDrags();
-    void _testThermalDecodesOnlyWhileShown();
-    void _testThermalOverlayHasThePicturesShape();
+    void _testVideoViewReportsHolds();
+
+private:
+    /// The Fly View's video and tiles in @p window, once that shows; null if it doesn't.
+    std::unique_ptr<QQuickItem> _showFlyView(TestFixtures::QmlFactory& engine, QQuickWindow& window);
+    /// Attaches a USB camera and chooses it for a tile.
+    void _playTileCamera();
 };

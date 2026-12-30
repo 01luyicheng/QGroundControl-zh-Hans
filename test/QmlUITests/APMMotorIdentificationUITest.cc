@@ -11,7 +11,7 @@
 #include "QGCApplication.h"
 #include "Vehicle.h"
 
-UT_REGISTER_TEST(APMMotorIdentificationUITest, TestLabel::Integration)
+UT_REGISTER_TEST(APMMotorIdentificationUITest)
 
 void APMMotorIdentificationUITest::init()
 {
@@ -23,17 +23,9 @@ void APMMotorIdentificationUITest::init()
 
 void APMMotorIdentificationUITest::_openMotorsPage()
 {
-    navigateToConfigureView();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY(openComponentPage(QStringLiteral("vehicleConfig_comp_Motors")));
 
-    (void) clickSidebarButton(QStringLiteral("vehicleConfig_comp_Motors"));
-    if (QTest::currentTestFailed()) {
-        return;
-    }
-
-    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("motorSetup_safetySwitch"), 5000), "Motors page safety switch not found");
+    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("motorSetup_safetySwitch")), "Motors page safety switch not found");
 }
 
 bool APMMotorIdentificationUITest::_clickOnPage(const QString& objectName)
@@ -74,16 +66,10 @@ void APMMotorIdentificationUITest::_testFixWrongMotorOrder()
                         QCOMPARE(servoFunction(1), 33);
                         QCOMPARE(servoFunction(3), 35);
 
-                        _openMotorsPage();
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
+                        QVERIFY_NO_FAILURE(_openMotorsPage());
 
                         QVERIFY(verifyEnabled(QStringLiteral("motorIdentify_startButton"), false, context));
-                        _enableMotors(10);
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
+                        QVERIFY_NO_FAILURE(_enableMotors(10));
                         QVERIFY(verifyEnabled(QStringLiteral("motorIdentify_startButton"), true, context));
 
                         QVERIFY(_clickOnPage(QStringLiteral("motorIdentify_startButton")));
@@ -92,10 +78,7 @@ void APMMotorIdentificationUITest::_testFixWrongMotorOrder()
 
                         // Motors A and B are wired to each other's ESC
                         for (const int position : {1, 0, 2, 3}) {
-                            _selectPosition(position);
-                            if (QTest::currentTestFailed()) {
-                                return;
-                            }
+                            QVERIFY_NO_FAILURE(_selectPosition(position));
                         }
                         QVERIFY(verifyText(QStringLiteral("motorIdentify_positionLabel0"), QStringLiteral("B"), context));
                         QVERIFY(verifyText(QStringLiteral("motorIdentify_expectedLabel0"), QStringLiteral("Expected A"), context));
@@ -139,14 +122,8 @@ void APMMotorIdentificationUITest::_testStopAndSafetySwitchCancel()
                     [&](QPointer<MockLink> /*mockLink*/, Vehicle* /*vehicle*/) {
                         const QString context = QStringLiteral("cancel identification");
 
-                        _openMotorsPage();
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
-                        _enableMotors(10);
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
+                        QVERIFY_NO_FAILURE(_openMotorsPage());
+                        QVERIFY_NO_FAILURE(_enableMotors(10));
 
                         QVERIFY(_clickOnPage(QStringLiteral("motorIdentify_startButton")));
                         QVERIFY(verifyEnabled(QStringLiteral("motorIdentify_cancelButton"), true, context));
@@ -156,10 +133,7 @@ void APMMotorIdentificationUITest::_testStopAndSafetySwitchCancel()
                         QVERIFY(verifyEnabled(QStringLiteral("motorIdentify_startButton"), true, context));
 
                         QVERIFY(_clickOnPage(QStringLiteral("motorIdentify_startButton")));
-                        _selectPosition(0);
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
+                        QVERIFY_NO_FAILURE(_selectPosition(0));
                         QVERIFY(verifyText(QStringLiteral("motorIdentify_positionLabel0"), QStringLiteral("A"), context));
                         QVERIFY(_clickOnPage(QStringLiteral("motorSetup_safetySwitch")));
                         QVERIFY(verifyEnabled(QStringLiteral("motorIdentify_cancelButton"), false, context));
@@ -176,14 +150,8 @@ void APMMotorIdentificationUITest::_testDisabledDuringManualMotorTest()
                     [&](QPointer<MockLink> /*mockLink*/, Vehicle* /*vehicle*/) {
                         const QString context = QStringLiteral("manual motor test");
 
-                        _openMotorsPage();
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
-                        _enableMotors(10);
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
+                        QVERIFY_NO_FAILURE(_openMotorsPage());
+                        QVERIFY_NO_FAILURE(_enableMotors(10));
                         QVERIFY(verifyEnabled(QStringLiteral("motorIdentify_startButton"), true, context));
 
                         QVERIFY(_clickOnPage(QStringLiteral("motorSetup_motorButton0")));
@@ -199,10 +167,7 @@ void APMMotorIdentificationUITest::_testNotOfferedForRover()
 {
     runWithMockLink([] { return MockLink::startAPMArduRoverMockLink(); },
                     [&](QPointer<MockLink> /*mockLink*/, Vehicle* /*vehicle*/) {
-                        _openMotorsPage();
-                        if (QTest::currentTestFailed()) {
-                            return;
-                        }
+                        QVERIFY_NO_FAILURE(_openMotorsPage());
 
                         QVERIFY(verifyVisibility(QStringLiteral("motorIdentify_startButton"), false, QStringLiteral("Rover")));
                     });

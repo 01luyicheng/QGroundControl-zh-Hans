@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QtCore/QVersionNumber>
 #include <QtPositioning/QGeoCoordinate>
 
 #include "LinkConfiguration.h"
@@ -36,9 +37,11 @@ class MockConfiguration : public LinkConfiguration
     Q_PROPERTY(bool cameraHasBasicZoom               READ cameraHasBasicZoom               WRITE setCameraHasBasicZoom               NOTIFY cameraHasBasicZoomChanged)
     Q_PROPERTY(bool cameraHasTrackingPoint           READ cameraHasTrackingPoint           WRITE setCameraHasTrackingPoint           NOTIFY cameraHasTrackingPointChanged)
     Q_PROPERTY(bool cameraHasTrackingRectangle       READ cameraHasTrackingRectangle       WRITE setCameraHasTrackingRectangle       NOTIFY cameraHasTrackingRectangleChanged)
+    Q_PROPERTY(bool cameraHasDefinition              READ cameraHasDefinition              WRITE setCameraHasDefinition              NOTIFY cameraHasDefinitionChanged)
     Q_PROPERTY(int  videoStreamType                  READ videoStreamType                  WRITE setVideoStreamType                  NOTIFY videoStreamTypeChanged)
     Q_PROPERTY(int  cameraThermalStream              READ cameraThermalStream              WRITE setCameraThermalStream              NOTIFY cameraThermalStreamChanged)
     Q_PROPERTY(int  homeLocation                     READ homeLocation                     WRITE setHomeLocation                     NOTIFY homeLocationChanged)
+    Q_PROPERTY(QString firmwareVersion               READ firmwareVersionString            WRITE setFirmwareVersionString            NOTIFY firmwareVersionChanged)
     // clang-format on
 
 public:
@@ -61,6 +64,7 @@ public:
         OptionFtpCapability       = 1 << 7,
         OptionNoRadioStatus       = 1 << 8,
         OptionCompanionParams     = 1 << 9,
+        OptionCameraDefinition    = 1 << 10,  ///< With OptionEnableCamera: camera 1 has a camera definition file
         // clang-format on
     };
     Q_DECLARE_FLAGS(Options, Option)
@@ -137,6 +141,19 @@ public:
         _boardVendorId = vendorId;
         _boardProductId = productId;
     }
+    /// Firmware version reported in AUTOPILOT_VERSION, which also picks an ArduPilot vehicle's parameter set.
+    /// Null: the default for the firmware type, 0.0.0: version not known.
+    QVersionNumber firmwareVersion() const { return _firmwareVersion; }
+    void setFirmwareVersion(const QVersionNumber& firmwareVersion)
+    {
+        if (firmwareVersion != _firmwareVersion) {
+            _firmwareVersion = firmwareVersion;
+            emit firmwareVersionChanged();
+        }
+    }
+    /// The firmware version as text for QML and settings; empty for the firmware type's default
+    QString firmwareVersionString() const { return _firmwareVersion.toString(); }
+    void setFirmwareVersionString(const QString& firmwareVersion) { setFirmwareVersion(QVersionNumber::fromString(firmwareVersion)); }
     MAV_TYPE vehicleType() const { return _vehicleType; }
     void setVehicleType(MAV_TYPE vehicleType)
     {
@@ -286,6 +303,13 @@ public:
         _cameraHasTrackingRectangle = value;
         emit cameraHasTrackingRectangleChanged();
     }
+    /// Camera 1 has a camera definition file, served over MAVLink FTP, with exposure settings
+    bool cameraHasDefinition() const { return _cameraHasDefinition; }
+    void setCameraHasDefinition(bool value)
+    {
+        _cameraHasDefinition = value;
+        emit cameraHasDefinitionChanged();
+    }
 
     int videoStreamType() const { return static_cast<int>(_videoStreamType); }
     void setVideoStreamType(int value)
@@ -415,9 +439,11 @@ signals:
     void cameraHasBasicZoomChanged();
     void cameraHasTrackingPointChanged();
     void cameraHasTrackingRectangleChanged();
+    void cameraHasDefinitionChanged();
     void videoStreamTypeChanged();
     void cameraThermalStreamChanged();
     void homeLocationChanged();
+    void firmwareVersionChanged();
 
 private:
     MAV_AUTOPILOT _firmwareType = MAV_AUTOPILOT_PX4;
@@ -432,6 +458,7 @@ private:
     bool _incrementVehicleId = true;
     uint16_t _boardVendorId = 0;
     uint16_t _boardProductId = 0;
+    QVersionNumber _firmwareVersion;
     bool _startArmed = false;
     bool _preloadMission = false;
     quint32 _systemId = 0;  ///< Test override; zero allocates the next mock vehicle ID.
@@ -450,6 +477,7 @@ private:
     bool _cameraHasBasicZoom = true;
     bool _cameraHasTrackingPoint = true;
     bool _cameraHasTrackingRectangle = true;
+    bool _cameraHasDefinition = false;
     VideoStreamType _videoStreamType = VideoStreamNone;
     CameraThermalStream _cameraThermalStream = CameraThermalStreamNone;
     HomeLocation _homeLocation = HomeLocationPX4SITL;
@@ -491,9 +519,11 @@ private:
     static constexpr const char* _cameraHasBasicZoomKey = "CameraHasBasicZoom";
     static constexpr const char* _cameraHasTrackingPointKey = "CameraHasTrackingPoint";
     static constexpr const char* _cameraHasTrackingRectangleKey = "CameraHasTrackingRectangle";
+    static constexpr const char* _cameraHasDefinitionKey = "CameraHasDefinition";
     static constexpr const char* _videoStreamTypeKey = "VideoStreamType";
     static constexpr const char* _cameraThermalStreamKey = "CameraThermalStream";
     static constexpr const char* _homeLocationKey = "HomeLocation";
+    static constexpr const char* _firmwareVersionKey = "FirmwareVersion";
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(MockConfiguration::Options)

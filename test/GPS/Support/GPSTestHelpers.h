@@ -43,7 +43,7 @@ public:
         : QGeoPositionInfoSource(nullptr)
     {}
 
-    QGeoPositionInfo lastKnownPosition(bool = false) const override { return {}; }
+    QGeoPositionInfo lastKnownPosition(bool = false) const override { return lastKnown; }
 
     PositioningMethods supportedPositioningMethods() const override { return SatellitePositioningMethods; }
 
@@ -51,7 +51,11 @@ public:
 
     Error error() const override { return NoError; }
 
-    void startUpdates() override { active = true; }
+    void startUpdates() override
+    {
+        active = true;
+        ++starts;
+    }
 
     void stopUpdates() override
     {
@@ -69,6 +73,8 @@ public:
     void fail(Error error) { emit errorOccurred(error); }
 
     bool active = false;
+    int starts = 0;
+    QGeoPositionInfo lastKnown;
     std::function<void()> onStop;
 };
 
@@ -106,7 +112,7 @@ public:
 private:
     PositionManager& _manager;
     const PositionManager::Configuration _saved = _manager.configuration();
-    GPSPositionSourceRegistration _registration;
+    std::unique_ptr<GPSPositionSourceHandle> _registration;
 };
 
 /// Delivers the queued signals and invocations already posted on this thread, without running the event loop.
@@ -200,6 +206,29 @@ inline mavlink_message_t gpsRawMessage(const GPSRawFields& fields, GPSReceiverIn
         mavlink_gps_raw_int_t raw{};
         fill(raw);
         mavlink_msg_gps_raw_int_encode(systemId, componentId, &message, &raw);
+    }
+    return message;
+}
+
+/// An RTK report with a five-meter baseline and 17 satellites.
+inline mavlink_message_t gpsRtkMessage(GPSReceiverIndex receiver = GPSReceiverIndex::Primary)
+{
+    const auto fill = [](auto& rtk) {
+        rtk.baseline_a_mm = 3000;
+        rtk.baseline_b_mm = -4000;
+        rtk.baseline_c_mm = 0;
+        rtk.rtk_rate = 1;
+        rtk.nsats = 17;
+    };
+    mavlink_message_t message{};
+    if (receiver == GPSReceiverIndex::Secondary) {
+        mavlink_gps2_rtk_t rtk{};
+        fill(rtk);
+        mavlink_msg_gps2_rtk_encode(1, 1, &message, &rtk);
+    } else {
+        mavlink_gps_rtk_t rtk{};
+        fill(rtk);
+        mavlink_msg_gps_rtk_encode(1, 1, &message, &rtk);
     }
     return message;
 }

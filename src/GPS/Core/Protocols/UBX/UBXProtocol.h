@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -146,12 +147,22 @@ private:
     // Configuration and streaming services (UBXConfigurator.cc)
 
     [[nodiscard]] bool _baseStationUnsupported() const;
-    bool _identify(GPSCommandChannel& channel);
+    bool _readSurvey(GPSCommandChannel& channel);
+    /// Whether a receiver that left the survey poll unanswered is known to have no survey.
+    bool _silentSurveyIsIdle(GPSCommandChannel& channel);
+    bool _handleRetainedSurvey(GPSCommandChannel& channel, const GPSConfig& config, unsigned baud);
+    bool _hasSurvey() const { return _surveyStatus && (_surveyStatus->active || _surveyStatus->valid); }
+    std::optional<GPSBaseStationConfig::SurveyIn> _readSurveyLimits(GPSCommandChannel& channel);
+    bool _continueSurvey(GPSCommandChannel& channel);
+    GPSReceiveUpdates _publishSurvey(const NavSvin& svin, GPSDecodeContext& context);
     bool _setUpPort(GPSCommandChannel& channel, unsigned detectedBaud, unsigned desiredBaud);
     bool _configureDevice(GPSCommandChannel& channel);
     bool _configureJammingDetection(GPSCommandChannel& channel);
     bool _configureLegacyDevice(GPSCommandChannel& channel);
     bool _configureBase(GPSCommandChannel& channel);
+    bool _configurePositionOutput(GPSCommandChannel& channel);
+    /// The value of a setting, or nullopt when the receiver has no such setting. A missing answer fails the channel.
+    std::optional<uint32_t> _readSetting(GPSCommandChannel& channel, uint32_t key, const QByteArray& label);
     bool _configureFixedBase(GPSCommandChannel& channel, const GPSBaseStationConfig::Fixed& fixed);
     GPSFixedBaseCheck _checkFixedBase(GPSCommandChannel& channel, const GPSEllipsoidPosition& position);
     bool _disableTimeMode(GPSCommandChannel& channel, Plan::NakPolicy policy = Plan::NakPolicy::Fail);
@@ -166,9 +177,9 @@ private:
     bool _send(GPSCommandChannel& channel, MessageId message, std::span<const uint8_t> payload, GPSConfigurationStep step);
     bool _sendAcknowledged(GPSCommandChannel& channel, MessageId message, std::span<const uint8_t> payload);
     GPSConfigurationEvidence _waitForAck(GPSCommandChannel& channel, MessageId message);
-    bool _setMessageRate(GPSCommandChannel& channel, Plan::MessageRate rate);
+    bool _setMessageRate(GPSCommandChannel& channel, Plan::MessageRate rate, std::chrono::milliseconds timeout = Plan::CONFIG_TIMEOUT);
     bool _setMessageRateAcknowledged(GPSCommandChannel& channel, Plan::MessageRate rate);
-    GPSCommandOutcome _setMessageRateReply(GPSCommandChannel& channel, Plan::MessageRate rate);
+    GPSCommandOutcome _setMessageRateReply(GPSCommandChannel& channel, Plan::MessageRate rate, std::chrono::milliseconds timeout);
     /// As above, but polls a rate left unanswered, as an M8 may acknowledge up to a second late: ReadbackVerified or
     /// Rejected from the polled rates or a NAK, TimedOut when the poll is unanswered too. A poll that expires with only
     /// some of its replies is unsettled.
@@ -182,6 +193,7 @@ private:
     /// Waits for the loaded batch's acknowledgement; an optional batch left unanswered is settled by readback.
     GPSConfigurationEvidence _awaitValsetAck(GPSCommandChannel& channel);
     /// Proves the loaded batch by CFG-VALGET, when its acknowledgement cannot be trusted.
+    GPSConfigurationEvidence _readValues(GPSCommandChannel& channel, GPSConfigurationStep step, std::span<const uint32_t> keys, const ConfigurationValues* expected = nullptr);
     GPSConfigurationEvidence _verifyValset(GPSCommandChannel& channel, GPSConfigurationStep step);
 
     // What configuration and the streaming services share with decoding.
@@ -191,12 +203,13 @@ private:
     Requests _requests{};
     /// CFG-TMODE3 is decoded while configuration polls it.
     bool _timeModeReadbackPending = false;
-    std::optional<uint8_t> _timeModeReadback = std::nullopt;
-    /// NAV-SVIN reported survey-in neither active nor valid.
-    bool _surveyStopped = false;
+    std::optional<CfgTmode3> _timeModeReadback;
+    std::optional<NavSvin> _surveyStatus;
     bool _checkingFixedBase = false;
     std::optional<GPSEllipsoidPosition> _measuredPosition;
+    double _measuredAccuracyMeters = std::numeric_limits<double>::quiet_NaN();
     bool _ready = false;
+    bool _monitorSurvey = false;
     /// SEC-SIG jammingState supersedes the deprecated MON-RF flags.
     bool _secSigSeen = false;
 

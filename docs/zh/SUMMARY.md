@@ -15,7 +15,6 @@
   - [Camera & Video](qgc-user-guide/fly_view/camera_tools.md)
     - [视频](qgc-user-guide/fly_view/video.md)
     - [视频覆盖](qgc-user-guide/fly_view/video_overlay.md)
-  - [3D View](qgc-user-guide/viewer_3d/viewer_3d.md)
   - [Fly View Map](qgc-user-guide/fly_view/geoview.md)
 
 - [Plan](qgc-user-guide/plan_view/plan_view.md)
@@ -71,7 +70,6 @@
 - [Settings](qgc-user-guide/settings_view/settings_view.md)
   - [常规](qgc-user-guide/settings_view/general.md)
   - [Fly View](qgc-user-guide/settings_view/fly_view.md)
-  - [3D View](qgc-user-guide/settings_view/3d_view.md)
   - [Plan View](qgc-user-guide/settings_view/plan_view.md)
   - [ADSB Server](qgc-user-guide/settings_view/adsb_server.md)
   - [Comm Links](qgc-user-guide/settings_view/comm_links.md)
@@ -124,7 +122,6 @@
   - [顶级视图](qgc-dev-guide/views/index.md)
     - [设置视图](qgc-dev-guide/views/settings.md)
     - [配置视图](qgc-dev-guide/views/setup.md)
-      - [Generated Vehicle Config Pages](qgc-dev-guide/views/vehicle_config_generation.md)
     - [计划视图](qgc-dev-guide/views/plan.md)
       - [编辑任务项目的动态界面](qgc-dev-guide/plan/mission_command_tree.md)
     - [飞行视图](qgc-dev-guide/views/fly.md)

@@ -1,12 +1,21 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(QGCCMakeModuleContracts LANGUAGES CXX)
+project(QGCCMakeModuleContracts LANGUAGES NONE)
 
 if(NOT QGC_MODULE_DIR)
     message(FATAL_ERROR "QGC_MODULE_DIR is required")
 endif()
 if(NOT TEST_CASE)
     message(FATAL_ERROR "TEST_CASE is required")
+endif()
+
+# Detecting the compiler takes most of a case's time, so only the cases that compile something, or check compiler options,
+# do it
+if(TEST_CASE MATCHES "^(compiler-warnings|unity|qml-cache|autogen|sanitizer-project|coverage-(project|clean-without))-"
+   OR TEST_CASE MATCHES "^helpers-(big-resources|install-license|moccache-targets|sccache-pch)$"
+   OR TEST_CASE MATCHES "^qgc-test-(suites|batches)$"
+)
+    enable_language(CXX)
 endif()
 
 if(TEST_CASE MATCHES "^compiler-warnings-(on|off)$")
@@ -129,6 +138,93 @@ if(TEST_CASE STREQUAL "unity-project-targets")
         get_source_file_property(_skip "${_aggregate}" TARGET_DIRECTORY ${PROJECT_NAME} SKIP_UNITY_BUILD_INCLUSION)
         if(NOT _skip)
             message(FATAL_ERROR "Aggregate unit is batched with sources: ${_aggregate}")
+        endif()
+    endforeach()
+    return()
+endif()
+
+if(TEST_CASE STREQUAL "qml-cache-groups")
+    set(QGC_ENABLE_WERROR OFF)
+    include("${QGC_MODULE_DIR}/CompilerWarnings.cmake")
+
+    set(_cache_dir "${CMAKE_CURRENT_BINARY_DIR}/.rcc/qmlcache")
+    set(_relocated_dir "${CMAKE_CURRENT_BINARY_DIR}/relocated/.rcc/qmlcache")
+    set(_expanded "${_relocated_dir}/New_qml.cpp")
+    file(WRITE "${_expanded}" "")
+    set(_generated)
+    set(_names
+        A_qml
+        B_qml
+        C_js
+        D_qml
+        E_qml
+        F_mjs
+        G_qml
+    )
+    foreach(_name IN LISTS _names)
+        file(WRITE "${_cache_dir}/${_name}.cpp" "")
+        file(WRITE "${_relocated_dir}/${_name}.cpp" "")
+        list(APPEND _generated "${_cache_dir}/${_name}.cpp")
+        list(APPEND _expanded "${_relocated_dir}/${_name}.cpp")
+    endforeach()
+    set(_loader "${_cache_dir}/QmlLibrary_qmlcache_loader.cpp")
+    set(_registration "${CMAKE_CURRENT_BINARY_DIR}/qmllibrary_qmltyperegistrations.cpp")
+    set(_other_loader "${_cache_dir}/ExpandedLibrary_qmlcache_loader.cpp")
+    set(_other_registration "${CMAKE_CURRENT_BINARY_DIR}/expandedlibrary_qmltyperegistrations.cpp")
+    foreach(_file IN ITEMS "${_loader}" "${_registration}" "${_other_loader}" "${_other_registration}")
+        file(WRITE "${_file}" "")
+    endforeach()
+    add_library(QmlLibrary STATIC main.cpp ${_generated} "${_loader}" "${_registration}")
+    add_library(ExpandedLibrary STATIC ${_expanded} "${_other_loader}" "${_other_registration}")
+    set_property(SOURCE "${_other_registration}" PROPERTY COMPILE_OPTIONS "$<0:/bigobj>")
+    add_library(OptedOutLibrary STATIC ${_generated})
+    set_target_properties(
+        OptedOutLibrary
+        PROPERTIES
+            UNITY_BUILD OFF
+    )
+    add_library(PlainLibrary STATIC main.cpp)
+    foreach(_target IN ITEMS QmlLibrary ExpandedLibrary OptedOutLibrary PlainLibrary)
+        qgc_configure_target(${_target})
+    endforeach()
+
+    get_target_property(_mode QmlLibrary UNITY_BUILD_MODE)
+    if(NOT _mode STREQUAL "GROUP")
+        message(FATAL_ERROR "Generated QML sources are not compiled in groups: ${_mode}")
+    endif()
+    # These seven filenames split into groups of five and two. Prepending one file fits without another split.
+    set(_groups)
+    foreach(_name IN LISTS _names)
+        get_source_file_property(_group "${_cache_dir}/${_name}.cpp" TARGET_DIRECTORY QmlLibrary UNITY_GROUP)
+        get_source_file_property(_relocated_group "${_relocated_dir}/${_name}.cpp" TARGET_DIRECTORY ExpandedLibrary UNITY_GROUP)
+        if(NOT _group OR NOT _group STREQUAL _relocated_group)
+            message(FATAL_ERROR "Unstable QML group for ${_name} after insertion and relocation (${_group} to ${_relocated_group})")
+        endif()
+        list(APPEND _groups "${_group}")
+    endforeach()
+    list(REMOVE_DUPLICATES _groups)
+    list(LENGTH _groups _group_count)
+    if(NOT _group_count EQUAL 2)
+        message(FATAL_ERROR "Expected seven generated files to split into two groups, got ${_groups}")
+    endif()
+    get_source_file_property(_loader_group "${_loader}" UNITY_GROUP)
+    get_source_file_property(_registration_group "${_registration}" UNITY_GROUP)
+    if(NOT _loader_group
+       OR NOT _loader_group STREQUAL _registration_group
+       OR _loader_group IN_LIST _groups
+    )
+        message(FATAL_ERROR "The QML loader and type registration should share a separate group")
+    endif()
+    foreach(_source IN ITEMS main.cpp "${_other_loader}" "${_other_registration}")
+        get_source_file_property(_group "${_source}" UNITY_GROUP)
+        if(_group)
+            message(FATAL_ERROR "Unexpected unity group for ${_source}")
+        endif()
+    endforeach()
+    foreach(_target IN ITEMS OptedOutLibrary PlainLibrary)
+        get_target_property(_unity ${_target} UNITY_BUILD)
+        if(_unity)
+            message(FATAL_ERROR "${_target} should not be a unity target")
         endif()
     endforeach()
     return()
@@ -327,8 +423,15 @@ if(TEST_CASE STREQUAL "download-timeout-zero")
     return()
 endif()
 
+if(TEST_CASE STREQUAL "print-summary-ipo")
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+    include("${QGC_MODULE_DIR}/PrintSummary.cmake")
+    return()
+endif()
+
 if(TEST_CASE MATCHES "^helpers-")
     include("${QGC_MODULE_DIR}/Helpers.cmake")
+    include("${QGC_MODULE_DIR}/Launchers.cmake")
     if(TEST_CASE STREQUAL "helpers-cpm-added")
         # CPM names this variable <PackageName>_ADDED.
         # cmake-lint: disable=C0103
@@ -462,6 +565,77 @@ if(TEST_CASE MATCHES "^helpers-")
                 message(FATAL_ERROR "rcc launcher arguments with zstd: ${_arguments}")
             endif()
         endif()
+    elseif(TEST_CASE STREQUAL "helpers-qmlcachegen-launcher")
+        # CMake stands in for qmlcachegen so the launcher can be executed.
+        add_executable(Qt6::qmlcachegen IMPORTED)
+        set_target_properties(
+            Qt6::qmlcachegen
+            PROPERTIES
+                IMPORTED_LOCATION "${CMAKE_COMMAND}"
+        )
+        # The files of a stand-in QML module, which the launcher must be created after
+        set(_module_files "${CMAKE_CURRENT_BINARY_DIR}/module.qmltypes" "${CMAKE_CURRENT_BINARY_DIR}/qmldir" "${CMAKE_CURRENT_BINARY_DIR}/.qt/module_qml.txt")
+        foreach(_file IN LISTS _module_files)
+            add_custom_command(
+                OUTPUT "${_file}"
+                COMMAND "${CMAKE_COMMAND}" -E touch "${_file}"
+                COMMENT "Creating ${_file}"
+            )
+        endforeach()
+        add_custom_target(
+            module
+            DEPENDS ${_module_files}
+            COMMENT "Stand-in QML module"
+        )
+        set_target_properties(
+            module
+            PROPERTIES
+                QT_QML_MODULE_PLUGIN_TYPES_FILE "${CMAKE_CURRENT_BINARY_DIR}/module.qmltypes"
+                QT_QML_MODULE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+        )
+        add_custom_target(module_copy_qml COMMENT "Stand-in QML file copy")
+
+        qgc_config_qmlcachegen_launcher()
+        qgc_order_qmlcachegen()
+
+        get_target_property(_launcher Qt6::qmlcachegen IMPORTED_LOCATION)
+        if(NOT CMAKE_GENERATOR MATCHES "Ninja")
+            if(NOT _launcher STREQUAL CMAKE_COMMAND)
+                message(FATAL_ERROR "The launcher needs Ninja, but replaced qmlcachegen: ${_launcher}")
+            endif()
+            return()
+        endif()
+        if(NOT _launcher MATCHES "/qmlcachegen-launcher(\\.cmd)?$" OR EXISTS "${_launcher}")
+            message(FATAL_ERROR "qmlcachegen is not a launcher that the build creates: ${_launcher}")
+        endif()
+        _qgc_get_qml_module_files("${CMAKE_CURRENT_SOURCE_DIR}" _found)
+        if(NOT _found STREQUAL _module_files)
+            message(FATAL_ERROR "The launcher waits for \"${_found}\" instead of \"${_module_files}\"")
+        endif()
+        get_property(_template GLOBAL PROPERTY QGC_QMLCACHEGEN_TEMPLATE)
+        execute_process(
+            COMMAND "${_template}" -E echo "one argument" two
+            RESULT_VARIABLE _result
+            OUTPUT_VARIABLE _arguments
+        )
+        if(NOT _result EQUAL 0 OR NOT _arguments STREQUAL "one argument two\n")
+            message(FATAL_ERROR "qmlcachegen launcher arguments: ${_arguments}")
+        endif()
+
+        # With moccache, the launcher hands the real program and the index to it
+        set_property(GLOBAL PROPERTY QGC_MOCCACHE_EXECUTABLE "${CMAKE_CURRENT_BINARY_DIR}/moccache-launcher")
+        set(QGC_MOCCACHE_PYTHON "${CMAKE_COMMAND}")
+        set_target_properties(
+            Qt6::qmlcachegen
+            PROPERTIES
+                IMPORTED_LOCATION "${CMAKE_COMMAND}"
+        )
+        qgc_config_qmlcachegen_launcher()
+        file(READ "${_template}" _script)
+        string(FIND "${_script}" "--qmlcachegen \"${CMAKE_COMMAND}\" \"${CMAKE_BINARY_DIR}/qmlcachegen-index\"" _position)
+        if(_position EQUAL -1 OR NOT _script MATCHES "MOCCACHE_BASEDIR")
+            message(FATAL_ERROR "qmlcachegen launcher doesn't run moccache: ${_script}")
+        endif()
     elseif(TEST_CASE STREQUAL "helpers-big-resources")
         # Stand-in for Qt: two-pass resources create a pass-1 object library unless Qt falls back (Xcode for iOS).
         function(qt_add_resources target resource_name)
@@ -493,6 +667,120 @@ if(TEST_CASE MATCHES "^helpers-")
                 message(FATAL_ERROR "rcc pass-1 object library keeps ${_property}=${_value}")
             endif()
         endforeach()
+    elseif(TEST_CASE STREQUAL "helpers-cache-program-lookup")
+        # The cached program is gone. The tools environment's comes before the one on PATH.
+        set(_venv "${CMAKE_CURRENT_BINARY_DIR}/tools/.venv/bin/ccache")
+        set(_custom_venv "${CMAKE_CURRENT_BINARY_DIR}/venv/bin/ccache")
+        set(_host "${CMAKE_CURRENT_BINARY_DIR}/host/ccache")
+        set(_path_separator ":")
+        if(CMAKE_HOST_WIN32)
+            set(_venv "${CMAKE_CURRENT_BINARY_DIR}/tools/.venv/Scripts/ccache.exe")
+            set(_custom_venv "${CMAKE_CURRENT_BINARY_DIR}/venv/Scripts/ccache.exe")
+            string(APPEND _host ".exe")
+            set(_path_separator ";")
+        endif()
+        # cmake-lint: disable=E1126
+        foreach(_program IN ITEMS "${_venv}" "${_custom_venv}" "${_host}")
+            # Any program that accepts --version.
+            configure_file("${CMAKE_COMMAND}" "${_program}" COPYONLY)
+        endforeach()
+        # The tools environment is looked up in the source directory.
+        set(CMAKE_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+        get_filename_component(_host_dir "${_host}" DIRECTORY)
+        set(ENV{PATH} "${_host_dir}${_path_separator}$ENV{PATH}")
+        set(QGC_CACHE_BACKEND ccache)
+        set(QGC_CACHE_PROGRAM
+            "${CMAKE_CURRENT_BINARY_DIR}/removed/ccache"
+            CACHE FILEPATH "" FORCE
+        )
+        unset(ENV{QGC_PYTHON_ENV})
+        foreach(_expected IN ITEMS "${_venv}" "${_custom_venv}" "${_host}")
+            qgc_config_caching()
+            if(NOT QGC_CACHE_PROGRAM STREQUAL "${_expected}")
+                message(FATAL_ERROR "Expected ${_expected}, got '${QGC_CACHE_PROGRAM}'")
+            endif()
+            file(REMOVE "${_expected}")
+            set(ENV{QGC_PYTHON_ENV} "${CMAKE_CURRENT_BINARY_DIR}/venv")
+        endforeach()
+    elseif(TEST_CASE STREQUAL "helpers-caching-off")
+        # cmake-lint reads DEFINED CACHE{...} as a broken variable reference.
+        # cmake-lint: disable=W0106
+        # Turning the cache off in an existing build directory must leave no launcher behind.
+        set(QGC_CACHE_PROGRAM
+            "${CMAKE_CURRENT_BINARY_DIR}/sccache"
+            CACHE FILEPATH "" FORCE
+        )
+        file(WRITE "${QGC_CACHE_PROGRAM}" "")
+        qgc_config_caching()
+        if(NOT CMAKE_C_COMPILER_LAUNCHER
+           OR DEFINED CACHE{CMAKE_C_COMPILER_LAUNCHER}
+           OR DEFINED CACHE{CMAKE_CXX_COMPILER_LAUNCHER}
+        )
+            message(FATAL_ERROR "The compiler launchers must be set for this configure only")
+        endif()
+        unset(CMAKE_C_COMPILER_LAUNCHER)
+        unset(CMAKE_CXX_COMPILER_LAUNCHER)
+
+        # <cached launcher>|<kept>
+        foreach(_case IN ITEMS "${CMAKE_BINARY_DIR}/ccache-launcher|" "${CMAKE_BINARY_DIR}/ccache-launcher.cmd|" "${QGC_CACHE_PROGRAM}|" "/usr/bin/distcc|/usr/bin/distcc")
+            string(REPLACE "|" ";" _case "${_case}")
+            list(GET _case 0 _cached)
+            list(GET _case 1 _kept)
+            foreach(_language IN ITEMS C CXX)
+                set(CMAKE_${_language}_COMPILER_LAUNCHER
+                    "${_cached}"
+                    CACHE STRING "" FORCE
+                )
+            endforeach()
+            qgc_forget_cached_launchers()
+            foreach(_language IN ITEMS C CXX)
+                if(NOT "${CMAKE_${_language}_COMPILER_LAUNCHER}" STREQUAL "${_kept}")
+                    message(FATAL_ERROR "Cached ${_language} launcher ${_cached}: expected '${_kept}', got '${CMAKE_${_language}_COMPILER_LAUNCHER}'")
+                endif()
+            endforeach()
+        endforeach()
+    elseif(TEST_CASE STREQUAL "helpers-clang-tidy-off")
+        # cmake-lint reads DEFINED CACHE{...} as a broken variable reference.
+        # cmake-lint: disable=W0106
+        set(QGC_CLANG_TIDY_PROGRAM
+            "${CMAKE_COMMAND}"
+            CACHE FILEPATH "" FORCE
+        )
+        set(QGC_ENABLE_CLANG_TIDY ON)
+        qgc_config_clang_tidy()
+        if(NOT CMAKE_CXX_CLANG_TIDY STREQUAL QGC_CLANG_TIDY_PROGRAM OR DEFINED CACHE{CMAKE_CXX_CLANG_TIDY})
+            message(FATAL_ERROR "clang-tidy must be set for this configure only: '${CMAKE_CXX_CLANG_TIDY}'")
+        endif()
+        unset(CMAKE_CXX_CLANG_TIDY)
+
+        # An existing build directory: QGC's own cached entry goes, one the user set stays. <cached program>|<kept>
+        set(QGC_ENABLE_CLANG_TIDY OFF)
+        foreach(_case IN ITEMS "${QGC_CLANG_TIDY_PROGRAM}|" "/usr/bin/my-tidy|/usr/bin/my-tidy")
+            string(REPLACE "|" ";" _case "${_case}")
+            list(GET _case 0 _cached)
+            list(GET _case 1 _kept)
+            set(CMAKE_CXX_CLANG_TIDY
+                "${_cached}"
+                CACHE STRING "" FORCE
+            )
+            qgc_config_clang_tidy()
+            if(NOT "${CMAKE_CXX_CLANG_TIDY}" STREQUAL "${_kept}")
+                message(FATAL_ERROR "Cached clang-tidy ${_cached}: expected '${_kept}', got '${CMAKE_CXX_CLANG_TIDY}'")
+            endif()
+        endforeach()
+    elseif(TEST_CASE STREQUAL "helpers-memcheck-options")
+        # An older configure cached a list, which CTest would pass to Valgrind as one argument.
+        set(MEMORYCHECK_COMMAND_OPTIONS
+            "--tool=memcheck" "--leak-check=full"
+            CACHE STRING "" FORCE
+        )
+        qgc_set_memcheck_options()
+        include(CTest)
+        file(STRINGS "${CMAKE_BINARY_DIR}/DartConfiguration.tcl" _options REGEX "^MemoryCheckCommandOptions: ")
+        file(STRINGS "${CMAKE_BINARY_DIR}/DartConfiguration.tcl" _suppressions REGEX "^MemoryCheckSuppressionFile: ")
+        if(NOT _options MATCHES ": --tool=memcheck --leak-check=full " OR NOT _suppressions MATCHES "/valgrind.supp$")
+            message(FATAL_ERROR "CTest would not run Valgrind with QGC's options:\n${_options}\n${_suppressions}")
+        endif()
     elseif(TEST_CASE STREQUAL "helpers-ccache-pch")
         if(CMAKE_HOST_WIN32)
             return()
@@ -555,6 +843,38 @@ if(TEST_CASE MATCHES "^helpers-")
             endif()
         endfunction()
         qgc_expect_explicit_pch_setting_kept()
+    elseif(TEST_CASE STREQUAL "helpers-lto-cache")
+        set(QGC_LTO_CACHE_DIR "${CMAKE_CURRENT_BINARY_DIR}/nested/lto-cache")
+        file(REMOVE_RECURSE "${QGC_LTO_CACHE_DIR}")
+        # Stand-in platform variables stay in this function's scope.
+        function(qgc_expect_lto_cache expected platform ipo)
+            # cmake-lint: disable=C0103
+            unset(APPLE)
+            unset(ANDROID)
+            set(${platform} ON)
+            set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ${ipo})
+            set_property(DIRECTORY PROPERTY LINK_OPTIONS "")
+            qgc_enable_lto_cache()
+            get_property(
+                _options
+                DIRECTORY
+                PROPERTY LINK_OPTIONS
+            )
+            if(NOT "${_options}" STREQUAL "${expected}")
+                message(FATAL_ERROR "${platform} IPO=${ipo}: expected link options '${expected}', got '${_options}'")
+            endif()
+        endfunction()
+        qgc_expect_lto_cache("" LINUX ON)
+        qgc_expect_lto_cache("" APPLE OFF)
+        qgc_expect_lto_cache("" ANDROID OFF)
+        if(EXISTS "${QGC_LTO_CACHE_DIR}")
+            message(FATAL_ERROR "A build without the cache created its directory")
+        endif()
+        qgc_expect_lto_cache("$<$<CONFIG:Release>:LINKER:-cache_path_lto,${QGC_LTO_CACHE_DIR}>" APPLE ON)
+        qgc_expect_lto_cache("$<$<CONFIG:Release>:LINKER:--thinlto-cache-dir=${QGC_LTO_CACHE_DIR}>" ANDROID ON)
+        if(NOT IS_DIRECTORY "${QGC_LTO_CACHE_DIR}")
+            message(FATAL_ERROR "The linker cannot create ${QGC_LTO_CACHE_DIR}")
+        endif()
     elseif(TEST_CASE STREQUAL "helpers-msvc-linker")
         set(_fake_lld "${CMAKE_CURRENT_BINARY_DIR}/lld-link.exe")
         file(TOUCH "${_fake_lld}")
@@ -581,6 +901,38 @@ if(TEST_CASE MATCHES "^helpers-")
         qgc_expect_msvc_linker("" ON GNU OFF "${_fake_lld}")
         qgc_expect_msvc_linker("" ON MSVC ON "${_fake_lld}")
         qgc_expect_msvc_linker("" ON MSVC OFF lld-link)
+    elseif(TEST_CASE STREQUAL "helpers-msvc-runtime")
+        set(CMAKE_BUILD_TYPE Debug)
+        # Compares what a Debug build gets: the runtime, Qt with its two configurations, and a library with none.
+        function(qgc_expect_msvc_runtime release_qt expected)
+            # cmake-lint: disable=C0103
+            set(QGC_USE_RELEASE_QT ${release_qt})
+            qgc_set_msvc_runtime()
+            add_library(Qt${release_qt} STATIC IMPORTED)
+            set_target_properties(
+                Qt${release_qt}
+                PROPERTIES
+                    IMPORTED_CONFIGURATIONS "RELWITHDEBINFO;DEBUG"
+                    IMPORTED_LOCATION_RELWITHDEBINFO /Qt6Core
+                    IMPORTED_LOCATION_DEBUG /Qt6Cored
+            )
+            add_library(Plain${release_qt} STATIC IMPORTED)
+            set_target_properties(
+                Plain${release_qt}
+                PROPERTIES
+                    IMPORTED_LOCATION /plain
+            )
+            # Only the generator resolves these, so a mismatch names a target that does not exist, which fails it.
+            set(_actual "${CMAKE_MSVC_RUNTIME_LIBRARY} $<TARGET_FILE:Qt${release_qt}> $<TARGET_FILE:Plain${release_qt}>")
+            file(
+                GENERATE
+                OUTPUT "${CMAKE_BINARY_DIR}/release-qt-${release_qt}.txt"
+                CONTENT "${_actual} $<TARGET_FILE:$<IF:$<STREQUAL:${_actual},${expected}>,Plain${release_qt},WrongRuntimeOrQt>>"
+                CONDITION $<CONFIG:Debug>
+            )
+        endfunction()
+        qgc_expect_msvc_runtime(ON "MultiThreadedDLL /Qt6Core /plain")
+        qgc_expect_msvc_runtime(OFF "MultiThreadedDebugDLL /Qt6Cored /plain")
     elseif(TEST_CASE STREQUAL "helpers-cpm-missing")
         qgc_require_cpm_added(Example)
     elseif(TEST_CASE STREQUAL "helpers-cpm-invalid-name")
@@ -591,6 +943,35 @@ if(TEST_CASE MATCHES "^helpers-")
     elseif(TEST_CASE STREQUAL "helpers-json-escaped-pattern")
         add_executable(${PROJECT_NAME} main.cpp)
         qgc_add_json_resources(resources PATTERN [[..\outside\*.json]])
+    elseif(TEST_CASE STREQUAL "helpers-install-license")
+        # Calls qgc_install_license() as the build for <platform> (cmake/Toolchain.cmake, Android) does
+        # cmake-lint: disable=C0103
+        function(qgc_install_license_on platform name license)
+            set(${platform} TRUE)
+            set(QGC_ANDROID_EXTRA_ASSETS_DIR "${CMAKE_CURRENT_BINARY_DIR}/extra_assets")
+            qgc_install_license(${name} "${license}")
+        endfunction()
+
+        add_executable(${PROJECT_NAME} main.cpp)
+        set(_license "${CMAKE_CURRENT_BINARY_DIR}/LICENSE")
+        file(WRITE "${_license}" "Example licence\n")
+        qgc_install_license(example "${_license}")
+        qgc_install_license_on(MACOS example-macos "${_license}")
+
+        set(_staged "${CMAKE_CURRENT_BINARY_DIR}/extra_assets/licenses/example")
+        file(WRITE "${_staged}/STALE" "")
+        qgc_install_license_on(ANDROID example "${_license}")
+        if(NOT EXISTS "${_staged}/LICENSE" OR EXISTS "${_staged}/STALE")
+            message(FATAL_ERROR "qgc_install_license should stage exactly the licence files for the APK")
+        endif()
+
+        qgc_install_license_on(IOS example-ios "${_license}")
+        get_source_file_property(_location "${_license}" TARGET_DIRECTORY ${PROJECT_NAME} MACOSX_PACKAGE_LOCATION)
+        if(NOT _location STREQUAL "licenses/example-ios")
+            message(FATAL_ERROR "qgc_install_license should put the licence in the iOS bundle, not '${_location}'")
+        endif()
+    elseif(TEST_CASE STREQUAL "helpers-license-missing-file")
+        qgc_install_license(example "${CMAKE_CURRENT_BINARY_DIR}/missing/LICENSE")
     else()
         message(FATAL_ERROR "Unknown helper TEST_CASE: ${TEST_CASE}")
     endif()
@@ -620,13 +1001,44 @@ if(TEST_CASE STREQUAL "python-venv-stale-cache")
     return()
 endif()
 
-if(TEST_CASE STREQUAL "python-venv-missing-uv")
+if(TEST_CASE STREQUAL "python-venv-missing-uv" OR TEST_CASE STREQUAL "python-venv-fetch-uv")
     # No environment to reuse, and nowhere for find_program to look for uv.
-    set(ENV{QGC_PYTHON_ENV} "${CMAKE_CURRENT_BINARY_DIR}/missing-venv")
+    set(_venv "${CMAKE_CURRENT_BINARY_DIR}/missing-venv")
+    set(ENV{QGC_PYTHON_ENV} "${_venv}")
     foreach(_search IN ITEMS PACKAGE_ROOT_PATH CMAKE_PATH CMAKE_ENVIRONMENT_PATH SYSTEM_ENVIRONMENT_PATH CMAKE_SYSTEM_PATH)
         set(CMAKE_FIND_USE_${_search} OFF)
     endforeach()
+    # No uv is pinned for this host.
+    set(QGC_BUILD_CONFIG_CONTENT [[{"tools": {"uv": {"sha256": {}}}}]])
+    if(TEST_CASE STREQUAL "python-venv-missing-uv" OR NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+        if(TEST_CASE STREQUAL "python-venv-missing-uv")
+            include("${QGC_MODULE_DIR}/modules/PythonVenv.cmake")
+        endif()
+        return()
+    endif()
+
+    # A release archive already downloaded, whose uv only creates the environment's interpreter.
+    cmake_host_system_information(RESULT _arch QUERY OS_PLATFORM)
+    file(STRINGS "${QGC_MODULE_DIR}/../tools/pyproject.toml" _version REGEX "^required-version")
+    string(REGEX MATCH "[0-9.]+" _version "${_version}")
+    set(CMAKE_SOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/checkout")
+    set(_download_dir "${CMAKE_SOURCE_DIR}/.cache/uv/${_version}")
+    set(_name "uv-${_arch}-unknown-linux-gnu")
+    set(_uv "${CMAKE_CURRENT_BINARY_DIR}/release/${_name}/uv")
+    file(REMOVE_RECURSE "${CMAKE_SOURCE_DIR}" "${_venv}")
+    file(MAKE_DIRECTORY "${_download_dir}")
+    file(WRITE "${_uv}" "#!/bin/sh\nmkdir -p '${_venv}/bin' && ln -s /bin/true '${_venv}/bin/python'\n")
+    # cmake-lint: disable=E1126
+    file(CHMOD "${_uv}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E tar czf "${_download_dir}/${_name}.tar.gz" "${_name}" WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/release" COMMAND_ERROR_IS_FATAL ANY
+    )
+    file(SHA256 "${_download_dir}/${_name}.tar.gz" _sha256)
+    set(QGC_BUILD_CONFIG_CONTENT "{\"tools\": {\"uv\": {\"repository\": \"example/uv\", \"sha256\": {\"linux-${_arch}\": \"${_sha256}\"}}}}")
     include("${QGC_MODULE_DIR}/modules/PythonVenv.cmake")
+    if(NOT Python3_EXECUTABLE STREQUAL "${_venv}/bin/python")
+        message(FATAL_ERROR "The downloaded uv did not create the environment: '${Python3_EXECUTABLE}'")
+    endif()
     return()
 endif()
 
@@ -756,13 +1168,21 @@ if(TEST_CASE MATCHES "^qml-codegen-")
 endif()
 
 if(TEST_CASE MATCHES "^qgc-test-")
-    add_executable(${PROJECT_NAME} main.cpp)
+    # Registered but never run
+    add_executable(${PROJECT_NAME} IMPORTED)
+    set_target_properties(
+        ${PROJECT_NAME}
+        PROPERTIES
+            IMPORTED_LOCATION "${CMAKE_COMMAND}"
+    )
     set(QGC_BUILD_TESTING ON)
     if(TEST_CASE STREQUAL "qgc-test-invalid-parallel-level")
         set(QGC_TEST_PARALLEL_LEVEL
             0
             CACHE STRING "" FORCE
         )
+    elseif(TEST_CASE STREQUAL "qgc-test-invalid-batch-size")
+        set(QGC_TEST_BATCH_SIZE 0)
     endif()
     include(CTest)
     include("${QGC_MODULE_DIR}/QGCTest.cmake")
@@ -773,14 +1193,32 @@ if(TEST_CASE MATCHES "^qgc-test-")
         if(NOT _timeout STREQUAL "0")
             message(FATAL_ERROR "TIMEOUT 0 was not preserved: ${_timeout}")
         endif()
+        get_test_property(TimeoutZero ENVIRONMENT _environment)
+        if(_environment MATCHES "QTEST_FUNCTION_TIMEOUT")
+            message(FATAL_ERROR "A test without a timeout limits its functions: ${_environment}")
+        endif()
     elseif(TEST_CASE STREQUAL "qgc-test-unknown-argument")
         add_qgc_test(UnknownArgument TYPO value)
-    elseif(TEST_CASE STREQUAL "qgc-test-conflicting-serialization")
-        add_qgc_test(ConflictingSerialization SERIAL RESOURCE_LOCK MockLink)
     elseif(TEST_CASE STREQUAL "qgc-test-missing-timeout")
         add_qgc_test(MissingTimeout TIMEOUT)
     elseif(TEST_CASE STREQUAL "qgc-test-unsafe-name")
         add_qgc_test("../UnsafeName")
+    elseif(TEST_CASE STREQUAL "qgc-test-costs")
+        include("${QGC_MODULE_DIR}/tests/_assert.cmake")
+        set(COST_FILE "${CMAKE_CURRENT_BINARY_DIR}/recent.txt")
+        set(_seed "${CMAKE_CURRENT_BINARY_DIR}/CTestCostData.txt")
+        set(_original "Short 120 0.25\nSlow.2 83 19.2\n---\nShort\n")
+        file(WRITE "${_seed}" "${_original}")
+        file(REMOVE "${COST_FILE}")
+        include("${QGC_MODULE_DIR}/RecentTestCosts.cmake")
+        file(READ "${COST_FILE}" _actual)
+        qgc_test_assert_streq("initial costs" "Short 0 0.25\nSlow.2 0 19.2\n---\nShort\n" "${_actual}")
+        file(WRITE "${COST_FILE}" "Slow.2 2 7.5\nShort 0 0.25\n---\nSlow.2\n")
+        include("${QGC_MODULE_DIR}/RecentTestCosts.cmake")
+        file(READ "${COST_FILE}" _actual)
+        qgc_test_assert_streq("recent costs" "Slow.2 1 7.5\nShort 0 0.25\n---\nSlow.2\n" "${_actual}")
+        file(READ "${_seed}" _actual)
+        qgc_test_assert_streq("original CTest history" "${_original}" "${_actual}")
     elseif(TEST_CASE STREQUAL "qgc-test-shards")
         add_qgc_test(Sharded SHARDS 3 LABELS Unit)
         foreach(_shard 1 2 3)
@@ -795,8 +1233,142 @@ if(TEST_CASE MATCHES "^qgc-test-")
         endif()
     elseif(TEST_CASE STREQUAL "qgc-test-invalid-shards")
         add_qgc_test(InvalidShards SHARDS 1)
+    elseif(TEST_CASE STREQUAL "qgc-test-processors")
+        add_qgc_test(Waiting LABELS Unit)
+        set(QGC_TEST_PROCESSORS 2)
+        add_qgc_test(Busy LABELS Unit)
+        add_qgc_test(Busier LABELS Unit PROCESSORS 3)
+        foreach(_expected Waiting:1 Busy:2 Busier:3)
+            string(REPLACE ":" ";" _expected "${_expected}")
+            list(GET _expected 0 _test)
+            list(GET _expected 1 _slots)
+            get_test_property(${_test} PROCESSORS _processors)
+            if(NOT _processors STREQUAL _slots)
+                message(FATAL_ERROR "${_test} takes ${_processors} slots instead of ${_slots}")
+            endif()
+        endforeach()
+    elseif(TEST_CASE STREQUAL "qgc-test-suites")
+        add_library(QGCUnitTests OBJECT)
+        add_qgc_test_suites(
+            FirstTest
+            Nested/SecondTest
+            LABELS Unit Vehicle
+            TIMEOUT 7
+        )
+        foreach(_suite FirstTest SecondTest)
+            get_test_property(${_suite} LABELS _labels)
+            get_test_property(${_suite} TIMEOUT _timeout)
+            if(NOT _labels STREQUAL "Unit;Vehicle" OR NOT _timeout STREQUAL "7")
+                message(FATAL_ERROR "${_suite} was not registered with its options: ${_labels}, ${_timeout}")
+            endif()
+            get_test_property(${_suite} ENVIRONMENT _environment)
+            if(NOT "QTEST_FUNCTION_TIMEOUT=8500" IN_LIST _environment)
+                message(FATAL_ERROR "${_suite} does not limit its functions by its timeout: ${_environment}")
+            endif()
+            if(_environment MATCHES "QT_LOGGING_RULES")
+                message(FATAL_ERROR "${_suite} hides log messages from the strict log check: ${_environment}")
+            endif()
+        endforeach()
+        get_target_property(_sources QGCUnitTests SOURCES)
+        if(NOT _sources STREQUAL "FirstTest.cc;FirstTest.h;Nested/SecondTest.cc;Nested/SecondTest.h")
+            message(FATAL_ERROR "The suites' sources were not added: ${_sources}")
+        endif()
+        # The files do not exist, so the target must not reach the generate step.
+        set_property(TARGET QGCUnitTests PROPERTY SOURCES main.cpp)
+    elseif(TEST_CASE STREQUAL "qgc-test-batches")
+        add_library(QGCUnitTests OBJECT)
+        set(QGC_TEST_BATCH_SIZE 2)
+        add_qgc_test_suites(
+            Regular
+            LIGHTWEIGHT
+                Nested/First
+                Second
+                Third
+            SEPARATE Waiting
+            LABELS Unit Utilities
+        )
+        add_qgc_test_suites(
+            LIGHTWEIGHT
+                Locked
+                Other
+            LABELS Unit
+            RESOURCE_LOCK MockLink
+        )
+        set_property(TARGET QGCUnitTests PROPERTY SOURCES main.cpp)
+        get_property(
+            _tests
+            DIRECTORY
+            PROPERTY TESTS
+        )
+        list(SORT _tests)
+        if(NOT _tests STREQUAL "First.Second;Locked;Other;Regular;Third;Waiting")
+            message(FATAL_ERROR "Unexpected test batches: ${_tests}")
+        endif()
+        get_test_property(First.Second LABELS _labels)
+        get_test_property(First.Second TIMEOUT _timeout)
+        get_test_property(First.Second ENVIRONMENT _environment)
+        if(NOT _labels STREQUAL "Unit;Utilities"
+           OR NOT _timeout STREQUAL "120"
+           OR NOT "QTEST_FUNCTION_TIMEOUT=35000" IN_LIST _environment
+        )
+            message(FATAL_ERROR "Unexpected batch properties: ${_labels}, ${_timeout}, ${_environment}")
+        endif()
+        get_property(_entries GLOBAL PROPERTY QGC_TEST_LABEL_ENTRIES)
+        foreach(_suite IN ITEMS First Second)
+            if(NOT _entries MATCHES "QStringLiteral\\(\"${_suite}\"\\)")
+                message(FATAL_ERROR "Missing runtime labels for ${_suite}: ${_entries}")
+            endif()
+        endforeach()
+        get_property(_lightweight GLOBAL PROPERTY QGC_TEST_LIGHTWEIGHT_ENTRIES)
+        string(REGEX MATCHALL "[A-Za-z]+\"" _lightweight "${_lightweight}")
+        if(NOT _lightweight STREQUAL "First\";Second\";Waiting\";Third\";Locked\";Other\"")
+            message(FATAL_ERROR "Unexpected lightweight suites: ${_lightweight}")
+        endif()
+    elseif(TEST_CASE STREQUAL "qgc-test-suites-without-labels")
+        add_qgc_test_suites(UnlabelledTest)
     else()
         message(FATAL_ERROR "Unknown QGC test TEST_CASE: ${TEST_CASE}")
+    endif()
+    return()
+endif()
+
+# A stand-in for a system libarchive: a header whose decoder versions say what the case needs, or a library that is not
+# there to link
+if(TEST_CASE MATCHES "^libarchive-decoders-(present|missing|unbuildable|mixed)$")
+    set(_libarchive "${CMAKE_MATCH_1}")
+    enable_language(C)
+    set(_zlib_version "\"1.3\"")
+    if(_libarchive STREQUAL "missing")
+        set(_zlib_version "0")
+    endif()
+    file(
+        WRITE "${CMAKE_CURRENT_BINARY_DIR}/libarchive/archive.h"
+        "static const char* archive_zlib_version(void) { return ${_zlib_version}; }
+static const char* archive_liblzma_version(void) { return \"5.8\"; }
+"
+    )
+    add_library(StandInLibArchive INTERFACE IMPORTED)
+    set_target_properties(
+        StandInLibArchive
+        PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/libarchive"
+    )
+    if(_libarchive STREQUAL "unbuildable")
+        set_target_properties(
+            StandInLibArchive
+            PROPERTIES
+                INTERFACE_LINK_LIBRARIES qgc_no_such_libarchive
+        )
+    endif()
+    include("${QGC_MODULE_DIR}/modules/LibArchiveDecoders.cmake")
+    if(_libarchive STREQUAL "mixed")
+        # A system libarchive beside a bundled zlib: try_run() cannot link a target this project builds
+        file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/zlib.c" "int qgc_bundled_zlib(void) { return 0; }\n")
+        add_library(BundledZlib STATIC "${CMAKE_CURRENT_BINARY_DIR}/zlib.c")
+        add_library(Bundled::Zlib ALIAS BundledZlib)
+        qgc_check_libarchive_decoders(StandInLibArchive Bundled::Zlib)
+    else()
+        qgc_check_libarchive_decoders(StandInLibArchive NoSuchZlibTarget)
     endif()
     return()
 endif()

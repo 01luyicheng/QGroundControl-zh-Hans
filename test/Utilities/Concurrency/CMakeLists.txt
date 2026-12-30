@@ -1,0 +1,1 @@
+add_qgc_test_suites(LIGHTWEIGHT BackgroundJobTest LABELS Unit Utilities)

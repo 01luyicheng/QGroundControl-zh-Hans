@@ -8,7 +8,7 @@
 #include "QGCLoggingCategory.h"
 #include "RuntimeScheduler.h"
 
-QGC_LOGGING_CATEGORY(GPSSourceHealthLog, "GPS.Core.GPSSourceHealth")
+QGC_LOGGING_CATEGORY(GPSSourceHealthLog, "GPS.Positioning.GPSSourceHealth")
 
 GPSSourceHealth::GPSSourceHealth(QObject* parent, RuntimeScheduler* scheduler)
     : QObject(parent)
@@ -110,6 +110,13 @@ void GPSSourceHealth::invalidatePosition()
     }
 }
 
+void GPSSourceHealth::updateSatellites(const GPSSatelliteSummary& satellites)
+{
+    if (std::exchange(_satellites, satellites) != satellites) {
+        emit satellitesChanged();
+    }
+}
+
 void GPSSourceHealth::reset()
 {
     const State previousState = state();
@@ -117,6 +124,7 @@ void GPSSourceHealth::reset()
     _position = {};
     _logStateChange(previousState);
     emit positionChanged();
+    updateSatellites({});
 }
 
 void GPSSourceHealth::setFreshnessTimeout(std::chrono::milliseconds timeout)

@@ -11,11 +11,18 @@ private slots:
     void _listsObservedConstellations();
     void _countsTheSatellitesOfAnEpoch();
     void _countsOnlyObservedSatellites();
+    void _repeatedObservations();
+    void _repeatedMsm();
     void _legacyObservations_data();
     void _legacyObservations();
     void _interleavedStations();
     void _lateObservationAfterHandover();
     void _stationHandover();
+    void _antennaHeightContinuity();
+    void _stationMovement();
+    void _gradualStationMovement();
+    void _horizontalStationMovement();
+    void _pendingStationMovement();
     void _problem_data();
     void _problem();
     void _glonassWithoutBiases_data();

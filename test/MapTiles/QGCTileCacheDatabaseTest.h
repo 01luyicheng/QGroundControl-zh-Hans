@@ -62,16 +62,11 @@ private slots:
     void _testSaveTileTypeStoredAsInteger();
     void _testCreateTileSetTypeStoredAsInteger();
     void _testCreateTileSetUnknownTypeFails();
-    void _testTablesExist();
-    void _testTilesTableColumns();
-    void _testTileSetsTableColumns();
-    void _testSetTilesTableColumns();
-    void _testTilesDownloadTableColumns();
-    void _testIndexesExist();
+    void _testSchema();
     void _testForeignKeyCascadeDelete();
 
 private:
-    std::unique_ptr<QGCTileCacheDatabase> _createInitializedDB(QTemporaryDir& tempDir);
+    std::unique_ptr<QGCTileCacheDatabase> _createInitializedDB();
     void _insertTileSet(QGCTileCacheDatabase* db, const QString& name, quint64& outSetID);
     void _insertDownloadRecord(QGCTileCacheDatabase* db, quint64 setID, const QString& hash, int state = 0);
     void _linkTileToSet(QGCTileCacheDatabase* db, quint64 tileID, quint64 setID);

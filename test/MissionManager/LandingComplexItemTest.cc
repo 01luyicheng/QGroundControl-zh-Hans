@@ -1,14 +1,17 @@
 #include "LandingComplexItemTest.h"
 
+#include "AppSettings.h"
 #include "CameraSection.h"
 #include "CameraSectionTest.h"
 #include "Fixtures/TestFixtures.h"
 #include "JsonParsing.h"
-#include "MultiSignalSpy.h"
 #include "PlanMasterController.h"
+#include "QGCMAVLink.h"
 #include "QGCMath.h"
 #include "QmlObjectListModel.h"
+#include "SettingsManager.h"
 #include "SimpleMissionItem.h"
+#include "Vehicle.h"
 
 using namespace TestFixtures;
 
@@ -284,6 +287,43 @@ void LandingComplexItemTest::_testScanForItems()
     }
 }
 
+void LandingComplexItemTest::_testDoLandStartCoordinateByFirmware_data()
+{
+    QTest::addColumn<MAV_AUTOPILOT>("autopilot");
+    QTest::addColumn<QVersionNumber>("version");
+    QTest::addColumn<bool>("expectCoordinate");
+
+    QTest::newRow("ArduPilot 4.2.0") << MAV_AUTOPILOT_ARDUPILOTMEGA << QVersionNumber(4, 2, 0) << false;
+    QTest::newRow("ArduPilot 4.5.7") << MAV_AUTOPILOT_ARDUPILOTMEGA << QVersionNumber(4, 5, 7) << false;
+    QTest::newRow("PX4") << MAV_AUTOPILOT_PX4 << QVersionNumber(1, 14, 0) << false;
+    QTest::newRow("generic") << MAV_AUTOPILOT_GENERIC << QVersionNumber(1, 0, 0) << true;
+}
+
+void LandingComplexItemTest::_testDoLandStartCoordinateByFirmware()
+{
+    QFETCH(MAV_AUTOPILOT, autopilot);
+    QFETCH(QVersionNumber, version);
+    QFETCH(bool, expectCoordinate);
+
+    if ((autopilot == MAV_AUTOPILOT_ARDUPILOTMEGA) && !apmFirmwareSupported()) {
+        QSKIP("ArduPilot support not registered in this build");
+    }
+
+    Fact* const firmwareClass = SettingsManager::instance()->appSettings()->offlineEditingFirmwareClass();
+    firmwareClass->setRawValue(QGCMAVLink::firmwareClass(autopilot));
+    Vehicle* const vehicle = planController()->managerVehicle();
+    QCOMPARE(vehicle->firmwareType(), autopilot);
+    vehicle->setFirmwareVersion(version.majorVersion(), version.minorVersion(), version.microVersion());
+
+    QList<MissionItem*> items;
+    _item->appendMissionItems(items, this);
+    const MissionItem* const doLandStart = items.first();
+    QCOMPARE(doLandStart->command(), MAV_CMD_DO_LAND_START);
+    const QGeoCoordinate expected = expectCoordinate ? _item->finalApproachCoordinate() : QGeoCoordinate(0, 0);
+    QVERIFY(fuzzyCompareLatLon(QGeoCoordinate(doLandStart->param5(), doLandStart->param6()), expected));
+    QCOMPARE(doLandStart->frame() == MAV_FRAME_MISSION, !expectCoordinate);
+}
+
 void LandingComplexItemTest::_testSaveLoad()
 {
     QString errorString;
@@ -419,4 +459,4 @@ void SimpleLandingComplexItem::_updateFlightPathSegmentsDontCallDirectly()
     _masterController->missionController()->recalcTerrainProfile();
 }
 
-UT_REGISTER_TEST(LandingComplexItemTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(LandingComplexItemTest)

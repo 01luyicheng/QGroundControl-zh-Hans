@@ -12,7 +12,7 @@
 #include "SettingsManager.h"
 #include "UnitTestTileGenerator.h"
 
-UT_REGISTER_TEST(OfflineMapSetInfoUITest, TestLabel::Integration)
+UT_REGISTER_TEST(OfflineMapSetInfoUITest)
 
 void OfflineMapSetInfoUITest::_setInfoShowsRegionZoomAndCounts()
 {
@@ -21,10 +21,7 @@ void OfflineMapSetInfoUITest::_setInfoShowsRegionZoomAndCounts()
     const quint64 setID = seedTileSet(spec);
     QVERIFY(setID != 0);
 
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
     QQuickItem* const editor = openSetInfo(spec.name);
     QVERIFY(editor);
@@ -34,8 +31,8 @@ void OfflineMapSetInfoUITest::_setInfoShowsRegionZoomAndCounts()
     GeoMapCamera* const cam = editorCamera(editor);
     QVERIFY(cam);
     const QGeoCoordinate regionCenter((spec.topLeftLat + spec.bottomRightLat) / 2, (spec.topLeftLon + spec.bottomRightLon) / 2);
-    QTRY_VERIFY2_WITH_TIMEOUT(
-        cam->center().distanceTo(regionCenter) < 500.0, qPrintable(QStringLiteral("view not fit to the set region, camera at %1").arg(cam->center().toString())), kSettleTimeoutMs);
+    QTRY_VERIFY2_WITH_TIMEOUT(cam->center().distanceTo(regionCenter) < 500.0,
+                              qPrintable(QStringLiteral("view not fit to the set region, camera at %1").arg(cam->center().toString())), TestTimeout::mediumMs());
 
     // The editor previews the set's own imagery
     QCOMPARE(editor->property("mapType").toString(), spec.mapType);
@@ -46,11 +43,11 @@ void OfflineMapSetInfoUITest::_setInfoShowsRegionZoomAndCounts()
     QQuickItem* const totalLabel = findVisibleItem(_rootItem, QStringLiteral("offlineMapEditor_infoTotal"));
     QVERIFY(totalLabel);
     QTRY_VERIFY2_WITH_TIMEOUT(totalLabel->property("text").toString().startsWith(QStringLiteral("%1 (").arg(spec.totalTileCount)),
-                              qPrintable(QStringLiteral("total shows %1").arg(totalLabel->property("text").toString())), kSettleTimeoutMs);
+                              qPrintable(QStringLiteral("total shows %1").arg(totalLabel->property("text").toString())), TestTimeout::mediumMs());
     QQuickItem* const downloadedLabel = findVisibleItem(_rootItem, QStringLiteral("offlineMapEditor_infoDownloaded"));
     QVERIFY(downloadedLabel);
     QTRY_VERIFY2_WITH_TIMEOUT(downloadedLabel->property("text").toString().startsWith(QStringLiteral("%1 (").arg(spec.savedTileCount)),
-                              qPrintable(QStringLiteral("downloaded shows %1").arg(downloadedLabel->property("text").toString())), kSettleTimeoutMs);
+                              qPrintable(QStringLiteral("downloaded shows %1").arg(downloadedLabel->property("text").toString())), TestTimeout::mediumMs());
     QVERIFY(verifyVisibility(QStringLiteral("offlineMapEditor_resumeButton"), true, QStringLiteral("partial set")));
     QVERIFY(verifyVisibility(QStringLiteral("offlineMapEditor_cancelDownloadButton"), false, QStringLiteral("not downloading")));
 
@@ -77,10 +74,7 @@ void OfflineMapSetInfoUITest::_setInfoBoundaryWiderThan180()
     fullSpec.bottomRightLon = 180.0;
     QVERIFY(seedTileSet(fullSpec) != 0);
 
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
     QQuickItem* const editor = openSetInfo(spec.name);
     QVERIFY(editor);
@@ -96,7 +90,7 @@ void OfflineMapSetInfoUITest::_setInfoBoundaryWiderThan180()
     QVERIFY(cam);
     const QGeoCoordinate regionCenter((spec.topLeftLat + spec.bottomRightLat) / 2, 0.0);
     QTRY_VERIFY2_WITH_TIMEOUT(cam->center().distanceTo(regionCenter) < 50000.0,
-                              qPrintable(QStringLiteral("view not fit to the wide region, camera at %1").arg(cam->center().toString())), kSettleTimeoutMs);
+                              qPrintable(QStringLiteral("view not fit to the wide region, camera at %1").arg(cam->center().toString())), TestTimeout::mediumMs());
 
     // The 360-degree set gets two midpoints per edge, keeping every segment shorter than 180 degrees
     QVERIFY(clickButton(QStringLiteral("offlineMapEditor_infoCloseButton")));
@@ -117,10 +111,7 @@ void OfflineMapSetInfoUITest::_setInfoRenamePersists()
     QVERIFY(seedTileSet(spec) != 0);
     const QString newName = uniqueSetName(QStringLiteral("UITest Rename B"));
 
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
     QVERIFY(openSetInfo(spec.name));
 
@@ -130,7 +121,7 @@ void OfflineMapSetInfoUITest::_setInfoRenamePersists()
     QVERIFY(clickButton(QStringLiteral("offlineMapEditor_infoOkButton")));
 
     QVERIFY(verifyVisibility(QStringLiteral("offlineMapEditor"), false, QStringLiteral("editor closed")));
-    QTRY_VERIFY2_WITH_TIMEOUT(listedSetByName(newName) != nullptr, "renamed set not listed", kSettleTimeoutMs);
+    QTRY_VERIFY2_WITH_TIMEOUT(listedSetByName(newName) != nullptr, "renamed set not listed", TestTimeout::mediumMs());
     QVERIFY2(!listedSetByName(spec.name), "old name still listed");
     QVERIFY(findVisibleItemScrolled(QStringLiteral("offlineMaps_setRow_") + newName, QStringLiteral("settingsPageFlickable")));
 
@@ -144,10 +135,7 @@ void OfflineMapSetInfoUITest::_setInfoDeleteRemovesSet()
     const quint64 setID = seedTileSet(spec);
     QVERIFY(setID != 0);
 
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
     QVERIFY(openSetInfo(spec.name));
 
@@ -158,7 +146,7 @@ void OfflineMapSetInfoUITest::_setInfoDeleteRemovesSet()
     QVERIFY(acceptDialog());
 
     QVERIFY(verifyVisibility(QStringLiteral("offlineMapEditor"), false, QStringLiteral("editor closed")));
-    QTRY_VERIFY2_WITH_TIMEOUT(!listedSetByName(spec.name), "deleted set still listed", kSettleTimeoutMs);
+    QTRY_VERIFY2_WITH_TIMEOUT(!listedSetByName(spec.name), "deleted set still listed", TestTimeout::mediumMs());
     QVERIFY(verifyVisibility(QStringLiteral("offlineMaps_setRow_") + spec.name, false, QStringLiteral("deleted set's row")));
     untrackSet(setID);
 
@@ -172,33 +160,27 @@ void OfflineMapSetInfoUITest::_setInfoResumeDownloadCompletes()
     spec.name = uniqueSetName(QStringLiteral("UITest Resume"));
     QVERIFY(seedTileSet(spec) != 0);
 
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
 
     // The page lists the tile sets asynchronously
     QVERIFY(UnitTestTileGenerator::waitForTileCache());
     QGCCachedTileSet* listed = nullptr;
-    QTRY_VERIFY2_WITH_TIMEOUT((listed = listedSetByName(spec.name)) != nullptr, "seeded set not listed", kSettleTimeoutMs);
+    QTRY_VERIFY2_WITH_TIMEOUT((listed = listedSetByName(spec.name)) != nullptr, "seeded set not listed", TestTimeout::mediumMs());
     _cannedTileServer.body = UnitTestTileGenerator::syntheticImageTileData();
     listed->setNetworkManager(&_cannedTileServer);
 
     QVERIFY(openSetInfo(spec.name));
     QVERIFY(clickButton(QStringLiteral("offlineMapEditor_resumeButton")));
-    QTRY_VERIFY2_WITH_TIMEOUT(
-        listed->complete(), qPrintable(QStringLiteral("resume never completed: %1 of %2 tiles").arg(listed->savedTileCount()).arg(listed->totalTileCount())), kDownloadTimeoutMs);
+    QTRY_VERIFY2_WITH_TIMEOUT(listed->complete(), qPrintable(QStringLiteral("resume never completed: %1 of %2 tiles").arg(listed->savedTileCount()).arg(listed->totalTileCount())),
+                              TestTimeout::longMs());
 
     stopUI();
 }
 
 void OfflineMapSetInfoUITest::_defaultSetInfo()
 {
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
     QVERIFY(openSetInfo(QStringLiteral("Default Tile Set")));
 
@@ -220,10 +202,7 @@ void OfflineMapSetInfoUITest::_elevationSetKeepsImagery()
     spec.elevation = true;
     QVERIFY(seedTileSet(spec) != 0);
 
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
     QVERIFY(openSettingsPage(QStringLiteral("Maps")));
     QQuickItem* const editor = openSetInfo(spec.name);
     QVERIFY(editor);

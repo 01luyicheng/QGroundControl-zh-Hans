@@ -4,9 +4,9 @@
 
 #include "Fact.h"
 #include "LandingComplexItem.h"
+#include "MultiSignalSpy.h"
 #include "VisualMissionItemTest.h"
 
-class MultiSignalSpy;
 class PlanMasterController;
 class SimpleMissionItem;
 
@@ -23,6 +23,8 @@ private slots:
     void _testItemCount();
     void _testAppendSectionItems();
     void _testScanForItems();
+    void _testDoLandStartCoordinateByFirmware_data();
+    void _testDoLandStartCoordinateByFirmware();
     void _testSaveLoad();
     void _testTurnFinalApproachKeepsItsDistance_data();
     void _testTurnFinalApproachKeepsItsDistance();

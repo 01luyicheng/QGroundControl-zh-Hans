@@ -8,7 +8,6 @@
 #include "CoordFixtures.h"
 #include "CorridorScanComplexItem.h"
 #include "KMLPlanDomDocument.h"
-#include "MultiSignalSpy.h"
 #include "PlanViewSettings.h"
 #include "TransectStyleComplexItem.h"
 
@@ -370,4 +369,4 @@ void CorridorScanComplexItemTest::_testVisualTransectIndices()
     }
 }
 
-UT_REGISTER_TEST(CorridorScanComplexItemTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(CorridorScanComplexItemTest)

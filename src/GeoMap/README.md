@@ -3,7 +3,7 @@
 A custom 2D/3D map engine built on Qt Quick 3D. The ground is a mesh shaped by real elevation
 data and draped with standard map tile imagery, viewed through a gesture-driven
 camera that smoothly transitions between a classic top-down 2D map and a tilted 3D
-view. Every map in QGC is a GeoMap: Fly View (`FlyViewGeoMapAdapter.qml` / `FlyViewGeoMap.qml`),
+view. Every map in QGC is a GeoMap: Fly View (`FlyViewMapAdapter.qml` / `FlyViewMap.qml`),
 Plan View (`PlanViewGeoMap.qml`), the offline maps editor (`OfflineMapEditor.qml`) and the Log Viewer
 (`LogViewerMap.qml`) all use it.
 
@@ -139,7 +139,7 @@ and the 2D↔3D mode animation.
 `center`/`zoomLevel` and the `toCoordinate`/`fromCoordinate`/`setVisibleRegion` functions that
 the views and map controls are written against, the view shared across both views and restarts, and optionally the
 `GeoMapControls` (2D/3D toggle, compass) and a map scale. The Plan View embeds them; the Fly View
-places them itself, because it also positions the occluders and the picture-in-picture swap.
+places them itself, because it also positions the occluders and the map's tile.
 
 ## Overlays: putting things on the map
 
@@ -163,6 +163,8 @@ with the 2D content during mode transitions. Built on it:
   (`SurfaceModel::renderedTriangles`, `DrapedPolygon`), so both follow the ground and hills hide them.
   With `closed: false` it draws an open path the same way (corridor centerlines and boundaries,
   see `GeoMapPolyline.qml`).
+- **`GeoMapBuildings.qml`** — extruded buildings, shown in 3D only. `BuildingTile` triangulates the footprints once per
+  map tile, and `BuildingGeometry` sets each building on the terrain data, again whenever that changes.
 
 Vehicle-related items apply a **home terrain bias** — the difference between the
 elevation dataset's height at the home position and the vehicle's reported home

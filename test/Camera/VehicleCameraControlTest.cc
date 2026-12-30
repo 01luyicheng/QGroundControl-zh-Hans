@@ -4,16 +4,21 @@
 #include <memory>
 
 #include <QtCore/QDir>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 #include <QtCore/QScopeGuard>
 #include <QtCore/QTemporaryDir>
 #include <QtTest/QSignalSpy>
 
 #include "AppSettings.h"
+#include "FTPManager.h"
+#include "FileFixtures.h"
 #include "LinkManager.h"
 #include "MavlinkCameraControlInterface.h"
 #include "MockConfiguration.h"
 #include "MockLink.h"
+#include "MockLinkCamera.h"
 #include "MultiVehicleManager.h"
 #include "QGCCameraManager.h"
 #include "QGCVideoStreamInfo.h"
@@ -30,15 +35,37 @@ public:
 
     QString cacheFile() const { return _cacheFile; }
 
-    bool paramComplete() const { return _paramComplete; }
+    QByteArray offlineDefinition;
+
+protected:
+    QByteArray _readOfflineDefinition() override { return offlineDefinition; }
 };
+
+/// A definition whose only parameter is not a setting: setup does not wait for the camera to send its value
+QByteArray cameraDefinition(const QByteArray& model)
+{
+    return "<mavlinkcamera><definition version=\"1\"><model>" + model +
+        "</model><vendor>Acme</vendor></definition><parameters><parameter name=\"CAM_X\" type=\"uint32\" default=\"0\" control=\"0\">"
+        "<description>X</description></parameter></parameters></mavlinkcamera>";
+}
+
+/// A camera with its definition at a path on the MockLink vehicle. If there is no such file, the download fails, unless
+/// the test completes it first
+mavlink_camera_information_t cameraWithDefinitionAt(const char* path)
+{
+    mavlink_camera_information_t info{};
+    memcpy(info.vendor_name, "Acme", 5);
+    memcpy(info.model_name, "Cam", 4);
+    const QByteArray uri = QStringLiteral("mftp://[;comp=%1]%2").arg(MAV_COMP_ID_AUTOPILOT1).arg(QLatin1StringView(path)).toUtf8();
+    memcpy(info.cam_definition_uri, uri.constData(), static_cast<size_t>(uri.size()));
+    return info;
+}
 
 MockConfiguration* newMockConfiguration(const QString& name)
 {
     auto* mockConfig = new MockConfiguration(name);
     mockConfig->setFirmwareType(MAV_AUTOPILOT_PX4);
     mockConfig->setVehicleType(MAV_TYPE_QUADROTOR);
-    mockConfig->setDynamic(true);
     return mockConfig;
 }
 
@@ -52,6 +79,28 @@ MockConfiguration* newMockConfiguration(const QString& name)
 }
 
 }  // namespace
+
+void VehicleCameraControlTest::_testRecordTimeShowsHoursOnlyWhenNeeded_data()
+{
+    QTest::addColumn<quint32>("milliseconds");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("start") << 0u << QStringLiteral("00:00");
+    QTest::newRow("part of a second") << 999u << QStringLiteral("00:00");
+    QTest::newRow("seconds") << 5000u << QStringLiteral("00:05");
+    QTest::newRow("last before an hour") << 3599999u << QStringLiteral("59:59");
+    QTest::newRow("an hour") << 3600000u << QStringLiteral("1:00:00");
+    QTest::newRow("hours") << 3723000u << QStringLiteral("1:02:03");
+    QTest::newRow("past a day") << 90000000u << QStringLiteral("25:00:00");
+}
+
+void VehicleCameraControlTest::_testRecordTimeShowsHoursOnlyWhenNeeded()
+{
+    QFETCH(quint32, milliseconds);
+    QFETCH(QString, expected);
+
+    QCOMPARE(MavlinkCameraControlInterface::recordTimeToString(milliseconds), expected);
+}
 
 void VehicleCameraControlTest::_testNameFieldReadIsBounded()
 {
@@ -89,9 +138,7 @@ void VehicleCameraControlTest::_testCameraNamesCannotSteerCachePath()
     // The vendor/model strings are formatted into the camera-definition cache file name.
     // Whatever they contain, the result has to stay a single component inside the cache
     // directory.
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-    const QString base = QDir::cleanPath(QDir(tempDir.path()).absolutePath());
+    const QString base = QDir::cleanPath(QDir(tempDirPath()).absolutePath());
 
     const QList<QPair<QString, QString>> hostile = {
         {QStringLiteral("../../../Desktop/QGC01_PWNED"), QStringLiteral("marker")},
@@ -157,23 +204,7 @@ void VehicleCameraControlTest::_testDistinctCameraNamesDoNotShareCacheFile()
 
 void VehicleCameraControlTest::_connectVehicle(MockConfiguration* mockConfig)
 {
-    QSignalSpy spyVehicle(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged);
-    QVERIFY(spyVehicle.isValid());
-
-    SharedLinkConfigurationPtr linkConfig = LinkManager::instance()->addConfiguration(mockConfig);
-    QVERIFY(LinkManager::instance()->createConnectedLink(linkConfig));
-    QVERIFY2(UnitTest::waitForSignal(spyVehicle, TestTimeout::longMs(), QStringLiteral("activeVehicleChanged")), "Timeout waiting for vehicle connection");
-
-    _vehicle = MultiVehicleManager::instance()->activeVehicle();
-    QVERIFY(_vehicle);
-    _mockLink = qobject_cast<MockLink*>(linkConfig->link());
-    QVERIFY(_mockLink);
-
-    if (!_vehicle->isInitialConnectComplete()) {
-        QSignalSpy spyConnect(_vehicle, &Vehicle::initialConnectComplete);
-        QVERIFY(spyConnect.isValid());
-        QVERIFY2(UnitTest::waitForSignal(spyConnect, TestTimeout::longMs(), QStringLiteral("initialConnectComplete")), "Timeout waiting for initial connect");
-    }
+    QVERIFY_NO_FAILURE(_connectMockLink([mockConfig] { return MockLink::startMockLink(mockConfig); }));
 }
 
 MavlinkCameraControlInterface* VehicleCameraControlTest::_firstCamera()
@@ -194,10 +225,7 @@ MavlinkCameraControlInterface* VehicleCameraControlTest::_firstCamera()
 
 void VehicleCameraControlTest::_testConstructorBuildsCacheFileFromBoundedNames()
 {
-    _connectVehicle(newMockConfiguration(QStringLiteral("CameraCacheFileTest")));
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraCacheFileTest"))));
 
     const QString cacheDir = SettingsManager::instance()->appSettings()->parameterSavePath();
     QVERIFY(!cacheDir.isEmpty());
@@ -226,10 +254,7 @@ void VehicleCameraControlTest::_testConstructorBuildsCacheFileFromBoundedNames()
 
 void VehicleCameraControlTest::_testFtpDefinitionDownloadRefusedFallsBack()
 {
-    _connectVehicle(newMockConfiguration(QStringLiteral("CameraFtpFallbackTest")));
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraFtpFallbackTest"))));
 
     // parameterSavePath() is empty when the save root does not exist. Point the save path
     // at a temporary root and remove it, rather than clearing the setting, which would
@@ -239,6 +264,9 @@ void VehicleCameraControlTest::_testFtpDefinitionDownloadRefusedFallsBack()
     const auto restoreSavePath = overrideSavePath(missingRoot.path());
     QVERIFY(missingRoot.remove());
     QVERIFY(SettingsManager::instance()->appSettings()->parameterSavePath().isEmpty());
+
+    // FTPManager does one operation at a time
+    QVERIFY(_vehicle->ftpManager()->listDirectory(MAV_COMP_ID_AUTOPILOT1, QStringLiteral("/")));
 
     // cam_definition_uri is completely full and the bytes after it are non-zero, so an
     // unbounded read would run past the array into them.
@@ -258,13 +286,11 @@ void VehicleCameraControlTest::_testFtpDefinitionDownloadRefusedFallsBack()
 
     const qsizetype uriPayloadLength = static_cast<qsizetype>(sizeof(wire.info.cam_definition_uri)) - 7;
     expectLogMessage("Camera.VehicleCameraControl", QtWarningMsg, QRegularExpression(QStringLiteral("Camera definition cache directory is not set")));
-    expectLogMessage("Vehicle.FTPManager", QtWarningMsg, QRegularExpression(QStringLiteral("Destination directory is not set")));
     expectLogMessage(
         "Camera.VehicleCameraControl", QtWarningMsg, QRegularExpression(QStringLiteral("Could not start camera definition ftp download: \"mftp://A{%1}\"$").arg(uriPayloadLength)));
 
     auto camera = std::make_unique<CameraControlProbe>(&wire.info, _vehicle, MAV_COMP_ID_CAMERA6);
 
-    verifyExpectedLogMessage();
     verifyExpectedLogMessage();
     verifyExpectedLogMessage();
     QVERIFY(camera->cacheFile().isEmpty());
@@ -275,214 +301,203 @@ void VehicleCameraControlTest::_testFtpDefinitionDownloadRefusedFallsBack()
 
 void VehicleCameraControlTest::_testFtpDefinitionDownloadIsSavedAsCacheFile_data()
 {
-    QTest::addColumn<QString>("vehiclePath");
-    QTest::addColumn<QString>("compressedSuffix");
+    QTest::addColumn<QByteArray>("damagedCache");  // Empty: no cache file yet
 
-    QTest::newRow("plain") << QStringLiteral("/general.json") << QString();
-    QTest::newRow("xz") << QStringLiteral("/general.json.xz") << QStringLiteral(".xz");
+    QTest::newRow("no cache file") << QByteArray();
+    QTest::newRow("replaces a damaged cache file") << cameraDefinition("Cut off").chopped(20);
 }
 
 void VehicleCameraControlTest::_testFtpDefinitionDownloadIsSavedAsCacheFile()
 {
-    // The downloaded file is the cache: _ftpDownloadComplete() marks the definition as cached,
-    // so nothing else writes it. Its name, minus any compression suffix, therefore has to be
-    // _cacheFile, or the next connect never finds it and downloads it again.
-    QFETCH(QString, vehiclePath);
-    QFETCH(QString, compressedSuffix);
+    // The next connect takes whatever has the name of the cache file for the whole definition, so the file must not
+    // be touched before the download is complete.
+    QFETCH(QByteArray, damagedCache);
 
-    _connectVehicle(newMockConfiguration(QStringLiteral("CameraFtpCacheNameTest")));
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraFtpCacheNameTest"))));
 
-    QTemporaryDir saveRoot;
-    QVERIFY(saveRoot.isValid());
-    const auto restoreSavePath = overrideSavePath(saveRoot.path());
+    const auto restoreSavePath = overrideSavePath(tempDirPath());
     const QString cacheDir = SettingsManager::instance()->appSettings()->parameterSavePath();
     QVERIFY(QDir(cacheDir).exists());
 
-    // MockLinkFTP serves its JSON metadata at these paths; the content only has to survive
-    // the trip, it does not need to be a valid camera definition.
-    const QString uri = QStringLiteral("mftp://[;comp=%1]%2").arg(MAV_COMP_ID_AUTOPILOT1).arg(vehiclePath);
-    const QByteArray uriBytes = uri.toUtf8();
-    mavlink_camera_information_t info{};
-    memcpy(info.vendor_name, "Acme", 5);
-    memcpy(info.model_name, "Cam", 4);
-    QVERIFY(uriBytes.size() < static_cast<qsizetype>(sizeof(info.cam_definition_uri)));
-    memcpy(info.cam_definition_uri, uriBytes.constData(), static_cast<size_t>(uriBytes.size()));
-
-    expectLogMessage("default", QtCriticalMsg, QRegularExpression(QStringLiteral("Unable to parse camera definition")));
-    // The second message is Qt's own XML parser error text, which can change between Qt
-    // versions, so only its presence is checked.
-    expectLogMessage("default", QtCriticalMsg, QRegularExpression(QStringLiteral(".+")));
-
-    auto camera = std::make_unique<CameraControlProbe>(&info, _vehicle, MAV_COMP_ID_CAMERA6);
-    QTRY_VERIFY_WITH_TIMEOUT(camera->paramComplete(), TestTimeout::longMs());
-
-    verifyExpectedLogMessage();
-    verifyExpectedLogMessage();
-
+    const mavlink_camera_information_t info = cameraWithDefinitionAt(MockLinkCamera::kDefinitionPath);
     const QString expectedCacheFile =
         QDir::cleanPath(QDir(cacheDir).filePath(VehicleCameraControl::cacheFileToken(QStringLiteral("Acme"), QStringLiteral("Cam"), 0) + QStringLiteral(".xml")));
+    if (!damagedCache.isEmpty()) {
+        QVERIFY(TestFixtures::writeFile(expectedCacheFile, damagedCache));
+        expectLogMessage("Camera.VehicleCameraControl", QtWarningMsg, QRegularExpression(QStringLiteral("Could not parse cached camera definition")));
+    }
+
+    const QStringList filesBefore = QDir(cacheDir).entryList(QDir::Files);
+    int progressCount = 0;
+    bool cacheTouchedByDownload = false;
+    QObject progressContext;
+    (void) connect(_vehicle->ftpManager(), &FTPManager::commandProgress, &progressContext, [&]() {
+        progressCount++;
+        cacheTouchedByDownload |= (QDir(cacheDir).entryList(QDir::Files) != filesBefore) || (TestFixtures::readFile(expectedCacheFile) != damagedCache);
+    });
+
+    auto camera = std::make_unique<CameraControlProbe>(&info, _vehicle, MAV_COMP_ID_CAMERA6);
+    QTRY_COMPARE_WITH_TIMEOUT(camera->modelName(), QStringLiteral("MockCam 1"), TestTimeout::longMs());
+
+    if (!damagedCache.isEmpty()) {
+        verifyExpectedLogMessage();
+    }
+    QVERIFY(progressCount > 0);
+    QVERIFY(!cacheTouchedByDownload);
     QCOMPARE(camera->cacheFile(), expectedCacheFile);
+    QCOMPARE(TestFixtures::readFile(expectedCacheFile), TestFixtures::readFile(QStringLiteral(":MockLink/Camera.Definition.xml")));
 
-    QFile cached(expectedCacheFile);
-    QVERIFY2(cached.open(QIODevice::ReadOnly), qPrintable(expectedCacheFile));
-    QFile served(QStringLiteral(":MockLink/General.MetaData.json"));
-    QVERIFY(served.open(QIODevice::ReadOnly));
-    QCOMPARE(cached.readAll(), served.readAll());
+    // Nor does the download stay beside it
+    QCOMPARE(QDir(cacheDir).entryList(QDir::Files), QStringList{QFileInfo(expectedCacheFile).fileName()});
+}
 
-    if (!compressedSuffix.isEmpty()) {
-        QVERIFY2(QFile::exists(expectedCacheFile + compressedSuffix), qPrintable(expectedCacheFile + compressedSuffix));
+void VehicleCameraControlTest::_testGzipFtpDefinitionIsCached()
+{
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraFtpGzipTest"))));
+    const auto restoreSavePath = overrideSavePath(tempDirPath());
+
+    const mavlink_camera_information_t info = cameraWithDefinitionAt("/missing.xml.gz");
+    auto camera = std::make_unique<CameraControlProbe>(&info, _vehicle, MAV_COMP_ID_CAMERA6);
+
+    // MockLink serves no compressed definition, so the download that has just started is reported as complete with one
+    const QByteArray definition = cameraDefinition("Downloaded");
+    const QString cacheFile = camera->cacheFile();
+    const QString downloadedFile = writeTempFile(QStringLiteral("downloaded.xml"), TestFixtures::gzipMember(definition));
+    emit _vehicle->ftpManager()->downloadComplete(downloadedFile, QString());
+
+    QTRY_VERIFY_WITH_TIMEOUT(camera->paramComplete(), TestTimeout::longMs());
+    QCOMPARE(camera->modelName(), QStringLiteral("Downloaded"));
+    QCOMPARE(TestFixtures::readFile(cacheFile), definition);
+    QVERIFY(!QFile::exists(downloadedFile));
+    QCOMPARE(QFileInfo(cacheFile).dir().entryList(QDir::Files), QStringList{QFileInfo(cacheFile).fileName()});
+}
+
+void VehicleCameraControlTest::_testOfflineDefinitionIsNotCached()
+{
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraOfflineDefinitionTest"))));
+    const auto restoreSavePath = overrideSavePath(tempDirPath());
+
+    const mavlink_camera_information_t info = cameraWithDefinitionAt("/missing.xml");
+    expectLogMessage("Camera.VehicleCameraControl", QtWarningMsg, QRegularExpression(QStringLiteral("ftp download failed")));
+    auto camera = std::make_unique<CameraControlProbe>(&info, _vehicle, MAV_COMP_ID_CAMERA6);
+    camera->offlineDefinition = cameraDefinition("Offline");
+
+    QTRY_VERIFY_WITH_TIMEOUT(camera->paramComplete(), TestTimeout::longMs());
+    verifyExpectedLogMessage();
+    QCOMPARE(camera->modelName(), QStringLiteral("Offline"));
+    // The next connection would take it for the camera's own
+    QVERIFY(!QFile::exists(camera->cacheFile()));
+}
+
+void VehicleCameraControlTest::_testUnusableFtpDefinitionDoesNotStallSetup_data()
+{
+    QTest::addColumn<QByteArray>("downloaded");  // Empty: the download fails
+    QTest::addColumn<QString>("warning");
+
+    QTest::newRow("not on the vehicle") << QByteArray() << "Camera definition ftp download failed";
+    QTest::newRow("damaged") << QByteArray::fromHex("fd377a585a00") + "damaged" << "Could not read downloaded camera definition file";
+    QTest::newRow("not a camera definition") << QByteArray("<other/>") << "Unable to load camera constants";
+}
+
+void VehicleCameraControlTest::_testUnusableFtpDefinitionDoesNotStallSetup()
+{
+    QFETCH(QByteArray, downloaded);
+    QFETCH(QString, warning);
+
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraFtpUnusableTest"))));
+    const auto restoreSavePath = overrideSavePath(tempDirPath());
+
+    const mavlink_camera_information_t info = cameraWithDefinitionAt("/missing.xml.xz");
+
+    expectLogMessage("Camera.VehicleCameraControl", QtWarningMsg, QRegularExpression(warning));
+    auto camera = std::make_unique<CameraControlProbe>(&info, _vehicle, MAV_COMP_ID_CAMERA6);
+    QVERIFY(!camera->paramComplete());
+    if (!downloaded.isEmpty()) {
+        // MockLink serves no such file, so the download that has just started is reported as complete with one
+        const QString downloadedFile = writeTempFile(QStringLiteral("downloaded.xml"), downloaded);
+        emit _vehicle->ftpManager()->downloadComplete(downloadedFile, QString());
+        QVERIFY(!QFile::exists(downloadedFile));
     }
-}
 
-void VehicleCameraControlTest::initTestCase()
-{
-    UnitTest::initTestCase();
-    MultiVehicleManager::instance()->init();
-}
-
-void VehicleCameraControlTest::init()
-{
-    UnitTest::init();
-    _mockLink = nullptr;
-    _vehicle = nullptr;
-}
-
-void VehicleCameraControlTest::cleanup()
-{
-    if (_mockLink) {
-        QSignalSpy spyDisconnect(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged);
-        _mockLink->disconnect();
-        _mockLink = nullptr;
-
-        if (_vehicle) {
-            UnitTest::waitForSignal(spyDisconnect, TestTimeout::longMs(), QStringLiteral("activeVehicleChanged"));
-        }
-        _vehicle = nullptr;
-
-        UnitTest::settleEventLoopForCleanup();
-    }
-
-    dumpFailureContextIfTestFailed(QStringLiteral("cleanup"));
-    UnitTest::cleanup();
-}
-
-void VehicleCameraControlTest::_testCameraCapFlags_data()
-{
-    // MockConfiguration camera flags
-    QTest::addColumn<bool>("captureVideo");
-    QTest::addColumn<bool>("captureImage");
-    QTest::addColumn<bool>("hasModes");
-    QTest::addColumn<bool>("hasVideoStream");
-    QTest::addColumn<bool>("canCaptureImageInVideoMode");
-    QTest::addColumn<bool>("canCaptureVideoInImageMode");
-    QTest::addColumn<bool>("hasBasicZoom");
-    QTest::addColumn<bool>("hasTrackingPoint");
-    QTest::addColumn<bool>("hasTrackingRectangle");
-
-    // Expected VehicleCameraControl properties
-    QTest::addColumn<bool>("expectedCanRecordVideo");
-    QTest::addColumn<bool>("expectedCanTakePhoto");
-    QTest::addColumn<bool>("expectedHasModes");
-    QTest::addColumn<bool>("expectedHasZoom");
-    QTest::addColumn<bool>("expectedHasVideoStream");
-    QTest::addColumn<bool>("expectedPhotosInVideoMode");
-    QTest::addColumn<bool>("expectedVideoInPhotoMode");
-    QTest::addColumn<bool>("expectedHasTracking");
-
-    // Note: xCapVid and xCapImg (canRecordVideo/canTakePhoto) are "virtual" capabilities that account for
-    // local gstreamer support. When a camera has a video stream (HAS_VIDEO_STREAM), QGC can locally record
-    // video via gstreamer and screen-grab photos from the stream, even if the camera itself doesn't support
-    // native video recording or photo capture. See "video-stream-only" and "stream-no-native-capture" rows.
-
-    //                                       capVid   capImg   modes    stream   imgInVid vidInImg zoom     trkPt    trkRect   xCapVid  xCapImg  xModes   xZoom    xStream  xImgVid
-    //                                       xVidImg  xTrack
-    QTest::newRow("all-caps") << true << true << true << true << true << true << true << true << true << true << true << true << true << true << true << true << true;
-    QTest::newRow("no-caps") << false << false << false << false << false << false << false << false << false << false << false << false << false << false << false << false
-                             << false;
-    QTest::newRow("photo-only") << false << true << false << false << false << false << false << false << false << false << true << false << false << false << false << false
-                                << false;
-    QTest::newRow("video-only") << true << false << false << false << false << false << false << false << false << true << false << false << false << false << false << false
-                                << false;
-    QTest::newRow("video-stream-only") << false << false << false << true << false << false << false << false << false << true << true << false << false << true << false << false
-                                       << false;
-    QTest::newRow("modes-zoom") << false << true << true << false << false << false << true << false << false << false << true << true << true << false << false << false << false;
-    QTest::newRow("tracking-point") << false << true << false << false << false << false << false << true << false << false << true << false << false << false << false << false
-                                    << true;
-    QTest::newRow("tracking-rect") << false << true << false << false << false << false << false << false << true << false << true << false << false << false << false << false
-                                   << true;
-    QTest::newRow("tracking-both") << false << true << false << false << false << false << false << true << true << false << true << false << false << false << false << false
-                                   << true;
-    QTest::newRow("image-in-video") << true << true << true << false << true << false << false << false << false << true << true << true << false << false << true << false
-                                    << false;
-    QTest::newRow("video-in-image") << true << true << true << false << false << true << false << false << false << true << true << true << false << false << false << true
-                                    << false;
-    QTest::newRow("stream-no-native-capture") << false << false << false << true << false << false << false << false << false << true << true << false << false << true << false
-                                              << false << false;
-    QTest::newRow("stream-plus-photo") << false << true << false << true << false << false << false << false << false << true << true << false << false << true << false << false
-                                       << false;
+    QTRY_VERIFY_WITH_TIMEOUT(camera->paramComplete(), TestTimeout::longMs());
+    verifyExpectedLogMessage();
+    // The next connection would use it instead of asking the camera again
+    QVERIFY(!QFile::exists(camera->cacheFile()));
 }
 
 void VehicleCameraControlTest::_testCameraCapFlags()
 {
-    // Fetch test data
-    QFETCH(bool, captureVideo);
-    QFETCH(bool, captureImage);
-    QFETCH(bool, hasModes);
-    QFETCH(bool, hasVideoStream);
-    QFETCH(bool, canCaptureImageInVideoMode);
-    QFETCH(bool, canCaptureVideoInImageMode);
-    QFETCH(bool, hasBasicZoom);
-    QFETCH(bool, hasTrackingPoint);
-    QFETCH(bool, hasTrackingRectangle);
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraCapFlagsTest"))));
 
-    QFETCH(bool, expectedCanRecordVideo);
-    QFETCH(bool, expectedCanTakePhoto);
-    QFETCH(bool, expectedHasModes);
-    QFETCH(bool, expectedHasZoom);
-    QFETCH(bool, expectedHasVideoStream);
-    QFETCH(bool, expectedPhotosInVideoMode);
-    QFETCH(bool, expectedVideoInPhotoMode);
-    QFETCH(bool, expectedHasTracking);
+    constexpr uint32_t kVideo = CAMERA_CAP_FLAGS_CAPTURE_VIDEO;
+    constexpr uint32_t kImage = CAMERA_CAP_FLAGS_CAPTURE_IMAGE;
+    constexpr uint32_t kModes = CAMERA_CAP_FLAGS_HAS_MODES;
+    constexpr uint32_t kStream = CAMERA_CAP_FLAGS_HAS_VIDEO_STREAM;
+    constexpr uint32_t kImageInVideo = CAMERA_CAP_FLAGS_CAN_CAPTURE_IMAGE_IN_VIDEO_MODE;
+    constexpr uint32_t kVideoInImage = CAMERA_CAP_FLAGS_CAN_CAPTURE_VIDEO_IN_IMAGE_MODE;
+    constexpr uint32_t kZoom = CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM;
+    constexpr uint32_t kFocus = CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS;
+    constexpr uint32_t kTrackPoint = CAMERA_CAP_FLAGS_HAS_TRACKING_POINT;
+    constexpr uint32_t kTrackRect = CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE;
 
-    // Create MockConfiguration with camera enabled and custom flags
-    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraCapFlagsTest"));
-    mockConfig->setEnableCamera(true);
-    mockConfig->setCameraCaptureVideo(captureVideo);
-    mockConfig->setCameraCaptureImage(captureImage);
-    mockConfig->setCameraHasModes(hasModes);
-    mockConfig->setCameraHasVideoStream(hasVideoStream);
-    mockConfig->setCameraCanCaptureImageInVideoMode(canCaptureImageInVideoMode);
-    mockConfig->setCameraCanCaptureVideoInImageMode(canCaptureVideoInImageMode);
-    mockConfig->setCameraHasBasicZoom(hasBasicZoom);
-    mockConfig->setCameraHasTrackingPoint(hasTrackingPoint);
-    mockConfig->setCameraHasTrackingRectangle(hasTrackingRectangle);
+    for (const uint32_t flags : {0u, kImage, kVideo, kStream, kImage | kModes | kZoom, kImage | kTrackPoint, kImage | kTrackRect, kImage | kTrackPoint | kTrackRect,
+                                 kVideo | kImage | kModes | kImageInVideo, kVideo | kImage | kModes | kVideoInImage, kStream | kImage, kImage | kFocus,
+                                 kVideo | kImage | kModes | kStream | kImageInVideo | kVideoInImage | kZoom | kTrackPoint | kTrackRect}) {
+        mavlink_camera_information_t info{};
+        info.flags = flags;
+        const CameraControlProbe camera(&info, _vehicle, MAV_COMP_ID_CAMERA6);
+        const QByteArray context = QByteArray("flags 0x") + QByteArray::number(flags, 16);
 
-    _connectVehicle(mockConfig);
-    if (QTest::currentTestFailed()) {
-        return;
+        // QGC can record a stream and grab photos from it, even if the camera itself can't do either
+        QVERIFY2(camera.canRecordVideo() == bool(flags & (kVideo | kStream)), context.constData());
+        QVERIFY2(camera.canTakePhoto() == bool(flags & (kImage | kStream)), context.constData());
+        QVERIFY2(camera.hasImageCapture() == bool(flags & kImage), context.constData());
+        QVERIFY2(camera.hasVideoCapture() == bool(flags & kVideo), context.constData());
+        QVERIFY2(camera.hasModes() == bool(flags & kModes), context.constData());
+        QVERIFY2(camera.hasZoom() == bool(flags & kZoom), context.constData());
+        QVERIFY2(camera.hasFocus() == bool(flags & kFocus), context.constData());
+        QVERIFY2(camera.hasVideoStream() == bool(flags & kStream), context.constData());
+        QVERIFY2(camera.photosInVideoMode() == bool(flags & kImageInVideo), context.constData());
+        QVERIFY2(camera.videoInPhotoMode() == bool(flags & kVideoInImage), context.constData());
+        QVERIFY2(camera.hasTracking() == bool(flags & (kTrackPoint | kTrackRect)), context.constData());
     }
+}
 
-    // Camera 1 has our configured flags. Camera 2 is always photo-only and not what we're testing.
-    MavlinkCameraControlInterface* const camera = _firstCamera();
-    QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
+void VehicleCameraControlTest::_testTimeLapseIgnoredWithoutImageCapture()
+{
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraTimeLapseTest"))));
 
-    // Verify capability properties match expected values
-    QCOMPARE(camera->canRecordVideo(), expectedCanRecordVideo);
-    QCOMPARE(camera->canTakePhoto(), expectedCanTakePhoto);
-    QCOMPARE(camera->hasImageCapture(), captureImage);
-    QCOMPARE(camera->hasVideoCapture(), captureVideo);
-    QCOMPARE(camera->hasModes(), expectedHasModes);
-    QCOMPARE(camera->hasZoom(), expectedHasZoom);
-    QCOMPARE(camera->hasVideoStream(), expectedHasVideoStream);
-    QCOMPARE(camera->photosInVideoMode(), expectedPhotosInVideoMode);
-    QCOMPARE(camera->videoInPhotoMode(), expectedVideoInPhotoMode);
-    QCOMPARE(camera->hasTracking(), expectedHasTracking);
+    mavlink_camera_information_t info{};
+    info.flags = CAMERA_CAP_FLAGS_HAS_VIDEO_STREAM;
+    CameraControlProbe camera(&info, _vehicle, MAV_COMP_ID_CAMERA6);
 
-    // hasFocus is always false since MockLinkCamera doesn't support CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS
-    QCOMPARE(camera->hasFocus(), false);
+    // The choice is shared by all cameras, so it can come from one that does capture images
+    camera.setPhotoCaptureMode(MavlinkCameraControlInterface::PHOTO_CAPTURE_TIMELAPSE);
+
+    // The photo comes from the video, of which there is none here
+    expectLogMessage("Video.VideoManager", QtWarningMsg, QRegularExpression(QStringLiteral("No video on display to take a screenshot from")));
+    expectAppMessage(QRegularExpression(QStringLiteral("no video is on display")));
+    QVERIFY(camera.takePhoto());
+    verifyExpectedLogMessage();
+    verifyExpectedLogMessage();
+    QCOMPARE(camera.capturePhotosState(), MavlinkCameraControlInterface::CapturePhotosStateCapturingSinglePhoto);
+}
+
+void VehicleCameraControlTest::_testPhotoCaptureModeSharedByCameras()
+{
+    QVERIFY_NO_FAILURE(_connectVehicle(newMockConfiguration(QStringLiteral("CameraSharedModeTest"))));
+
+    mavlink_camera_information_t info{};
+    info.flags = CAMERA_CAP_FLAGS_CAPTURE_IMAGE;
+    CameraControlProbe changedCamera(&info, _vehicle, MAV_COMP_ID_CAMERA5);
+    const CameraControlProbe otherCamera(&info, _vehicle, MAV_COMP_ID_CAMERA6);
+    QCOMPARE(otherCamera.photoCaptureMode(), MavlinkCameraControlInterface::PHOTO_CAPTURE_SINGLE);
+
+    const QSignalSpy modeSpy(&otherCamera, &MavlinkCameraControlInterface::photoCaptureModeChanged);
+    changedCamera.setPhotoCaptureMode(MavlinkCameraControlInterface::PHOTO_CAPTURE_TIMELAPSE);
+
+    QCOMPARE(otherCamera.photoCaptureMode(), MavlinkCameraControlInterface::PHOTO_CAPTURE_TIMELAPSE);
+    QCOMPARE(modeSpy.count(), 1);
 }
 
 void VehicleCameraControlTest::_testZoomTriggersCameraSettingsRequest()
@@ -496,10 +511,7 @@ void VehicleCameraControlTest::_testZoomTriggersCameraSettingsRequest()
     mockConfig->setCameraCaptureImage(true);
     mockConfig->setCameraHasBasicZoom(true);
 
-    _connectVehicle(mockConfig);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
 
     MavlinkCameraControlInterface* const camera = _firstCamera();
     QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
@@ -523,12 +535,60 @@ void VehicleCameraControlTest::_testZoomTriggersCameraSettingsRequest()
     // And the fresh settings update QGC's stale zoom level
     QVERIFY_TRUE_WAIT(qFuzzyCompare(camera->zoomLevel(), 50.0), TestTimeout::longMs());
 
-    // Continuous zoom (start/stop) must trigger a refresh as well
-    const int baselineAfterSetZoom = settingsRequestCount();
+    // A continuous zoom moves the level for as long as it runs: QGC keeps showing where it has got to, not only the
+    // level the camera had once the zoom started
     camera->startZoom(1);
+    QVERIFY_TRUE_WAIT(camera->zoomLevel() > 50.0, TestTimeout::longMs());
+    const qreal firstLevel = camera->zoomLevel();
+    QTRY_VERIFY2_WITH_TIMEOUT(camera->zoomLevel() > firstLevel, "Zoom level not updated again while the continuous zoom runs", TestTimeout::mediumMs());
+
+    // Once the zoom stops, so do the requests
     camera->stopZoom();
-    QTRY_VERIFY2_WITH_TIMEOUT(
-        settingsRequestCount() > baselineAfterSetZoom, "QGC did not re-request CAMERA_SETTINGS after startZoom/stopZoom were accepted", TestTimeout::longMs());
+    int lastCount = settingsRequestCount();
+    QElapsedTimer quiet;
+    quiet.start();
+    const bool settled = QTest::qWaitFor(
+        [&] {
+            const int count = settingsRequestCount();
+            if (count != lastCount) {
+                lastCount = count;
+                quiet.restart();
+            }
+            return quiet.elapsed() > TestTimeout::shortMs();
+        },
+        TestTimeout::longMs());
+    QVERIFY2(settled, "QGC kept requesting CAMERA_SETTINGS after the continuous zoom stopped");
+}
+
+void VehicleCameraControlTest::_testZoomCommandNotDroppedWhilePreviousPending()
+{
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraZoomPendingTest"));
+    mockConfig->setEnableCamera(true);
+    mockConfig->setCameraCaptureImage(true);
+    mockConfig->setCameraHasBasicZoom(true);
+
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
+
+    MavlinkCameraControlInterface* const camera = _firstCamera();
+    QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
+    QVERIFY(camera->hasZoom());
+    QTRY_VERIFY(!_vehicle->isMavCommandPending(MAV_COMP_ID_CAMERA, MAV_CMD_SET_CAMERA_ZOOM));
+
+    const auto zoomCommandCount = [this] { return _mockLink->receivedMavCommandCount(MAV_CMD_SET_CAMERA_ZOOM, MAV_COMP_ID_CAMERA); };
+    const int baseline = zoomCommandCount();
+
+    // A hold released before the camera has answered the start of its continuous zoom
+    camera->startZoom(1);
+    QVERIFY(_vehicle->isMavCommandPending(MAV_COMP_ID_CAMERA, MAV_CMD_SET_CAMERA_ZOOM));
+    camera->stopZoom();
+
+    QTRY_COMPARE_WITH_TIMEOUT(zoomCommandCount(), baseline + 2, TestTimeout::longMs());
+    mavlink_message_t message{};
+    QVERIFY(_mockLink->lastReceivedMavCommand(MAV_CMD_SET_CAMERA_ZOOM, message));
+    mavlink_command_long_t command{};
+    mavlink_msg_command_long_decode(&message, &command);
+    QCOMPARE(static_cast<int>(command.param1), static_cast<int>(ZOOM_TYPE_CONTINUOUS));
+    QCOMPARE(command.param2, 0.0f);
 }
 
 void VehicleCameraControlTest::_testExtraStreamsStartAndStop()
@@ -537,10 +597,7 @@ void VehicleCameraControlTest::_testExtraStreamsStartAndStop()
     mockConfig->setEnableCamera(true);
     mockConfig->setCameraHasVideoStream(true);
 
-    _connectVehicle(mockConfig);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
 
     MavlinkCameraControlInterface* const camera = _firstCamera();
     QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
@@ -633,7 +690,162 @@ void VehicleCameraControlTest::_testExtraStreamsStartAndStop()
     QCOMPARE(_mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, MAV_COMP_ID_CAMERA2), 0);
 }
 
-void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed_data()
+void VehicleCameraControlTest::_testTrackingState()
+{
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraTrackingTest"));
+    mockConfig->setEnableCamera(true);
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
+    MavlinkCameraControlInterface* const camera = _firstCamera();
+    QVERIFY(camera);
+    QVERIFY(camera->supportsTrackingPoint());
+    QSignalSpy lostSpy(camera, &MavlinkCameraControlInterface::trackingLost);
+    const auto stops = [this] { return _mockLink->receivedMavCommandCount(MAV_CMD_CAMERA_STOP_TRACKING); };
+    const auto report = [camera](uint8_t trackingStatus) {
+        mavlink_camera_tracking_image_status_t status{};
+        status.tracking_status = trackingStatus;
+        status.tracking_mode = CAMERA_TRACKING_MODE_POINT;
+        status.point_x = 0.5f;
+        status.point_y = 0.5f;
+        status.radius = 0.1f;
+        camera->handleTrackingImageStatus(status);
+    };
+    const auto track = [camera] {
+        camera->toggleTracking();
+        camera->startTrackingPoint(QPointF(0.5, 0.5), 0.1);
+        QVERIFY_TRUE_WAIT(camera->trackingImageIsActive(), TestTimeout::mediumMs());
+    };
+
+    // Giving up on choosing a target has nothing to stop.
+    camera->toggleTracking();
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_CHOOSING);
+    camera->toggleTracking();
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+    QCOMPARE(stops(), 0);
+
+    // Until the camera accepts the target, a lost one is the target before.
+    camera->toggleTracking();
+    camera->startTrackingPoint(QPointF(0.5, 0.5), 0.1);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_ACTIVE);
+    report(CAMERA_TRACKING_STATUS_FLAGS_ERROR);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_ACTIVE);
+    QVERIFY_TRUE_WAIT(camera->trackingImageIsActive(), TestTimeout::mediumMs());
+
+    // A hidden target is still tracked.
+    report(CAMERA_TRACKING_STATUS_FLAGS_ACTIVE | CAMERA_TRACKING_STATUS_FLAGS_COASTING);
+    QVERIFY(camera->trackingImageIsActive());
+
+    camera->toggleTracking();
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+    QVERIFY(!camera->trackingImageIsActive());
+    QVERIFY_TRUE_WAIT(stops() == 1, TestTimeout::mediumMs());
+    QCOMPARE(lostSpy.count(), 0);
+
+    // A lost target ends the tracking, and so does a camera that stopped by itself.
+    QVERIFY_NO_FAILURE(track());
+    report(CAMERA_TRACKING_STATUS_FLAGS_ERROR);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+    QVERIFY(!camera->trackingImageIsActive());
+    QCOMPARE(lostSpy.count(), 1);
+    QVERIFY_TRUE_WAIT(stops() == 2, TestTimeout::mediumMs());
+
+    QVERIFY_NO_FAILURE(track());
+    report(CAMERA_TRACKING_STATUS_FLAGS_IDLE);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+    QCOMPARE(lostSpy.count(), 1);
+    QVERIFY_TRUE_WAIT(stops() == 3, TestTimeout::mediumMs());
+
+    // Pointing the gimbal at a location ends it as well.
+    QVERIFY_NO_FAILURE(track());
+    QVERIFY_TRUE_WAIT(!qIsNaN(_vehicle->homePosition().altitude()), TestTimeout::mediumMs());
+    QVERIFY(_vehicle->guidedModeROI(_vehicle->homePosition(), 0));
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+    QVERIFY_TRUE_WAIT(stops() == 4, TestTimeout::mediumMs());
+
+    // Another current camera ends the choice of a target for this one, and not its tracking.
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
+    QVERIFY_TRUE_WAIT(cameraManager->cameras()->count() > 1, TestTimeout::longMs());
+    const int index = cameraManager->cameras()->indexOf(camera);
+    cameraManager->setCurrentCamera(index);
+    camera->toggleTracking();
+    cameraManager->setCurrentCamera(index == 0 ? 1 : 0);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+    cameraManager->setCurrentCamera(index);
+    QVERIFY_NO_FAILURE(track());
+    cameraManager->setCurrentCamera(index == 0 ? 1 : 0);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_ACTIVE);
+    camera->stopTracking();
+    QVERIFY_TRUE_WAIT(!_vehicle->isMavCommandPending(camera->compID(), MAV_CMD_CAMERA_STOP_TRACKING), TestTimeout::mediumMs());
+
+    // A camera that refuses the target tracks none.
+    camera->toggleTracking();
+    camera->startTrackingPoint(QPointF(0.5, 0.5), 0.1);
+    emit _vehicle->mavCommandResult(_vehicle->id(), camera->compID(), MAV_CMD_CAMERA_TRACK_POINT, MAV_RESULT_DENIED, 0);
+    QCOMPARE(camera->trackingState(), MavlinkCameraControlInterface::TRACKING_OFF);
+}
+
+void VehicleCameraControlTest::_testFieldOfView()
+{
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraFieldOfViewTest"));
+    mockConfig->setEnableCamera(true);
+    mockConfig->setCameraHasVideoStream(true);
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
+    MavlinkCameraControlInterface* const camera = _firstCamera();
+    QVERIFY(camera);
+    QVERIFY_TRUE_WAIT(camera->currentStreamInstance(), TestTimeout::longMs());
+
+    const auto report = [camera](float hfov, float vfov, uint8_t streamId = 0) {
+        mavlink_camera_fov_status_t status{};
+        status.hfov = hfov;
+        status.vfov = vfov;
+        status.stream_id = streamId;
+        camera->handleCameraFovStatus(status);
+    };
+    const auto compareFieldOfView = [camera](double width, double height) {
+        const QSizeF fov = camera->fieldOfView(camera->currentStreamInstance());
+        QCOMPARE_LT(qAbs(fov.width() - width), 0.01);
+        QCOMPARE_LT(qAbs(fov.height() - height), 0.01);
+    };
+
+    // The stream's own is used until the camera reports one, which has no height: that follows from the 16:9 picture.
+    mavlink_video_stream_information_t stream{};
+    stream.stream_id = camera->currentStreamInstance()->streamID();
+    stream.count = 1;
+    stream.type = VIDEO_STREAM_TYPE_RTPUDP;
+    stream.flags = VIDEO_STREAM_STATUS_FLAGS_RUNNING;
+    stream.resolution_h = 1920;
+    stream.resolution_v = 1080;
+    qstrncpy(stream.uri, "udp://127.0.0.1:5610", sizeof(stream.uri));
+    camera->handleVideoStreamInformation(stream);
+    QVERIFY(camera->fieldOfView(camera->currentStreamInstance()).isEmpty());
+    stream.hfov = 90;
+    camera->handleVideoStreamInformation(stream);
+    QVERIFY_NO_FAILURE(compareFieldOfView(90.0, 58.72));
+
+    // Both angles as the camera reports them, for the current stream rather than for all, and not another stream's.
+    report(40.0f, 30.0f);
+    QVERIFY_NO_FAILURE(compareFieldOfView(40.0, 30.0));
+    report(10.0f, 8.0f, stream.stream_id + 1);
+    QVERIFY_NO_FAILURE(compareFieldOfView(40.0, 30.0));
+    report(20.0f, 15.0f, stream.stream_id);
+    QVERIFY_NO_FAILURE(compareFieldOfView(20.0, 15.0));
+
+    // A thermal picture has a lens of its own, which one report for every stream isn't of.
+    mavlink_video_stream_information_t thermal = stream;
+    thermal.stream_id = stream.stream_id + 2;
+    thermal.flags |= VIDEO_STREAM_STATUS_FLAGS_THERMAL;
+    thermal.hfov = 24;
+    const QGCVideoStreamInfo thermalInfo(thermal);
+    QCOMPARE(camera->fieldOfView(&thermalInfo).width(), 24.0);
+    report(12.0f, 9.0f, thermal.stream_id);
+    QCOMPARE(camera->fieldOfView(&thermalInfo), QSizeF(12.0, 9.0));
+
+    // Unknown again
+    report(qQNaN(), qQNaN(), stream.stream_id);
+    report(qQNaN(), qQNaN());
+    QVERIFY_NO_FAILURE(compareFieldOfView(90.0, 58.72));
+}
+
+void VehicleCameraControlTest::_testThermalStreamIsOneToSelect_data()
 {
     QTest::addColumn<MockConfiguration::CameraThermalStream>("thermalStream");
     QTest::addColumn<int>("thermalCompId");
@@ -644,7 +856,7 @@ void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed_data()
     QTest::newRow("a camera's only stream") << MockConfiguration::CameraThermalStreamSecondCamera << static_cast<int>(MAV_COMP_ID_CAMERA2) << 1;
 }
 
-void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed()
+void VehicleCameraControlTest::_testThermalStreamIsOneToSelect()
 {
     QFETCH(MockConfiguration::CameraThermalStream, thermalStream);
     QFETCH(int, thermalCompId);
@@ -655,10 +867,7 @@ void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed()
     mockConfig->setCameraHasVideoStream(true);
     mockConfig->setCameraThermalStream(thermalStream);
 
-    _connectVehicle(mockConfig);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
 
     MavlinkCameraControlInterface* const firstCamera = _firstCamera();
     QVERIFY2(firstCamera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
@@ -671,33 +880,89 @@ void VehicleCameraControlTest::_testThermalStreamStartsOnceNamed()
         }
     }
     QVERIFY(thermalCamera);
-    QVERIFY_TRUE_WAIT((firstCamera->streamLabels().size() == 1) && thermalCamera->thermalStreamInstance(), TestTimeout::longMs());
-    const QGCVideoStreamInfo* const thermal = thermalCamera->thermalStreamInstance();
+    const bool besideAnother = (thermalCamera == firstCamera);
+    QVERIFY_TRUE_WAIT((firstCamera->selectableStreams().size() == (besideAnother ? 2 : 1)) && !thermalCamera->selectableStreams().isEmpty(), TestTimeout::longMs());
+    QGCVideoStreamInfo* const thermal = thermalCamera->selectableStreams().last();
+    QVERIFY(thermal->isThermal());
     QCOMPARE(thermal->streamID(), thermalStreamId);
+    QCOMPARE(thermalCamera->streamLabels().last(), thermal->name());
 
     const auto transmitted = [this, thermalCompId, thermalStreamId] {
         return _mockLink->cameraStreamTransmitted(static_cast<uint8_t>(thermalCompId), static_cast<uint8_t>(thermalStreamId));
     };
-    const auto started = [this, thermalCompId] { return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_START_STREAMING, thermalCompId); };
     const auto stopped = [this, thermalCompId] { return _mockLink->receivedMavCommandCount(MAV_CMD_VIDEO_STOP_STREAMING, thermalCompId); };
 
-    // A thermal stream is none of the streams to select from: a camera that has no other has no current stream.
-    QVERIFY(!thermalCamera->streamLabels().contains(thermal->name()));
-    QCOMPARE(thermalCamera->streamLabels().isEmpty(), thermalCamera != firstCamera);
-    QCOMPARE(thermalCamera->currentStreamInstance() == nullptr, thermalCamera != firstCamera);
-
-    // So the camera isn't asked for it until it is named as a stream on display, and is asked to stop it once it
-    // no longer is.
-    QCOMPARE(started(), 0);
-    QVERIFY(!transmitted());
-    thermalCamera->setExtraStreams({static_cast<quint8>(thermalStreamId)});
+    // A camera's first stream in visible light is the current one, and a thermal one where there is no other.
+    QCOMPARE(thermalCamera->currentStream(), 0);
+    QCOMPARE(thermalCamera->currentStreamInstance() == thermal, !besideAnother);
+    if (besideAnother) {
+        // The camera is asked for it while it is named as a stream on display, and while it is the current one.
+        QVERIFY(!transmitted());
+        thermalCamera->setExtraStreams({static_cast<quint8>(thermalStreamId)});
+        QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
+        thermalCamera->setExtraStreams({});
+        QVERIFY_TRUE_WAIT(!transmitted(), TestTimeout::mediumMs());
+        QCOMPARE(stopped(), 1);
+        thermalCamera->setCurrentStream(1);
+        QCOMPARE(thermalCamera->currentStreamInstance(), thermal);
+    }
+    // The current stream is asked for where the camera doesn't say that it transmits it.
     QVERIFY_TRUE_WAIT(transmitted(), TestTimeout::mediumMs());
-    QCOMPARE(started(), 1);
-    QCOMPARE(stopped(), 0);
-    thermalCamera->setExtraStreams({});
-    QVERIFY_TRUE_WAIT(!transmitted(), TestTimeout::mediumMs());
-    QCOMPARE(started(), 1);
-    QCOMPARE(stopped(), 1);
+}
+
+void VehicleCameraControlTest::_testSelectableStreams()
+{
+    auto* mockConfig = newMockConfiguration(QStringLiteral("CameraSelectableStreamsTest"));
+    mockConfig->setEnableCamera(true);
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
+
+    // The mock vehicle's second camera has no streams of its own.
+    QmlObjectListModel* const cameras = _vehicle->cameraManager()->cameras();
+    QVERIFY_TRUE_WAIT(cameras->count() >= 2, TestTimeout::longMs());
+    MavlinkCameraControlInterface* camera = nullptr;
+    for (int i = 0; i < cameras->count(); i++) {
+        auto* const candidate = cameras->value<MavlinkCameraControlInterface*>(i);
+        if (candidate && (candidate->compID() == MAV_COMP_ID_CAMERA2)) {
+            camera = candidate;
+        }
+    }
+    QVERIFY(camera);
+    QVERIFY(camera->selectableStreams().isEmpty());
+    const auto announce = [camera](uint8_t id, const char* name, uint8_t type, uint16_t flags) {
+        mavlink_video_stream_information_t info{};
+        info.stream_id = id;
+        info.count = 5;
+        info.type = type;
+        info.flags = flags;
+        qstrncpy(info.name, name, sizeof(info.name));
+        qstrncpy(info.uri, "rtsp://127.0.0.1/stream", sizeof(info.uri));
+        camera->handleVideoStreamInformation(info);
+    };
+    const auto currentName = [camera] { return camera->currentStreamInstance() ? camera->currentStreamInstance()->name() : QString(); };
+
+    // A stream QGC has no receiver for, as a camera's raw thermal data under a type of its own, is none to select.
+    announce(1, "Raw", 200, VIDEO_STREAM_STATUS_FLAGS_THERMAL);
+    QCOMPARE(camera->streams()->count(), 1);
+    QVERIFY(camera->selectableStreams().isEmpty());
+    QVERIFY(!camera->currentStreamInstance());
+
+    // Every thermal stream is, after those in visible light, the first of which is the default whenever it is announced.
+    // Streams of the same name are different ones.
+    announce(2, "Thermal", VIDEO_STREAM_TYPE_RTSP, VIDEO_STREAM_STATUS_FLAGS_THERMAL);
+    announce(3, "Thermal", VIDEO_STREAM_TYPE_RTSP, VIDEO_STREAM_STATUS_FLAGS_THERMAL);
+    QCOMPARE(currentName(), QStringLiteral("Thermal"));
+    announce(4, "Wide", VIDEO_STREAM_TYPE_RTSP, VIDEO_STREAM_STATUS_FLAGS_RUNNING);
+    QCOMPARE(camera->streamLabels(), QStringList({QStringLiteral("Wide"), QStringLiteral("Thermal"), QStringLiteral("Thermal")}));
+    QCOMPARE(currentName(), QStringLiteral("Wide"));
+
+    // The stream that was selected stays the current one when another gets a place before it.
+    camera->setCurrentStream(2);
+    QCOMPARE(camera->currentStreamInstance()->streamID(), 3);
+    const QSignalSpy currentStreamSpy(camera, &MavlinkCameraControlInterface::currentStreamChanged);
+    announce(5, "Zoom", VIDEO_STREAM_TYPE_RTSP, VIDEO_STREAM_STATUS_FLAGS_RUNNING);
+    QCOMPARE(camera->currentStream(), 3);
+    QCOMPARE(currentStreamSpy.count(), 1);
+    QCOMPARE(camera->currentStreamInstance()->streamID(), 3);
 }
 
 void VehicleCameraControlTest::_testStreamAnnouncedAnewIsUpdated()
@@ -706,10 +971,7 @@ void VehicleCameraControlTest::_testStreamAnnouncedAnewIsUpdated()
     mockConfig->setEnableCamera(true);
     mockConfig->setCameraHasVideoStream(true);
 
-    _connectVehicle(mockConfig);
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectVehicle(mockConfig));
 
     MavlinkCameraControlInterface* const camera = _firstCamera();
     QVERIFY2(camera, "Camera 1 (MAV_COMP_ID_CAMERA) not found in camera list");
@@ -741,4 +1003,4 @@ void VehicleCameraControlTest::_testStreamAnnouncedAnewIsUpdated()
     QCOMPARE(camera->streamLabels().size(), 2);
 }
 
-UT_REGISTER_TEST(VehicleCameraControlTest, TestLabel::Integration, TestLabel::Vehicle)
+UT_REGISTER_TEST(VehicleCameraControlTest)

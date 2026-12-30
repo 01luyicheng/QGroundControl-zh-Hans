@@ -35,6 +35,7 @@ private slots:
     void _testCancelDownloadIsImmediate();
     void _testCancelDownloadBeforeOpen();
     void _testLateBurstPacketIsKept();
+    void _testDownloadSurvivesRepeatedBurstStalls();
     void _testInvalidUriDoesNotBlockNextOperation();
     void _testReadChunkSizeFollowsLinkType_data();
     void _testReadChunkSizeFollowsLinkType();
@@ -42,6 +43,8 @@ private slots:
     void _testDownloadLocalNameIsBasename_data();
     void _testDownloadLocalNameIsBasename();
     void _testDownloadRejectsMissingDestination();
+    void _testTempFileDownloadsHaveTheirOwnFile();
+    void _testUnfinishedDownloadIsRemovedWithVehicle();
 
     // Overrides from UnitTest
     void cleanup() override;

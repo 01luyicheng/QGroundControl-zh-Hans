@@ -257,12 +257,14 @@ leak:libpulse
 # FFmpeg, under Qt Multimedia and gst-libav: it leaks a little per stream and per decoded frame, in stacks that end
 # at av_malloc.
 leak:libavutil
+# The same in the GStreamer that tools/setup/build_gstreamer.py builds, whose gst-libav has FFmpeg built in.
+leak:libgstlibav
 # x265, which the tests' H.265 stream server encodes with, doesn't free its encoder's tables.
 leak:libx265
 # libsrt, which gst-libav's FFmpeg loads: an allocation of its static initializers is reported now and then.
 leak:libsrt
-leak:QGCCorePlugin::QGCCorePlugin
-leak:QGCOptions::QGCOptions
+# GStreamer's glupload loses a caps feature each time it negotiates.
+leak:gst_gl_upload_transform_caps
 leak:AirframeComponentAirframes::insert
 leak:PX4AirframeLoader::loadAirframeMetaData
 "
@@ -279,6 +281,12 @@ leak:PX4AirframeLoader::loadAirframeMetaData
 race:QObject::
 race:QMetaObject::
 race:std::__1::
+# Qt's event queue comes between building a posted functor on one thread and deleting it on the receiver's.
+race:~QCallableObject
+# GLib's thread pool comes between filling in the pending event and the pool thread that sends it.
+race:GStreamer::sendEventAsync
+# The last pool thread destroys the kernel, after a count of the running ones that the Qt library keeps.
+race:~MappedEachKernel
 "
     )
 
@@ -344,56 +352,33 @@ if(NOT WIN32)
             message(STATUS "Using Valgrind suppressions: ${QGC_VALGRIND_SUPP}")
         endif()
 
-        # CTest memcheck configuration and targets (require QGC_BUILD_TESTING)
+        # CTest memcheck targets (require QGC_BUILD_TESTING); qgc_set_memcheck_options() sets Valgrind's options.
         if(QGC_BUILD_TESTING)
-            set(MEMORYCHECK_COMMAND "${VALGRIND_EXECUTABLE}")
-            set(MEMORYCHECK_TYPE Valgrind)
-            set(MEMORYCHECK_SUPPRESSIONS_FILE ${QGC_VALGRIND_SUPP})
-            set(MEMORYCHECK_COMMAND_OPTIONS
-                "--tool=memcheck" "--leak-check=full" "--show-leak-kinds=definite,possible" "--track-origins=yes" "--trace-children=yes" "--error-exitcode=1"
-                "--gen-suppressions=all" "--num-callers=50"
-                CACHE STRING "Valgrind command options"
-            )
-
             if(EXISTS "${CMAKE_SOURCE_DIR}/cmake/CTestCustom.cmake.in")
                 configure_file("${CMAKE_SOURCE_DIR}/cmake/CTestCustom.cmake.in" "${CMAKE_BINARY_DIR}/CTestCustom.cmake" @ONLY)
             endif()
-
-            math(EXPR QGC_VALGRIND_TIMEOUT "${QGC_VALGRIND_TIMEOUT_MULTIPLIER} * 100")
 
             # ====================================================================
             # Valgrind Memcheck Targets
             # ====================================================================
 
-            add_custom_target(
-                check-memcheck
-                COMMAND "${CMAKE_CTEST_COMMAND}" --build-config "$<CONFIG>" -T memcheck --output-on-failure --timeout ${QGC_VALGRIND_TIMEOUT}
-                WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-                USES_TERMINAL
-                COMMENT "Running tests under Valgrind memcheck"
-                VERBATIM
-            )
-            add_dependencies(check-memcheck ${CMAKE_PROJECT_NAME})
-
-            add_custom_target(
-                check-memcheck-unit
-                COMMAND "${CMAKE_CTEST_COMMAND}" --build-config "$<CONFIG>" -T memcheck -L Unit --output-on-failure --timeout ${QGC_VALGRIND_TIMEOUT}
-                WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-                USES_TERMINAL
-                COMMENT "Running unit tests under Valgrind memcheck"
-                VERBATIM
-            )
-            add_dependencies(check-memcheck-unit ${CMAKE_PROJECT_NAME})
-
-            add_custom_target(
-                check-memcheck-quick
-                COMMAND "${CMAKE_CTEST_COMMAND}" --build-config "$<CONFIG>" -T memcheck -LE "Slow|Integration" --output-on-failure --timeout ${QGC_VALGRIND_TIMEOUT}
-                WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-                USES_TERMINAL
-                COMMENT "Running quick tests under Valgrind memcheck"
-                VERBATIM
-            )
-            add_dependencies(check-memcheck-quick ${CMAKE_PROJECT_NAME})
+            cmake_host_system_information(RESULT _logical_cores QUERY NUMBER_OF_LOGICAL_CORES)
+            # Half the cores: under Valgrind a test keeps a core busy and needs about a gigabyte.
+            math(EXPR _memcheck_jobs "(${_logical_cores} + 1) / 2")
+            # <target>|<ctest label filter>
+            foreach(_memcheck IN ITEMS "check-memcheck|" "check-memcheck-unit|-L;Unit" "check-memcheck-quick|-LE;Slow|Integration")
+                string(REGEX MATCH "^([^|]+)[|](.*)$" _ "${_memcheck}")
+                set(_memcheck_target ${CMAKE_MATCH_1})
+                add_custom_target(
+                    ${_memcheck_target}
+                    COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir "${CMAKE_BINARY_DIR}/memcheck/$<CONFIG>" -T memcheck ${CMAKE_MATCH_2} --no-tests=error --output-on-failure
+                            --parallel ${_memcheck_jobs}
+                    USES_TERMINAL
+                    COMMENT "Running tests under Valgrind memcheck"
+                    VERBATIM
+                )
+                add_dependencies(${_memcheck_target} ${CMAKE_PROJECT_NAME})
+            endforeach()
         endif()
 
         # ========================================================================

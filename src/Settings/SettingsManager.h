@@ -3,13 +3,14 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QMap>
 #include <QtQml/QQmlPropertyMap>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 class ADSBVehicleManagerSettings;
 class APMMavlinkStreamRateSettings;
 class AppSettings;
 class AutoConnectSettings;
 class BatteryIndicatorSettings;
+class CameraSettings;
 class MavlinkActionsSettings;
 class FirmwareUpgradeSettings;
 class FlightMapSettings;
@@ -26,7 +27,6 @@ class UnitsSettings;
 class NTRIPSettings;
 class GPSCorrectionSettings;
 class VideoSettings;
-class Viewer3DSettings;
 class MavlinkSettings;
 class FactMetaData;
 class JoystickManagerSettings;
@@ -46,6 +46,7 @@ class SettingsManager : public QQmlPropertyMap
     Q_MOC_INCLUDE("AppSettings.h")
     Q_MOC_INCLUDE("AutoConnectSettings.h")
     Q_MOC_INCLUDE("BatteryIndicatorSettings.h")
+    Q_MOC_INCLUDE("CameraSettings.h")
     Q_MOC_INCLUDE("MavlinkActionsSettings.h")
     Q_MOC_INCLUDE("FirmwareUpgradeSettings.h")
     Q_MOC_INCLUDE("FlightMapSettings.h")
@@ -66,7 +67,6 @@ class SettingsManager : public QQmlPropertyMap
     Q_MOC_INCLUDE("JoystickManagerSettings.h")
     Q_MOC_INCLUDE("LogManagerSettings.h")
     Q_MOC_INCLUDE("LogViewerSettings.h")
-    Q_MOC_INCLUDE("Viewer3DSettings.h")
 
     // clang-format off
     Q_PROPERTY(QObject* adsbVehicleManagerSettings   READ adsbVehicleManagerSettings   CONSTANT)
@@ -74,6 +74,7 @@ class SettingsManager : public QQmlPropertyMap
     Q_PROPERTY(QObject* appSettings                  READ appSettings                  CONSTANT)
     Q_PROPERTY(QObject* autoConnectSettings          READ autoConnectSettings          CONSTANT)
     Q_PROPERTY(QObject* batteryIndicatorSettings     READ batteryIndicatorSettings     CONSTANT)
+    Q_PROPERTY(QObject* cameraSettings               READ cameraSettings               CONSTANT)
     Q_PROPERTY(QObject* mavlinkActionsSettings       READ mavlinkActionsSettings       CONSTANT)
     Q_PROPERTY(QObject* firmwareUpgradeSettings      READ firmwareUpgradeSettings      CONSTANT)
     Q_PROPERTY(QObject* flightMapSettings            READ flightMapSettings            CONSTANT)
@@ -94,7 +95,6 @@ class SettingsManager : public QQmlPropertyMap
     Q_PROPERTY(QObject* joystickManagerSettings      READ joystickManagerSettings      CONSTANT)
     Q_PROPERTY(QObject* logManagerSettings           READ logManagerSettings           CONSTANT)
     Q_PROPERTY(QObject* logViewerSettings            READ logViewerSettings            CONSTANT)
-    Q_PROPERTY(QObject* viewer3DSettings             READ viewer3DSettings             CONSTANT)
     // clang-format on
 
 public:
@@ -124,6 +124,7 @@ public:
     AppSettings* appSettings() const;
     AutoConnectSettings* autoConnectSettings() const;
     BatteryIndicatorSettings* batteryIndicatorSettings() const;
+    CameraSettings* cameraSettings() const;
     MavlinkActionsSettings* mavlinkActionsSettings() const;
     FirmwareUpgradeSettings* firmwareUpgradeSettings() const;
     FlightMapSettings* flightMapSettings() const;
@@ -144,7 +145,6 @@ public:
     JoystickManagerSettings* joystickManagerSettings() const;
     LogManagerSettings* logManagerSettings() const;
     LogViewerSettings* logViewerSettings() const;
-    Viewer3DSettings* viewer3DSettings() const;
 
 private:
     void _loadSettingsFiles();
@@ -154,6 +154,7 @@ private:
     AppSettings* _appSettings = nullptr;
     AutoConnectSettings* _autoConnectSettings = nullptr;
     BatteryIndicatorSettings* _batteryIndicatorSettings = nullptr;
+    CameraSettings* _cameraSettings = nullptr;
     MavlinkActionsSettings* _mavlinkActionsSettings = nullptr;
     FirmwareUpgradeSettings* _firmwareUpgradeSettings = nullptr;
     FlightMapSettings* _flightMapSettings = nullptr;
@@ -174,7 +175,6 @@ private:
     JoystickManagerSettings* _joystickManagerSettings = nullptr;
     LogManagerSettings* _logManagerSettings = nullptr;
     LogViewerSettings* _logViewerSettings = nullptr;
-    Viewer3DSettings* _viewer3DSettings = nullptr;
 
     QMap<QString, QMap<QString, QJsonObject>> _settingsFileOverrides;  // groupName:settingName:metaDataObject
 

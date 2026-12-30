@@ -6,17 +6,18 @@
 #include <QtCore/QSettings>
 #include <QtCore/QStandardPaths>
 #include <QtCore/QThread>
+#include <QtCore/QtMath>
 
 #include "AppMessages.h"
 #include "AutoPilotPlugin.h"
 #include "Autotune.h"
+#include "Compression.h"
 #include "GenericAutoPilotPlugin.h"
 #include "MAVLinkLib.h"
 #include "MAVLinkProtocol.h"
 #include "ParameterMetaData.h"
 #include "QGCApplication.h"
 #include "QGCCameraManager.h"
-#include "QGCCompression.h"
 #include "QGCFileDownload.h"
 #include "QGCFileHelper.h"
 #include "QGCLoggingCategory.h"
@@ -230,7 +231,6 @@ const QVariantList& FirmwarePlugin::toolIndicators(const Vehicle*)
             QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/RCRSSIIndicator.qml")),
             QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/BatteryIndicator.qml")),
             QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/RemoteIDIndicator.qml")),
-            QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/GimbalIndicator.qml")),
             QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/EscIndicator.qml")),
             QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/JoystickIndicator.qml")),
             QVariant::fromValue(QUrl::fromUserInput("qrc:/qml/QGroundControl/Toolbar/MultiVehicleSelector.qml")),
@@ -396,6 +396,32 @@ void FirmwarePlugin::_versionFileDownloadFinished(const QString& remoteFile, con
     }
 }
 
+void FirmwarePlugin::checkMinimumSupportedVersion(const Vehicle* vehicle) const
+{
+    const QVersionNumber minimumVersion = minimumSupportedVersion();
+    if (!vehicle || minimumVersion.isNull()) {
+        return;
+    }
+
+    const QString minimumVersionString = QStringLiteral("%1 %2").arg(vehicle->firmwareTypeString(), minimumVersion.toString());
+
+    if (vehicle->firmwareMajorVersion() == Vehicle::versionNotSetValue) {
+        QGC::showAppMessage(tr("Unable to determine the firmware version of Vehicle %1. Versions older than %2 are unsupported and untested. "
+                               "Some features may not work correctly.")
+                                .arg(vehicle->id())
+                                .arg(minimumVersionString));
+        return;
+    }
+
+    if (versionCompare(vehicle, minimumVersion.majorVersion(), minimumVersion.minorVersion(), minimumVersion.microVersion()) < 0) {
+        const QVersionNumber currentVersion(vehicle->firmwareMajorVersion(), vehicle->firmwareMinorVersion(), vehicle->firmwarePatchVersion());
+        QGC::showAppMessage(tr("Vehicle %1 is running firmware version %2. Versions older than %3 are unsupported and untested. "
+                               "Some features may not work correctly. Please update your firmware.")
+                                .arg(vehicle->id())
+                                .arg(currentVersion.toString(), minimumVersionString));
+    }
+}
+
 QString FirmwarePlugin::stableFirmwareSettingsKey(const Vehicle* vehicle)
 {
     return QStringLiteral("%1_%2").arg(QString::fromLatin1(QGCMAVLink::firmwareClassToCanonicalString(QGCMAVLink::firmwareClass(vehicle->firmwareType()))),
@@ -464,7 +490,7 @@ void FirmwarePlugin::sendGCSMotionReport(Vehicle* vehicle, const FollowMe::GCSMo
 
     mavlink_follow_target_t follow_target{};
 
-    follow_target.timestamp = qgcApp()->msecsSinceBoot();
+    follow_target.timestamp = QGCApplication::msecsSinceBoot();
     follow_target.est_capabilities = estimationCapabilities;
     follow_target.position_cov[0] = static_cast<float>(motionReport.pos_std_dev[0]);
     follow_target.position_cov[2] = static_cast<float>(motionReport.pos_std_dev[2]);
@@ -473,6 +499,12 @@ void FirmwarePlugin::sendGCSMotionReport(Vehicle* vehicle, const FollowMe::GCSMo
     follow_target.lon = motionReport.lon_int;
     follow_target.vel[0] = static_cast<float>(motionReport.vxMetersPerSec);
     follow_target.vel[1] = static_cast<float>(motionReport.vyMetersPerSec);
+    follow_target.vel[2] = static_cast<float>(motionReport.vzMetersPerSec);
+    if (qIsFinite(motionReport.headingDegrees)) {
+        // Level target with yaw clockwise from north. Zero rates indicate unknown angular velocity.
+        mavlink_euler_to_quaternion(0, 0, qDegreesToRadians(static_cast<float>(motionReport.headingDegrees)), follow_target.attitude_q);
+        follow_target.est_capabilities |= FOLLOW_TARGET_CAP_FLAGS_ATT_RATES;
+    }
 
     mavlink_message_t message{};
     mavlink_msg_follow_target_encode_chan(
@@ -614,10 +646,10 @@ void FirmwarePlugin::cacheParameterMetaDataFile(const QString& metaDataFile)
         return;
     }
 
-    QString readError;
-    const QByteArray data = QGCCompression::readFile(metaDataFile, &readError);
+    QByteArray data;
+    const Compression::Outcome read = Compression::decompressFileToMemory(metaDataFile, data, Compression::kMaxMetadataBytes);
     if (data.isEmpty()) {
-        qCWarning(FirmwarePluginLog) << "Cannot cache parameter metadata: failed to read" << metaDataFile << readError;
+        qCWarning(FirmwarePluginLog) << "Cannot cache parameter metadata: failed to read" << metaDataFile << read.description();
         return;
     }
 

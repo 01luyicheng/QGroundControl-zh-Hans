@@ -142,6 +142,26 @@ void GPSReceiverConfigTest::_baseValidation()
     QCOMPARE(gpsValidateBaseStationConfig(config), expected);
 }
 
+void GPSReceiverConfigTest::_correctionConstellations()
+{
+    const auto msm = GPSCorrectionConstellation::GLONASS | GPSCorrectionConstellation::Galileo | GPSCorrectionConstellation::BeiDou;
+    QCOMPARE(GPSBaseStationConfig{}.correctionConstellations, GPS_ALL_CORRECTION_CONSTELLATIONS);
+    for (const auto type : {GPSType::trimble, GPSType::ublox, GPSType::unicore, GPSType::femto, GPSType::septentrio, GPSType::quectel, GPSType::automatic}) {
+        const auto supported = type == GPSType::trimble || type == GPSType::automatic ? GPS_ALL_CORRECTION_CONSTELLATIONS
+            : type == GPSType::ublox || type == GPSType::unicore
+            ? msm
+            : GPSCorrectionConstellations{};
+        QCOMPARE(gpsReceiverCapabilities(type).correctionConstellations, supported);
+        QCOMPARE(gpsReceiverPresentation(gpsReceiverManufacturerForType(type)).correctionConstellations, supported.toInt());
+        GPSReceiverConfig config{.base = VALID_FIXED};
+        config.base.correctionConstellations = GPSCorrectionConstellation::Galileo;
+        QCOMPARE(gpsValidateReceiverConfig(type, config), supported ? Error::None : Error::UnsupportedCorrectionConstellations);
+        const auto fitted = gpsReceiverConfigForDetected(type, config);
+        QCOMPARE(fitted.base.correctionConstellations, supported ? config.base.correctionConstellations : GPS_ALL_CORRECTION_CONSTELLATIONS);
+        QCOMPARE(gpsValidateReceiverConfig(type, fitted), Error::None);
+    }
+}
+
 void GPSReceiverConfigTest::_capabilities_data()
 {
     QTest::addColumn<GPSType>("type");
@@ -198,6 +218,8 @@ void GPSReceiverConfigTest::_receiverValidation_data()
     QTest::newRow("passive-rejects-base") << GPSType::passive << GPSReceiverConfig{.base = VALID_SURVEY, .baudRate = 115200} << Error::UnsupportedBaseMode;
     QTest::newRow("passive-finds-baud") << GPSType::passive << GPSReceiverConfig{} << Error::None;
     QTest::newRow("passive-invalid-baud") << GPSType::passive << GPSReceiverConfig{.baudRate = 1} << Error::InvalidBaudRate;
+    QTest::newRow("passive-survey-action") << GPSType::passive << GPSReceiverConfig{.surveyAction = GPSSurveyAction::Replace} << Error::UnsupportedSurveyAction;
+    QTest::newRow("continue-fixed") << GPSType::ublox << GPSReceiverConfig{.base = VALID_FIXED, .surveyAction = GPSSurveyAction::Continue} << Error::UnsupportedSurveyAction;
     QTest::newRow("unsupported-persistent") << GPSType::ublox << GPSReceiverConfig{.base = VALID_SURVEY, .allowPersistentChanges = true}
                                             << Error::UnsupportedPersistentConfiguration;
     QTest::newRow("supported-persistent") << GPSType::quectel << GPSReceiverConfig{.base = VALID_SURVEY, .allowPersistentChanges = true} << Error::None;
@@ -261,18 +283,22 @@ void GPSReceiverConfigTest::_presentation_data()
     QTest::addColumn<QStringList>("falseKeys");
 
     // Automatic offers Quectel's flash-save consent and notes, for the case that it identifies a Quectel receiver.
-    QTest::newRow("automatic") << 0 << false
-                               << QStringList{"automatic",         "rtkBase",
-                                              "surveyIn",          "receiverAveraging",
-                                              "surveyAccuracy",    "surveyDuration",
-                                              "fixedBaseAccuracy", "persistentConfiguration",
-                                              "restartOnConnect",  "surveyMaySavePosition"}
-                               << QStringList{"specificReceiver", "passive", "observationAccuracyFilter", "acceptedObservationTime", "reportsSurveyDuration"};
+    QTest::newRow("automatic")
+        << 0 << false
+        << QStringList{"automatic",
+                       "rtkBase",
+                       "surveyIn",
+                       "receiverAveraging",
+                       "surveyAccuracy",
+                       "surveyDuration",
+                       "fixedBaseAccuracy",
+                       "persistentConfiguration",
+                       "surveyMaySavePosition"}
+        << QStringList{"specificReceiver", "passive", "observationAccuracyFilter", "acceptedObservationTime", "reportsSurveyDuration"};
     QTest::newRow("ublox") << 4 << true << QStringList{"specificReceiver", "rtkBase", "surveyIn", "surveyAccuracy", "surveyDuration", "fixedBaseAccuracy", "reportsSurveyDuration"}
-                           << QStringList{"receiverAveraging", "passive", "persistentConfiguration", "restartOnConnect", "surveyMaySavePosition"};
-    QTest::newRow("unicore")
-        << 5 << true << QStringList{"specificReceiver", "rtkBase", "receiverAveraging"}
-        << QStringList{"surveyIn", "passive", "surveyAccuracy", "surveyDuration", "fixedBaseAccuracy", "persistentConfiguration", "restartOnConnect", "surveyMaySavePosition"};
+                           << QStringList{"receiverAveraging", "passive", "persistentConfiguration", "surveyMaySavePosition"};
+    QTest::newRow("unicore") << 5 << true << QStringList{"specificReceiver", "rtkBase", "receiverAveraging"}
+                             << QStringList{"surveyIn", "passive", "surveyAccuracy", "surveyDuration", "fixedBaseAccuracy", "persistentConfiguration", "surveyMaySavePosition"};
     QTest::newRow("quectel")
         << 6 << true
         << QStringList{"specificReceiver",
@@ -284,20 +310,11 @@ void GPSReceiverConfigTest::_presentation_data()
                        "acceptedObservationTime",
                        "reportsSurveyDuration",
                        "persistentConfiguration",
-                       "restartOnConnect",
                        "surveyMaySavePosition"}
         << QStringList{"receiverAveraging", "passive", "fixedBaseAccuracy"};
-    QTest::newRow("passive")
-        << 7 << true << QStringList{"specificReceiver", "passive"}
-        << QStringList{"rtkBase",
-                       "surveyIn",
-                       "receiverAveraging",
-                       "surveyAccuracy",
-                       "surveyDuration",
-                       "fixedBaseAccuracy",
-                       "persistentConfiguration",
-                       "restartOnConnect",
-                       "surveyMaySavePosition"};
+    QTest::newRow("passive") << 7 << true << QStringList{"specificReceiver", "passive"}
+                             << QStringList{"rtkBase",        "surveyIn",          "receiverAveraging",       "surveyAccuracy",
+                                            "surveyDuration", "fixedBaseAccuracy", "persistentConfiguration", "surveyMaySavePosition"};
     QTest::newRow("unknown-manufacturer") << 999 << false << QStringList{} << QStringList{"specificReceiver", "automatic", "rtkBase", "surveyIn", "receiverAveraging", "passive"};
 }
 
@@ -408,4 +425,4 @@ void GPSReceiverConfigTest::_receiverDiagnostic()
     QCOMPARE(gpsReceiverConfigError(type, config), expected);
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(GPSReceiverConfigTest, TestLabel::Unit)
+UT_REGISTER_TEST(GPSReceiverConfigTest)

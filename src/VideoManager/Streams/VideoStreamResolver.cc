@@ -121,8 +121,11 @@ VideoStreamResolver::Settings VideoStreamResolver::snapshot(VideoSettings* video
     settings.audio = videoSettings->audioEnabled()->rawValue().toBool();
     settings.softwareDecoderThreads = videoSettings->softwareDecoderThreads()->rawValue().toInt();
     settings.autoReconnect = videoSettings->rtspAutoReconnect()->rawValue().toBool();
+    settings.acceptSelfSignedCertificates = videoSettings->acceptSelfSignedCertificates()->rawValue().toBool();
+    settings.trustedCertificates = videoSettings->trustedCertificates()->rawValue().toString();
     settings.conversionElement = videoSettings->videoConversionElement()->rawValue().toString().toUtf8();
     settings.forcedAspectRatio = VideoSettings::aspectRatioOf(videoSettings->forcedAspectRatio()->rawValue().toInt());
+    settings.rotation = videoSettings->videoRotation()->rawValue().toInt();
     settings.forceCpuVideoPath = videoSettings->forceCpuVideoPath()->rawValue().toBool();
     settings.forceVideoDecoder = videoDecoderOptionFromSetting(videoSettings->forceVideoDecoder()->rawValue().toInt());
     return settings;
@@ -130,7 +133,16 @@ VideoStreamResolver::Settings VideoStreamResolver::snapshot(VideoSettings* video
 
 double VideoStreamResolver::forcedAspectRatio(const Settings& settings, const QGCVideoStreamInfo* streamInfo, Role role)
 {
-    return ((role == Role::Primary) && !isAutoStream(streamInfo)) ? settings.forcedAspectRatio : 0.0;
+    if ((role != Role::Primary) || isAutoStream(streamInfo) || (settings.forcedAspectRatio <= 0)) {
+        return 0.0;
+    }
+    const bool sideways = (rotation(settings, streamInfo, role) % 180) != 0;
+    return sideways ? (1.0 / settings.forcedAspectRatio) : settings.forcedAspectRatio;
+}
+
+int VideoStreamResolver::rotation(const Settings& settings, const QGCVideoStreamInfo* streamInfo, Role role)
+{
+    return ((role == Role::Primary) && !isAutoStream(streamInfo)) ? settings.rotation : 0;
 }
 
 VideoReceiver::DisplayConfig VideoStreamResolver::displayConfig(const Settings& settings, const QGCVideoStreamInfo* streamInfo, Role role)
@@ -166,6 +178,11 @@ std::optional<VideoReceiver::Config> VideoStreamResolver::resolve(const Settings
     config.audio = settings.audio && (role == Role::Primary);
     config.softwareDecoderThreads = settings.softwareDecoderThreads;
     config.autoReconnect = settings.autoReconnect;
+    // Left out of any other stream's config, which would restart as the setting changes.
+    if (const QString endpoint = StreamCertificateTrust::endpoint(QUrl(uri)); settings.acceptSelfSignedCertificates && !endpoint.isEmpty()) {
+        config.acceptSelfSignedCertificate = true;
+        config.trustedCertificate = StreamCertificateTrust::trustedDigest(settings.trustedCertificates, endpoint);
+    }
     return config;
 }
 

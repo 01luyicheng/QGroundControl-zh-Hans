@@ -7,7 +7,7 @@
 #include <QtCore/QPointer>
 #include <QtCore/QTimer>
 #include <QtCore/QVariantList>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "MAVLinkMessageType.h"
 #include "QmlObjectListModel.h"
@@ -19,6 +19,7 @@ class Joystick;
 class MavlinkCameraControlInterface;
 class QGCCameraManagerTest;
 class QGCVideoStreamInfo;
+class RuntimeScheduler;
 class SimulatedCameraControl;
 
 /// \brief Camera Manager
@@ -78,12 +79,18 @@ public:
 
     QmlObjectListModel* cameras() { return &_cameras; }
     const QmlObjectListModel* cameras() const { return &_cameras; }
-    QStringList cameraLabels() const { return _cameraLabels; }
+    /// cameraLabel() of each of cameras().
+    QStringList cameraLabels() const;
+    /// @p camera's model name, with its component id after it while another camera has the same name.
+    QString cameraLabel(const MavlinkCameraControlInterface* camera) const;
     int currentCamera() const { return _currentCameraIndex; }
     MavlinkCameraControlInterface* currentCameraInstance();
     void setCurrentCamera(int sel);
+    /// Starts the camera and stream step interval on a clock that must outlive the manager.
+    void setStepScheduler(RuntimeScheduler& scheduler);
+    /// Ends the tracking of every camera that tracks a target, for something else to move the gimbal.
+    void stopTracking();
     QGCVideoStreamInfo* currentStreamInstance();
-    QGCVideoStreamInfo* thermalStreamInstance();
 
     const QVariantList& cameraList() const;
 
@@ -91,8 +98,6 @@ public:
 
     CameraStruct* findCameraStruct(uint8_t compId) const { return _cameraInfoRequest.value(QString::number(compId), nullptr); }
 
-    double aspectForComp(int compId) const;
-    double currentCameraAspect();
     Q_INVOKABLE void requestCameraFovForComp(int compId);
 
 signals:
@@ -138,6 +143,7 @@ private:
     void _handleTrackingImageStatus(const mavlink_message_t& message);
     void _addCameraControlToLists(MavlinkCameraControlInterface* cameraControl);
     void _handleCameraFovStatus(const mavlink_message_t& message);
+    bool _beginStep();
 
     Vehicle* _vehicle;  ///< Raw pointer is safe: QGCCameraManager is a QObject child of Vehicle, so Vehicle always outlives us
     QPointer<SimulatedCameraControl> _simulatedCameraControl;
@@ -145,16 +151,15 @@ private:
     bool _vehicleReadyState = false;
     int _currentTask = 0;
     QmlObjectListModel _cameras;
-    QStringList _cameraLabels;
     int _currentCameraIndex = 0;
     QElapsedTimer _lastZoomChange;
     QElapsedTimer _lastFocusChange;
-    QElapsedTimer _lastCameraChange;
+    RuntimeScheduler* _stepScheduler;
+    qint64 _lastCameraChangeMs;
     QTimer _camerasLostHeartbeatTimer;
     QMap<QString, CameraStruct*> _cameraInfoRequest;
     QHash<uint8_t, CameraInfoRequestContext*> _cameraInfoContexts;
     static QVariantList _cameraList;
     bool _initialConnectComplete = false;
-
-    QHash<int, double> _aspectByCompId;
+    int _silentTimeoutMs = 5000;  ///< A camera without heartbeats for this long is lost. Shortened by tests.
 };

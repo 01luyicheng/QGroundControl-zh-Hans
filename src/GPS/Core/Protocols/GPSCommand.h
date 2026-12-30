@@ -22,11 +22,12 @@
 enum class GPSProtocolError : uint8_t
 {
     None,
-    Cancelled,        ///< A stop was requested; not a receiver or link fault.
-    Transport,        ///< The link could not read, write, or change its baud rate.
-    Protocol,         ///< The receiver violated or rejected the control protocol.
-    InvalidArgument,  ///< The driver requested an invalid write, or received before configuring.
-    ConsentRequired,  ///< Configuration needs a persistent receiver change the caller did not allow.
+    Cancelled,          ///< A stop was requested; not a receiver or link fault.
+    Transport,          ///< The link could not read, write, or change its baud rate.
+    Protocol,           ///< The receiver violated or rejected the control protocol.
+    InvalidArgument,    ///< The driver requested an invalid write, or received before configuring.
+    ConsentRequired,    ///< Configuration requires the operator to authorize a change or resolve a retained survey.
+    DifferentReceiver,  ///< Another receiver answered than the one an automatic connection expects.
 };
 
 enum class [[nodiscard]] GPSCommandOutcome
@@ -64,8 +65,6 @@ struct GPSConfigurationStep
 
 /// Resolves the outstanding command from one text reply a decoder offers; Pending keeps waiting.
 using GPSTextMatcher = std::function<GPSCommandOutcome(std::string_view reply)>;
-/// Resolves the outstanding command from each dispatched frame, after the family decoded it; Pending keeps waiting.
-using GPSFrameMatcher = std::function<GPSCommandOutcome(const GPSFrame& frame)>;
 /// Polled after each decoded chunk, for replies a family tracks in its own decoder state; Pending keeps waiting.
 using GPSReplyPoll = std::function<GPSCommandOutcome()>;
 

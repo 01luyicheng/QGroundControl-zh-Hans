@@ -32,8 +32,9 @@ message(STATUS "Code coverage instrumentation enabled")
 # ccache preserves .gcno alongside objects; keep the configured compiler launcher.
 # gcov needs no debug info, so CMAKE_<LANG>_FLAGS_DEBUG keeps control of it (CI uses -g1).
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
-    # Qt worker threads share counters; non-atomic updates can corrupt branch counts.
-    set(_qgc_coverage_compile_options --coverage -fprofile-update=atomic -O0)
+    # Atomic updates, which -pthread selects by default, slow hot code about tenfold. Without them, threads that share a
+    # counter lose a few counts and now and then turn one negative, which GCOVR_COMMON_ARGS tolerates.
+    set(_qgc_coverage_compile_options --coverage -fprofile-update=single -O0)
     set(_qgc_coverage_link_options --coverage)
     string(REGEX MATCH "^[0-9]+" _qgc_gcc_major "${CMAKE_CXX_COMPILER_VERSION}")
     find_program(_qgc_gcov_executable NAMES "gcov-${_qgc_gcc_major}" gcov NO_CACHE)
@@ -111,8 +112,6 @@ if(GCOVR_EXECUTABLE)
     set(GCOVR_COMMON_ARGS
         --root
         ${CMAKE_SOURCE_DIR}
-        --object-directory
-        ${CMAKE_BINARY_DIR}
         --filter
         "${CMAKE_SOURCE_DIR}/src/"
         --filter
@@ -129,7 +128,6 @@ if(GCOVR_EXECUTABLE)
         ".*/cpm_modules/.*"
         --exclude
         ".*/_deps/.*"
-        --print-summary
     )
 
     if(GCOVR_GCOV_EXECUTABLE)
@@ -140,21 +138,14 @@ if(GCOVR_EXECUTABLE)
         list(APPEND GCOVR_COMMON_ARGS --gcov-ignore-parse-errors=negative_hits.warn_once_per_file)
     endif()
 
-    # Codecov reads the Cobertura XML; QGC scripts read gcovr's computed totals from the JSON summary.
-    set(GCOVR_REPORT_ARGS
-        --xml
-        coverage.xml
-        --json-summary
-        coverage-summary.json
-        --json-summary-pretty
-        --html
-        coverage.html
-        --html-details
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(_qgc_coverage_report_command "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_LIST_DIR}/../../tools/gcovr_report.py" --build-dir "${CMAKE_BINARY_DIR}" -- "${GCOVR_EXECUTABLE}"
+                                     ${GCOVR_COMMON_ARGS}
     )
 
     add_custom_target(
         coverage-report
-        COMMAND "${GCOVR_EXECUTABLE}" ${GCOVR_COMMON_ARGS} ${GCOVR_REPORT_ARGS}
+        COMMAND ${_qgc_coverage_report_command}
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
         COMMENT "Generating coverage report from existing coverage data (XML, JSON summary, HTML)"
         VERBATIM
@@ -164,7 +155,7 @@ if(GCOVR_EXECUTABLE)
         add_custom_target(
             coverage
             COMMAND "${CMAKE_CTEST_COMMAND}" --build-config "$<CONFIG>" --output-on-failure -L Unit
-            COMMAND "${GCOVR_EXECUTABLE}" ${GCOVR_COMMON_ARGS} ${GCOVR_REPORT_ARGS}
+            COMMAND ${_qgc_coverage_report_command}
             WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
             COMMENT "Running tests and generating coverage report (XML, JSON summary, HTML)"
             VERBATIM

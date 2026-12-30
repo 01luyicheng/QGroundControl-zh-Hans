@@ -2,7 +2,6 @@
 
 #include "AppSettings.h"
 #ifdef Q_OS_ANDROID
-#include "Viewer3DSettings.h"
 #ifndef QGC_NO_SERIAL_LINK
 #include "AndroidSerialAccess.h"
 #endif
@@ -88,6 +87,8 @@ const QVariantList& QGCCorePlugin::analyzePages()
                                                  QUrl::fromUserInput(QStringLiteral("qrc:/qmlimages/OnboardLogIcon.svg")), nullptr, true /* requiresVehicle */)),
         QVariant::fromValue(new QmlComponentInfo(tr("GeoTag Images"), QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AnalyzeView/GeoTag/GeoTagPage.qml")),
                                                  QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AnalyzeView/GeoTag/GeoTagIcon.svg")))),
+        QVariant::fromValue(new QmlComponentInfo(tr("GNSS Receiver"), QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/GPS/Analyze/GNSSPage.qml")),
+                                                 QUrl::fromUserInput(QStringLiteral("qrc:/qmlimages/GPS.svg")))),
         QVariant::fromValue(new QmlComponentInfo(
             tr("Video Recordings"), QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AnalyzeView/VideoRecordings/VideoRecordingsPage.qml")),
             QUrl::fromUserInput(QStringLiteral("qrc:/qmlimages/camera_video.svg")))),
@@ -116,16 +117,6 @@ const QmlObjectListModel* QGCCorePlugin::customGeoMapItems()
 
 void QGCCorePlugin::adjustSettingMetaData(const QString& settingsGroup, FactMetaData& metaData, bool& userVisible)
 {
-#ifdef Q_OS_ANDROID
-    // 3D view rendering is too flaky on Android GPUs/drivers; force the
-    // feature off. Hiding the setting also forces it to its default value
-    // (false) regardless of any previously saved user setting.
-    if ((settingsGroup == Viewer3DSettings::settingsGroup) && (metaData.name() == Viewer3DSettings::enabledName)) {
-        userVisible = false;
-        return;
-    }
-#endif
-
     if (settingsGroup == AppSettings::settingsGroup) {
         if (metaData.name() == AppSettings::indoorPaletteName) {
             QVariant outdoorPalette;
@@ -322,7 +313,6 @@ const QVariantList& QGCCorePlugin::toolBarIndicators()
 {
     static const QVariantList toolBarIndicatorList = QVariantList({
         QVariant::fromValue(QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/Toolbar/GPSIndicator.qml"))),
-        QVariant::fromValue(QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/Toolbar/VideoStreamIndicator.qml"))),
     });
 
     return toolBarIndicatorList;

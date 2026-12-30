@@ -4,12 +4,13 @@
 #include "ComponentInformationCache.h"
 #include "ComponentInformationManager.h"
 #include "ComponentInformationTranslation.h"
+#include "Compression.h"
 #include "FTPManager.h"
 #include "FirmwarePlugin.h"
 #include "QGCCachedFileDownload.h"
-#include "QGCCompression.h"
 #include "QGCLoggingCategory.h"
 #include "QGCNetworkHelper.h"
+#include "RuntimeScheduler.h"
 #include "Vehicle.h"
 #include "VehicleLinkManager.h"
 
@@ -20,7 +21,7 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
-#include <QtCore/QStandardPaths>
+#include <QtCore/QTemporaryFile>
 
 QGC_LOGGING_CATEGORY(RequestMetaDataTypeStateMachineLog, "ComponentInformation.RequestMetaDataTypeStateMachine")
 
@@ -35,9 +36,10 @@ QString metadataUriFromField(const char (&field)[Length])
 
 }  // namespace
 
-RequestMetaDataTypeStateMachine::RequestMetaDataTypeStateMachine(ComponentInformationManager* compMgr, QObject* parent, const Timeouts& timeouts)
-    : QGCStateMachine("RequestMetaDataType", compMgr->vehicle(), parent)
+RequestMetaDataTypeStateMachine::RequestMetaDataTypeStateMachine(ComponentInformationManager* compMgr, QObject* parent, const Timeouts& timeouts, RuntimeScheduler* scheduler)
+    : QGCStateMachine("RequestMetaDataType", compMgr->vehicle(), parent, scheduler)
     , _compMgr(compMgr)
+    , _slowDownloadCheckMs(timeouts.slowDownloadCheck)
 {
     qCDebug(RequestMetaDataTypeStateMachineLog) << Q_FUNC_INFO << this;
 
@@ -381,7 +383,8 @@ void RequestMetaDataTypeStateMachine::_completeRequest()
     if (!_jsonMetadataCrcValid && !_jsonMetadataFileName.isEmpty()) {
         QFile(_jsonMetadataFileName).remove();
     }
-    if (!_jsonMetadataCrcValid && !_jsonTranslationFileName.isEmpty()) {
+    // The translation summary is never cached
+    if (!_jsonTranslationFileName.isEmpty()) {
         QFile(_jsonTranslationFileName).remove();
     }
 
@@ -397,7 +400,9 @@ void RequestMetaDataTypeStateMachine::_completeRequest()
         const QString failureMsg = QStringLiteral("%1 : failed to load metadata (primary and fallback) %2")
                                        .arg(typeToString(), _uriForLogging(_metadataUri.isEmpty() ? _compInfo->uriMetaData() : _metadataUri));
         const FirmwarePlugin* const firmwarePlugin = _compInfo->vehicle->firmwarePlugin();
-        if (firmwarePlugin && !firmwarePlugin->expectsComponentMetadata()) {
+        // Without a link the vehicle went away during the request, which says nothing about its metadata
+        const bool disconnected = _compInfo->vehicle->vehicleLinkManager()->primaryLink().expired();
+        if (disconnected || (firmwarePlugin && !firmwarePlugin->expectsComponentMetadata())) {
             qCDebug(RequestMetaDataTypeStateMachineLog).noquote() << failureMsg;
         } else {
             qCWarning(RequestMetaDataTypeStateMachineLog).noquote() << failureMsg;
@@ -480,15 +485,15 @@ void RequestMetaDataTypeStateMachine::_requestFile(CompletionWaitState* state, c
             state->complete();
         });
         _transferInFlight = Transfer::Ftp;
-        if (ftpManager->download(MAV_COMP_ID_AUTOPILOT1, uri, QStandardPaths::writableLocation(QStandardPaths::TempLocation))) {
+        if (ftpManager->downloadToTempFile(MAV_COMP_ID_AUTOPILOT1, uri)) {
             // Throughput is measured from the first data packet (see _ftpDownloadProgress), not from here: the
             // leading session reset and open can take several seconds on a lossy link without saying anything
             // about transfer speed
-            _downloadStartTime.invalidate();
+            _firstFtpProgressMs.reset();
             state->connectWhileWaiting(ftpManager, &FTPManager::commandProgress, [this](float progress) { _ftpDownloadProgress(progress); });
         } else {
             _transferInFlight = Transfer::None;
-            qCWarning(RequestMetaDataTypeStateMachineLog) << "FTPManager::download returned failure";
+            qCWarning(RequestMetaDataTypeStateMachineLog) << "FTPManager::downloadToTempFile returned failure";
             state->complete();
         }
     } else {
@@ -510,9 +515,7 @@ void RequestMetaDataTypeStateMachine::_requestFile(CompletionWaitState* state, c
                 state->complete();
             });
         _transferInFlight = Transfer::Http;
-        if (cachedFileDownload->download(uri, crcValid ? 0 : ComponentInformationManager::cachedFileMaxAgeSec)) {
-            _downloadStartTime.start();
-        } else {
+        if (!cachedFileDownload->download(uri, crcValid ? 0 : ComponentInformationManager::cachedFileMaxAgeSec)) {
             _transferInFlight = Transfer::None;
             qCWarning(RequestMetaDataTypeStateMachineLog) << "QGCCachedFileDownload::download returned failure";
             state->complete();
@@ -522,10 +525,25 @@ void RequestMetaDataTypeStateMachine::_requestFile(CompletionWaitState* state, c
 
 QString RequestMetaDataTypeStateMachine::_downloadCompleteJsonWorker(const QString& fileName, const QString& cacheFileTag, bool crcValid)
 {
-    const QString tempPath = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).absoluteFilePath(cacheFileTag);
-    QString outputFileName = QGCCompression::decompressIfNeeded(fileName, tempPath);
-    if (outputFileName.isEmpty()) {
-        qCWarning(RequestMetaDataTypeStateMachineLog) << "Inflate of compressed json failed" << cacheFileTag;
+    QString outputFileName = fileName;
+    if (Compression::isCompressedFile(fileName)) {
+        QByteArray json;
+        const Compression::Outcome outcome = Compression::decompressFileToMemory(fileName, json, Compression::kMaxMetadataBytes);
+        // The HTTP downloader keeps its own copy in its cache
+        (void) QFile::remove(fileName);
+        if (!outcome) {
+            qCWarning(RequestMetaDataTypeStateMachineLog) << "Inflate of compressed json failed" << cacheFileTag << outcome.description();
+            return {};
+        }
+        // Under a name that no other QGC uses, as two of them can ask vehicles for the same file
+        QTemporaryFile jsonFile(QDir::temp().filePath(QStringLiteral("qgc_metadata_XXXXXX.json")));
+        if (!jsonFile.open() || (jsonFile.write(json) != json.size()) || !jsonFile.flush()) {
+            qCWarning(RequestMetaDataTypeStateMachineLog) << "Could not write the inflated json" << cacheFileTag << jsonFile.errorString();
+            return {};
+        }
+        // Moved into the cache below, or removed once it has been read (_completeRequest())
+        jsonFile.setAutoRemove(false);
+        outputFileName = jsonFile.fileName();
     }
 
     if (crcValid) {
@@ -564,19 +582,19 @@ void RequestMetaDataTypeStateMachine::_cancelTransfer()
 
 void RequestMetaDataTypeStateMachine::_ftpDownloadProgress(float progress)
 {
-    if (!_downloadStartTime.isValid()) {
-        _downloadStartTime.start();
+    const qint64 nowMs = scheduler()->nowMs();
+    if (!_firstFtpProgressMs) {
+        _firstFtpProgressMs = nowMs;
         return;
     }
 
-    int elapsedSec = _downloadStartTime.elapsed() / 1000;
-    float totalDownloadTime = elapsedSec / progress;
+    const qint64 elapsedMs = nowMs - *_firstFtpProgressMs;
+    const double totalDownloadTime = (static_cast<double>(elapsedMs) / 1000.0) / progress;
 
     // Abort download if it's too slow (e.g. over telemetry link) and use the fallback. This sits in front of
     // parameter load, so decide as soon as the projection is trustworthy rather than after a fixed 10s.
-    const int minElapsedSec = 5;
     const int maxDownloadTimeSec = 40;
-    if (elapsedSec > minElapsedSec && progress < 0.5 && totalDownloadTime > maxDownloadTimeSec) {
+    if (elapsedMs > _slowDownloadCheckMs && progress < 0.5 && totalDownloadTime > maxDownloadTimeSec) {
         qCDebug(RequestMetaDataTypeStateMachineLog) << "Slow download, aborting. Total time (s):" << totalDownloadTime;
         _compInfo->vehicle->ftpManager()->cancelDownload();
     }

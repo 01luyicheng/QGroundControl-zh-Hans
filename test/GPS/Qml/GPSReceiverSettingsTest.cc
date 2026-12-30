@@ -1,26 +1,43 @@
 #include "GPSReceiverSettingsTest.h"
 
+#include <limits>
 #include <memory>
 #include <optional>
+#include <utility>
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 #include <QtCore/QRegularExpression>
+#include <QtCore/QScopeGuard>
+#include <QtGui/QClipboard>
+#include <QtGui/QGuiApplication>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtQuick/QQuickItem>
 #include <QtTest/QSignalSpy>
 
+#include "AppSettings.h"
 #include "Fact.h"
-#include "Fixtures/RAIIFixtures.h"
+#include "GPSCorrectionManager.h"
+#include "GPSFixedBaseEcef.h"
 #include "GPSManager.h"
+#include "GPSProtocolMath.h"
 #include "GPSReceiver.h"
 #include "GPSReceiverFactGroup.h"
+#include "GPSReceiverRecorder.h"
 #include "GPSSettingsBindings.h"
+#include "GPSSiteAveraging.h"
+#include "GPSSourceHealth.h"
+#include "ManualScheduler.h"
+#include "PositionManager.h"
 #include "Qml/Support/GPSPanelFixtures.h"
+#include "RTCM/Support/RTCMTestFrames.h"
 #include "RTKSettings.h"
 #include "Receiver/Support/GPSReceiverTestSupport.h"
 #include "Receiver/Support/ScriptedReceiverWorker.h"
 #include "SettingsManager.h"
 #include "Support/GPSQmlTestHelpers.h"
+#include "Support/GPSTestHelpers.h"
 #include "Support/RTKTestSites.h"
 #include "UnitsSettings.h"
 
@@ -44,7 +61,7 @@ std::unique_ptr<QObject> createReceiverStatus(GPSTest::QmlEngine& engine, GPSRec
     if (width > 0) {
         properties.insert(QStringLiteral("width"), width);
     }
-    return engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/GPSReceiverStatus.qml")), properties);
+    return engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/Receiver/GPSReceiverStatus.qml")), properties);
 }
 
 /// A receiver session that follows the settings; scripted workers stand in for the receiver hardware.
@@ -83,7 +100,7 @@ struct Panel
     [[nodiscard]] bool create()
     {
         item = engine.create(
-            GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/GPSReceiverSettings.qml")),
+            GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/Receiver/GPSReceiverSettings.qml")),
             {{QStringLiteral("receiver"), QVariant::fromValue(&receiver.gps)},
              {QStringLiteral("settings"), QVariant::fromValue(settings.settings)},
              {QStringLiteral("autoConnectFact"), QVariant::fromValue(settings.autoConnect)},
@@ -123,7 +140,7 @@ struct BaseSiteControls
 
 void GPSReceiverSettingsTest::_surveySaveWorkflow()
 {
-    // How each family maps the saved base settings is GPSReceiverSettingsBindingTest's; this is the panel's workflow.
+    // How each family maps the saved base settings is GPSSettingsBindingsTest's; this is the panel's workflow.
     Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
     QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
     auto* connect = panel.find("rtkConnectButton");
@@ -145,7 +162,7 @@ void GPSReceiverSettingsTest::_surveySaveWorkflow()
     QVERIFY(GPSManager::instance()->saveCurrentBasePosition());
     QCOMPARE(settings->fixedBasePositionLatitude()->rawValue().toDouble(), kSurveyedPosition.latitudeDegrees);
     QCOMPARE(settings->fixedBasePositionLongitude()->rawValue().toDouble(), kSurveyedPosition.longitudeDegrees);
-    QCOMPARE(settings->fixedBasePositionAltitude()->rawValue().toFloat(), kSurveyedPosition.altitudeMeters);
+    QCOMPARE(settings->fixedBasePositionAltitude()->rawValue().toDouble(), kSurveyedPosition.altitudeMeters);
     QCOMPARE(settings->fixedBasePositionAccuracy()->rawValue().toDouble(), 0.75);
     QCOMPARE(settings->useFixedBasePosition()->rawValue().toInt(), 0);
 
@@ -212,6 +229,7 @@ void GPSReceiverSettingsTest::_replaceSiteFromSurvey()
     QVERIFY(base.connect());
     GPSTest::QmlWindowFixture window;
     GPSTest::QmlEngine engine;
+    GPSTest::MessageDialog dialog;
     auto status = createReceiverStatus(engine);
     QVERIFY2(status, qPrintable(engine.lastError()));
     auto* panel = qobject_cast<QQuickItem*>(status.get());
@@ -222,31 +240,37 @@ void GPSReceiverSettingsTest::_replaceSiteFromSurvey()
     QVERIFY(name && save);
     base.survey(0.75);
     QVERIFY(name->setProperty("text", QStringLiteral(" North ")));
+    QCOMPARE(save->property("text").toString(), QStringLiteral("Replace Site"));
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Confirm Replace"));
+    QVERIFY(dialog.text().contains(QStringLiteral("“North”")));
     QCOMPARE(settings.settings->baseSites().first(), site);
     QCOMPARE(settings.settings->fixedBasePosition().latitude, 0.);
     QVERIFY(!base.facts()->currentBasePositionSaved());
 
+    // Accepting for a panel that was closed meanwhile saves nothing.
     panel->setVisible(false);
+    QVERIFY(dialog.accept());
+    QVERIFY(!dialog.open());
     panel->setVisible(true);
     QVERIFY(name->property("text").toString().isEmpty());
     QVERIFY(name->setProperty("text", site.name));
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Replace Site"));
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
 
-    // A changed result, a new survey or a new connection each need their own confirmation.
+    // A result that changed while the dialog was open asks again.
     base.survey(0.5);
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Replace Site"));
-    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QVERIFY(dialog.accept());
+    QVERIFY(dialog.open());
     auto moved = kSurveyedPosition;
     moved.longitudeDegrees += 0.001;
     base.survey(0.5, false, moved);
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Replace Site"));
-    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QVERIFY(dialog.accept());
+    QVERIFY(dialog.open());
+    // A new survey or a new connection clears the name, so nothing is left to replace.
     base.survey(0.5, true);
     base.survey(0.5);
     QVERIFY(name->property("text").toString().isEmpty());
+    QVERIFY(dialog.accept());
+    QVERIFY(!dialog.open());
     QVERIFY(name->setProperty("text", site.name));
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
     base.disconnect();
@@ -254,13 +278,16 @@ void GPSReceiverSettingsTest::_replaceSiteFromSurvey()
     base.survey(0.5);
     QVERIFY(save->isVisible() && save->isEnabled());
     QVERIFY(name->property("text").toString().isEmpty());
+    QVERIFY(dialog.accept());
+    QVERIFY(!dialog.open());
+    QCOMPARE(settings.settings->baseSites().first(), site);
+
+    // Repeating the same result keeps the question valid.
     QVERIFY(name->setProperty("text", site.name));
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Confirm Replace"));
-    QCOMPARE(settings.settings->baseSites().first(), site);
     base.survey(0.5);
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Confirm Replace"));
-    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QVERIFY(dialog.accept());
+    QVERIFY(!dialog.open());
     QVERIFY(!base.facts()->basePositionSaveFailed());
     QVERIFY(base.facts()->currentBasePositionSaved());
     QCOMPARE(settings.settings->baseSites().first().latitude, kSurveyedPosition.latitudeDegrees);
@@ -279,6 +306,7 @@ void GPSReceiverSettingsTest::_namedSurveyRollback()
     QVERIFY(base.connect());
     base.survey(0.75);
     GPSTest::QmlEngine engine;
+    GPSTest::MessageDialog dialog;
     auto status = createReceiverStatus(engine);
     QVERIFY2(status, qPrintable(engine.lastError()));
     auto* name = status->findChild<QQuickItem*>(QStringLiteral("rtkSurveySiteName"));
@@ -286,22 +314,21 @@ void GPSReceiverSettingsTest::_namedSurveyRollback()
     QVERIFY(name && save);
     QVERIFY(name->setProperty("text", original.name));
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Confirm Replace"));
+    QVERIFY(dialog.open());
 
     // The site is written last, after all four position Facts have changed.
     QObject observer;
     connect(rtk->savedBaseSites(), &Fact::rawValueChanged, &observer, [rtk] { rtk->savedBaseSites()->setRawValue(QString()); }, Qt::SingleShotConnection);
-    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QVERIFY(dialog.accept());
     QVERIFY(base.facts()->basePositionSaveFailed());
     QVERIFY(!base.facts()->currentBasePositionSaved());
     QCOMPARE(rtk->fixedBasePosition(), position);
     QCOMPARE(rtk->savedBaseSites()->rawValue(), stored);
     QCOMPARE(rtk->baseSites(), QList<RTKBaseSite>{original});
 
-    QCOMPARE(save->property("text").toString(), QStringLiteral("Replace Site"));
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
     QCOMPARE(rtk->baseSites().first(), original);
-    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QVERIFY(dialog.accept());
     QVERIFY(!base.facts()->basePositionSaveFailed());
     QVERIFY(base.facts()->currentBasePositionSaved());
     QCOMPARE(rtk->baseSites().first(), sampleBaseSite(original.name));
@@ -316,6 +343,7 @@ void GPSReceiverSettingsTest::_baseSitePicker()
     QVERIFY(settings->setFixedBasePosition({.name = {}, .latitude = 47.5, .longitude = 8.25, .altitude = 512.5, .accuracy = 0.75}));
     QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
     const BaseSiteControls sites{panel};
+    GPSTest::MessageDialog dialog;
     QVERIFY(sites.complete());
     // Without a saved site there is nothing to pick, and a site needs a name, which the settings limit.
     QVERIFY(!sites.picker->isVisible());
@@ -363,12 +391,11 @@ void GPSReceiverSettingsTest::_baseSitePicker()
     QCOMPARE(settings->baseSites().size(), RTKSettings::MaxBaseSites);
     QVERIFY(sites.picker->setProperty("currentIndex", 1));
     QVERIFY(QMetaObject::invokeMethod(sites.remove, "click"));
+    QVERIFY(dialog.text().contains(south));
     QVERIFY(settings->baseSiteNames().contains(south));
+    // The dialog deletes the site it named, whatever is picked since.
     QVERIFY(sites.picker->setProperty("currentIndex", 0));
-    QVERIFY(sites.picker->setProperty("currentIndex", 1));
-    QVERIFY(QMetaObject::invokeMethod(sites.remove, "click"));
-    QVERIFY(settings->baseSiteNames().contains(south));
-    QVERIFY(QMetaObject::invokeMethod(sites.remove, "click"));
+    QVERIFY(dialog.accept());
     QVERIFY(!sites.failed->isVisible());
     QVERIFY(!settings->baseSiteNames().contains(south));
     QCOMPARE(settings->baseSiteNames().first(), north);
@@ -430,10 +457,9 @@ void GPSReceiverSettingsTest::_baseSiteSelectionAcrossPanels()
     QVERIFY2(other.create(), qPrintable(other.engine.lastError()));
     const BaseSiteControls sites{panel};
     const BaseSiteControls editor{other};
+    GPSTest::MessageDialog dialog;
     QVERIFY(sites.complete() && editor.complete());
     QVERIFY(sites.picker->setProperty("currentIndex", 2));
-    QVERIFY(QMetaObject::invokeMethod(sites.remove, "click"));
-    QCOMPARE(sites.remove->property("text").toString(), QStringLiteral("Confirm Delete"));
 
     // Only the panel saving a site switches to the new name.
     const QString west = QStringLiteral("West");
@@ -441,12 +467,11 @@ void GPSReceiverSettingsTest::_baseSiteSelectionAcrossPanels()
     QVERIFY(QMetaObject::invokeMethod(editor.save, "click"));
     QCOMPARE(editor.picker->property("currentText").toString(), west);
     QCOMPARE(sites.picker->property("currentText").toString(), chosen.name);
-    QCOMPARE(sites.remove->property("text").toString(), QStringLiteral("Delete Site"));
 
     // Removing an earlier entry moves the selected site to another index.
     QVERIFY(editor.picker->setProperty("currentIndex", 0));
     QVERIFY(QMetaObject::invokeMethod(editor.remove, "click"));
-    QVERIFY(QMetaObject::invokeMethod(editor.remove, "click"));
+    QVERIFY(dialog.accept());
     QCOMPARE(sites.picker->property("currentIndex").toInt(), 1);
     QCOMPARE(sites.picker->property("currentText").toString(), chosen.name);
     QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("47.123456789")));
@@ -459,57 +484,249 @@ void GPSReceiverSettingsTest::_baseSiteSelectionAcrossPanels()
     QVERIFY(settings->fixedBasePosition().matchesPosition(chosen));
 }
 
+void GPSReceiverSettingsTest::_fixedBaseEcef()
+{
+    Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
+    auto* const settings = panel.settings.settings;
+    settings->useFixedBasePosition()->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseFixed));
+    settings->fixedBaseAntennaHeight()->setRawValue(1.25);
+    QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
+    auto* const ecef = panel.item->findChild<GPSFixedBaseEcef*>();
+    auto* const latitude = panel.find("rtkFixedBaseLatitude");
+    auto* const x = panel.find("rtkFixedBaseEcefX");
+    auto* const apply = panel.find("rtkEcefApply");
+    auto* const reset = panel.find("rtkEcefReset");
+    auto* const preview = panel.find("rtkEcefPreview");
+    auto* const notice = panel.find("rtkEcefNotice");
+    auto* const connectButton = panel.find("rtkConnectButton");
+    const BaseSiteControls sites{panel};
+    QVERIFY(ecef && latitude && x && apply && reset && preview && notice && connectButton && sites.complete());
+    QVERIFY(latitude->isVisible() && !x->isVisible());
+    settings->fixedBasePositionFormat()->setRawValue(RTKSettings::Ecef);
+    QVERIFY(!latitude->isVisible() && x->isVisible());
+    QCOMPARE(ecef->x()->rawValue().toDouble(), 6378137.);
+    const auto original = settings->fixedBasePosition();
+    ecef->x()->setRawValue(0.);
+    QVERIFY(!apply->isEnabled() && !sites.save->isEnabled() && !connectButton->isEnabled());
+    QVERIFY(!preview->isVisible() && notice->property("warning").toBool());
+    QVERIFY(!ecef->apply());
+    QVERIFY(ecef->dirty());
+    QCOMPARE(settings->fixedBasePosition(), original);
+    QVERIFY(QMetaObject::invokeMethod(reset, "click"));
+    QVERIFY(!ecef->dirty());
+    QCOMPARE(ecef->x()->rawValue().toDouble(), 6378137.);
+
+    const auto xyz = GPSProtocolMath::toEcef({-33.5, 148.25, 123.75});
+    ecef->x()->setRawValue(xyz.x);
+    ecef->y()->setRawValue(xyz.y);
+    ecef->z()->setRawValue(xyz.z);
+    QCOMPARE(settings->fixedBasePosition(), original);
+    QVERIFY(preview->isVisible() && apply->isEnabled() && !connectButton->isEnabled());
+    const QString text = preview->property("text").toString();
+    QVERIFY(text.contains(QStringLiteral("-33.500000000")) && text.contains(QStringLiteral("148.250000000")));
+    QVERIFY(qAbs(ecef->preview().antennaAltitude() - 125.) < 1e-8);
+    QVERIFY(QMetaObject::invokeMethod(apply, "click"));
+    QVERIFY(!preview->isVisible() && preview->property("text").toString().isEmpty());
+    QVERIFY(!ecef->dirty());
+    const auto applied = settings->fixedBasePosition();
+    QCOMPARE(applied.latitude, -33.5);
+    QCOMPARE(applied.longitude, 148.25);
+    QVERIFY(qAbs(applied.altitude - 123.75) < 1e-8);
+    QCOMPARE(applied.antennaHeight, 1.25);
+    settings->fixedBasePositionFormat()->setRawValue(RTKSettings::Geodetic);
+    QCOMPARE(settings->fixedBasePosition(), applied);
+    QVERIFY(settings->setFixedBasePosition(original));
+    QCOMPARE(ecef->x()->rawValue().toDouble(), 6378137.);
+    QCOMPARE(ecef->z()->rawValue().toDouble(), 0.);
+}
+
+void GPSReceiverSettingsTest::_typingEcef()
+{
+    GPSTest::QmlWindowFixture window;
+    Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
+    auto* settings = panel.settings.settings;
+    settings->useFixedBasePosition()->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseFixed));
+    settings->fixedBasePositionFormat()->setRawValue(RTKSettings::Ecef);
+    QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
+    QVERIFY(window.showActive(qobject_cast<QQuickItem*>(panel.item.get())));
+    auto* input = panel.find("rtkFixedBaseEcefXInput");
+    auto* apply = panel.find("rtkEcefApply");
+    auto* reset = panel.find("rtkEcefReset");
+    auto* preview = panel.find("rtkEcefPreview");
+    auto* connectButton = panel.find("rtkConnectButton");
+    QVERIFY(input && apply && reset && preview && connectButton);
+    input->forceActiveFocus();
+    QVERIFY(input->hasActiveFocus());
+    QVERIFY(QMetaObject::invokeMethod(input, "selectAll"));
+    for (const char key : QByteArrayLiteral("6378138.5")) {
+        QTest::keyClick(window.window(), key);
+    }
+    QCOMPARE(input->property("text").toString(), QStringLiteral("6378138.5"));
+    QVERIFY(input->hasActiveFocus() && preview->isVisible() && apply->isEnabled());
+    QCOMPARE(settings->fixedBasePosition().altitude, 0.);
+    QTest::keyClick(window.window(), Qt::Key_Period);
+    QVERIFY(!preview->isVisible() && !apply->isEnabled() && !connectButton->isEnabled());
+    QTest::keyClick(window.window(), Qt::Key_Backspace);
+    QVERIFY(preview->isVisible() && apply->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(apply, "click"));
+    QVERIFY(qAbs(settings->fixedBasePosition().altitude - 1.5) < 1e-8);
+
+    input->forceActiveFocus();
+    QVERIFY(QMetaObject::invokeMethod(input, "selectAll"));
+    QTest::keyClick(window.window(), Qt::Key_Minus);
+    QVERIFY(!apply->isEnabled() && reset->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(reset, "click"));
+    QCOMPARE(input->property("text").toString(), QStringLiteral("6378138.500000"));
+    QVERIFY(!reset->isEnabled());
+}
+
+void GPSReceiverSettingsTest::_pasteEcef_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<bool>("accepted");
+    QTest::newRow("csv") << QStringLiteral("  -6379462.123456, 0, 0\r\n") << true;
+    QTest::newRow("spreadsheet") << QStringLiteral("-6379462.123456\t0\t0") << true;
+    QTest::newRow("lines") << QStringLiteral("-6379462.123456\n0\n0") << true;
+    QTest::newRow("missing") << QStringLiteral("6378137, , 0") << false;
+    QTest::newRow("extra") << QStringLiteral("6378137,0,0,1") << false;
+    QTest::newRow("invalid") << QStringLiteral("6378137 none 0") << false;
+    QTest::newRow("infinite") << QStringLiteral("6378137 inf 0") << false;
+    QTest::newRow("not-ecef") << QStringLiteral("47.5, 8.25, 512.5") << false;
+    QTest::newRow("oversized") << QString(300, QLatin1Char(' ')) + QStringLiteral("6378137 0 0") << false;
+}
+
+void GPSReceiverSettingsTest::_pasteEcef()
+{
+    QFETCH(QString, text);
+    QFETCH(bool, accepted);
+    RTKSettings settings;
+    auto original = sampleBaseSite({});
+    original.antennaHeight = 1.25;
+    QVERIFY(settings.setFixedBasePosition(original));
+    GPSFixedBaseEcef editor;
+    editor.setSettings(&settings);
+    editor.x()->setRawValue(editor.x()->rawValue().toDouble() + 1.);
+    const auto previous = editor.preview();
+    QSignalSpy changes(&editor, &GPSFixedBaseEcef::previewChanged);
+    QCOMPARE(editor.stageCoordinates(text), accepted);
+    QCOMPARE(changes.count(), accepted ? 1 : 0);
+    QCOMPARE(settings.fixedBasePosition(), original);
+    QVERIFY(editor.dirty());
+    if (!accepted) {
+        QCOMPARE(editor.preview(), previous);
+        return;
+    }
+    QCOMPARE(editor.x()->rawValue().toDouble(), -6379462.123456);
+    QCOMPARE(editor.y()->rawValue().toDouble(), 0.);
+    QCOMPARE(editor.z()->rawValue().toDouble(), 0.);
+    QVERIFY(editor.apply());
+    const auto applied = settings.fixedBasePosition();
+    QVERIFY(qAbs(applied.altitude - 1325.123456) < 1e-8);
+    QCOMPARE(applied.antennaHeight, original.antennaHeight);
+    QCOMPARE(applied.accuracy, original.accuracy);
+}
+
+void GPSReceiverSettingsTest::_ecefPreview_data()
+{
+    QTest::addColumn<GPSEllipsoidPosition>("position");
+    QTest::addColumn<bool>("warning");
+    QTest::newRow("north-pole") << GPSEllipsoidPosition{90., 0., 50.} << false;
+    QTest::newRow("near-south-pole") << GPSEllipsoidPosition{-89.99999, 45., 120.} << false;
+    QTest::newRow("antimeridian") << GPSEllipsoidPosition{0., 180., -30.} << false;
+    QTest::newRow("west-antimeridian") << GPSEllipsoidPosition{35., -179.999999, 25.} << false;
+    QTest::newRow("lower-limit") << GPSEllipsoidPosition{0., 0., -1000.} << false;
+    QTest::newRow("too-low") << GPSEllipsoidPosition{0., 0., -1001.} << true;
+    QTest::newRow("upper-limit-with-offset") << GPSEllipsoidPosition{0., 0., 9999.} << false;
+    QTest::newRow("too-high-with-offset") << GPSEllipsoidPosition{0., 0., 10000.} << true;
+    QTest::newRow("submillimeter-height") << GPSEllipsoidPosition{45., 12., 1325.123456} << false;
+}
+
+void GPSReceiverSettingsTest::_ecefPreview()
+{
+    QFETCH(GPSEllipsoidPosition, position);
+    QFETCH(bool, warning);
+    Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
+    auto* settings = panel.settings.settings;
+    settings->useFixedBasePosition()->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseFixed));
+    settings->fixedBasePositionFormat()->setRawValue(RTKSettings::Ecef);
+    settings->fixedBaseAntennaHeight()->setRawValue(1.);
+    QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
+    auto* editor = panel.item->findChild<GPSFixedBaseEcef*>();
+    auto* preview = panel.find("rtkEcefPreview");
+    auto* effective = panel.find("rtkAntennaAltitude");
+    QVERIFY(editor && preview && effective);
+    const auto xyz = GPSProtocolMath::toEcef(position);
+    editor->x()->setRawValue(xyz.x);
+    editor->y()->setRawValue(xyz.y);
+    editor->z()->setRawValue(xyz.z);
+    QVERIFY(preview->isVisible() && !effective->isVisible());
+    QCOMPARE(preview->property("warning").toBool(), warning);
+    const auto site = editor->preview();
+    QVERIFY(qAbs(site.latitude - position.latitudeDegrees) < 1e-8);
+    QVERIFY(qAbs(site.longitude - position.longitudeDegrees) < 1e-8);
+    QVERIFY(qAbs(site.altitude - position.altitudeMeters) < 1e-8);
+    QCOMPARE(site.antennaAltitude(), site.altitude + 1.);
+    QVERIFY(editor->apply());
+    QCOMPARE(settings->fixedBasePosition(), site);
+    QVERIFY(effective->isVisible());
+    QCOMPARE(effective->property("warning").toBool(), warning);
+}
+
 void GPSReceiverSettingsTest::_baseSitePreviewAndReplacement()
 {
     Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
     RTKSettings* const settings = panel.settings.settings;
     auto* const units = SettingsManager::instance()->unitsSettings();
-    panel.settings.saved.setFactValue(units->horizontalDistanceUnits(), UnitsSettings::HorizontalDistanceUnitsMeters);
-    panel.settings.saved.setFactValue(units->verticalDistanceUnits(), UnitsSettings::VerticalDistanceUnitsFeet);
+    units->horizontalDistanceUnits()->setRawValue(UnitsSettings::HorizontalDistanceUnitsMeters);
+    units->verticalDistanceUnits()->setRawValue(UnitsSettings::VerticalDistanceUnitsFeet);
     settings->useFixedBasePosition()->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseFixed));
-    RTKBaseSite site{.name = QStringLiteral("North"), .latitude = 47.123456789, .longitude = -8.987654321, .altitude = 123.456, .accuracy = 0.3};
+    RTKBaseSite site{.name = QStringLiteral("North"), .latitude = 47.123456789, .longitude = -8.987654321, .altitude = 123.456, .accuracy = 0.3, .antennaHeight = 1.524};
     QVERIFY(settings->saveBaseSite(site));
     QVERIFY(settings->saveBaseSite({.name = QStringLiteral("South"), .latitude = -33.5, .longitude = 8.25}));
     QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
     const BaseSiteControls sites{panel};
+    GPSTest::MessageDialog dialog;
     QVERIFY(sites.complete());
     QVERIFY(sites.preview->isVisible() && sites.use->isEnabled());
     const QString text = sites.preview->property("text").toString();
     QVERIFY(text.contains(QStringLiteral("47.123456789")) && text.contains(QStringLiteral("-8.987654321")));
-    QVERIFY(text.contains(QStringLiteral("405.04 ft")) && text.contains(QStringLiteral("0.30 m")));
+    QVERIFY(text.contains(QStringLiteral("405.0394 ft")) && text.contains(QStringLiteral("0.30 m")));
+    QVERIFY(text.contains(QStringLiteral("5.0000 ft")));
+    QVERIFY(text.contains(QStringLiteral("410.0394 ft")));
     units->verticalDistanceUnits()->setRawValue(UnitsSettings::VerticalDistanceUnitsMeters);
     units->horizontalDistanceUnits()->setRawValue(UnitsSettings::HorizontalDistanceUnitsFeet);
-    QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("123.46 m")));
+    QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("123.4560 m")));
+    QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("124.9800 m")));
+    QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("1.5240 m")));
     QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("0.98 ft")));
     QCOMPARE(settings->fixedBasePosition().latitude, 0.);
     QVERIFY(QMetaObject::invokeMethod(sites.use, "click"));
     QVERIFY(!sites.use->isEnabled());
     QVERIFY(sites.match->property("text").toString().contains(QStringLiteral("matches")));
+    QCOMPARE(settings->fixedBasePosition().antennaHeight, site.antennaHeight);
+    settings->fixedBaseAntennaHeight()->setRawValue(0.);
+    QVERIFY(sites.use->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(sites.use, "click"));
+    QVERIFY(!sites.use->isEnabled());
     settings->fixedBasePositionLongitude()->setRawValue(site.longitude + 0.000000001);
     QVERIFY(sites.use->isEnabled());
     QVERIFY(sites.match->property("text").toString().contains(QStringLiteral("differs")));
 
     QVERIFY(sites.name->setProperty("text", site.name));
+    QCOMPARE(sites.save->property("text").toString(), QStringLiteral("Replace Site"));
     QVERIFY(QMetaObject::invokeMethod(sites.save, "click"));
-    QCOMPARE(sites.save->property("text").toString(), QStringLiteral("Confirm Replace"));
     QCOMPARE(settings->baseSites().first(), site);
     settings->fixedBasePositionAccuracy()->setRawValue(0.75);
-    QCOMPARE(sites.save->property("text").toString(), QStringLiteral("Replace Site"));
-    QVERIFY(QMetaObject::invokeMethod(sites.save, "click"));
-    QVERIFY(sites.picker->setProperty("currentIndex", 1));
-    QVERIFY(sites.preview->property("text").toString().contains(QStringLiteral("-33.500000000")));
-    QCOMPARE(sites.save->property("text").toString(), QStringLiteral("Replace Site"));
-    QVERIFY(QMetaObject::invokeMethod(sites.save, "click"));
-    QVERIFY(sites.name->setProperty("text", QStringLiteral("South")));
-    QCOMPARE(sites.save->property("text").toString(), QStringLiteral("Replace Site"));
-    QVERIFY(sites.name->setProperty("text", site.name));
-    QVERIFY(QMetaObject::invokeMethod(sites.save, "click"));
+    QVERIFY(dialog.accept());
+    QVERIFY(dialog.open());
+    QCOMPARE(settings->baseSites().first(), site);
     // Another panel can replace the site without changing the list of names.
     site.altitude = 17.;
     QVERIFY(settings->saveBaseSite(site));
-    QVERIFY(QMetaObject::invokeMethod(sites.save, "click"));
+    QVERIFY(dialog.accept());
     QCOMPARE(settings->baseSites().first(), site);
-    QVERIFY(QMetaObject::invokeMethod(sites.save, "click"));
+    QVERIFY(dialog.accept());
+    QVERIFY(!dialog.open());
     QCOMPARE(settings->baseSites().first().accuracy, 0.75);
     QCOMPARE(sites.picker->property("currentText").toString(), site.name);
     QVERIFY(!sites.use->isEnabled());
@@ -525,38 +742,19 @@ void GPSReceiverSettingsTest::_cancelSiteConfirmation_data()
 void GPSReceiverSettingsTest::_cancelSiteConfirmation()
 {
     QFETCH(bool, remove);
-    GPSTest::QmlWindowFixture window;
     Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
     auto* const settings = panel.settings.settings;
     settings->useFixedBasePosition()->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseFixed));
     const auto original = sampleBaseSite();
     QVERIFY(settings->saveBaseSite(original));
     QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
-    auto* root = qobject_cast<QQuickItem*>(panel.item.get());
-    QVERIFY(root && window.show(root));
-    window.window()->requestActivate();
-    QVERIFY(QTest::qWaitForWindowActive(window.window(), TestTimeout::mediumMs()));
     const BaseSiteControls sites{panel};
     QVERIFY(sites.complete());
     QVERIFY(sites.name->setProperty("text", original.name));
-    auto* button = remove ? sites.remove : sites.save;
-    const QString action = remove ? QStringLiteral("Delete Site") : QStringLiteral("Replace Site");
-    const QString confirm = remove ? QStringLiteral("Confirm Delete") : QStringLiteral("Confirm Replace");
-    button->forceActiveFocus();
-    QVERIFY(button->hasActiveFocus());
-    QVERIFY(QMetaObject::invokeMethod(button, "click"));
-    QCOMPARE(button->property("text").toString(), confirm);
-    sites.name->forceActiveFocus();
-    QVERIFY(!button->hasActiveFocus());
-    QCOMPARE(button->property("text").toString(), action);
-
-    QVERIFY(QMetaObject::invokeMethod(button, "click"));
-    QCOMPARE(button->property("text").toString(), confirm);
-    root->setVisible(false);
-    root->setVisible(true);
-    QCOMPARE(button->property("text").toString(), action);
-    QVERIFY(QMetaObject::invokeMethod(button, "click"));
-    QCOMPARE(button->property("text").toString(), confirm);
+    GPSTest::MessageDialog dialog;
+    QVERIFY(QMetaObject::invokeMethod(remove ? sites.remove : sites.save, "click"));
+    QVERIFY(dialog.text().contains(original.name));
+    QVERIFY(dialog.cancel());
     QCOMPARE(settings->baseSites(), QList<RTKBaseSite>{original});
 }
 
@@ -582,8 +780,7 @@ void GPSReceiverSettingsTest::_surveyProgress()
     QFETCH(bool, durationTarget);
     QFETCH(bool, durationBar);
     QFETCH(bool, accuracyTarget);
-    TestFixtures::SettingsFixture saved;
-    saved.setFactValue(SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits(), UnitsSettings::HorizontalDistanceUnitsMeters);
+    SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits()->setRawValue(UnitsSettings::HorizontalDistanceUnitsMeters);
     ScriptedGPSReceiver harness;
     GPSReceiver& receiver = harness.receiver;
     // The application defers normal telemetry. Survey rows must still match the status on the same report.
@@ -663,8 +860,7 @@ void GPSReceiverSettingsTest::_surveyProgress()
 void GPSReceiverSettingsTest::_surveyProgressFitsDrawer()
 {
     using namespace std::chrono_literals;
-    TestFixtures::SettingsFixture saved;
-    saved.setFactValue(SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits(), UnitsSettings::HorizontalDistanceUnitsFeet);
+    SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits()->setRawValue(UnitsSettings::HorizontalDistanceUnitsFeet);
     ScriptedGPSReceiver harness;
     QVERIFY(connectOverTcp(harness.receiver));
     harness.workers.current()->ready();
@@ -686,11 +882,11 @@ void GPSReceiverSettingsTest::_surveyProgressFitsDrawer()
 void GPSReceiverSettingsTest::_surveyResult()
 {
     RTKSettingsFixture settings(gpsReceiverManufacturerForType(GPSType::ublox));
-    settings.saved.setFactValue(SettingsManager::instance()->unitsSettings()->verticalDistanceUnits(), UnitsSettings::VerticalDistanceUnitsMeters);
+    SettingsManager::instance()->unitsSettings()->verticalDistanceUnits()->setRawValue(UnitsSettings::VerticalDistanceUnitsMeters);
     AppReceiver base;
     QVERIFY(base.connect());
     base.facts()->fixType()->setRawValue(static_cast<int>(GPSFixQuality::Fix3D));
-    base.facts()->numSatellitesUsed()->setRawValue(12);
+    base.satellites({.used = 12});
     base.facts()->antennaState()->setRawValue(static_cast<int>(GPSIntegrityReport::AntennaState::Ok));
 
     constexpr int width = 200;
@@ -718,7 +914,7 @@ void GPSReceiverSettingsTest::_surveyResult()
     verifyLabelFits(item, QStringLiteral("512.25 m"), width);
     qreal bottom = 0;
     for (const auto* name : {"rtkFixType", "rtkSurveyDuration", "rtkSurveyAccuracy", "rtkSurveyLatitude", "rtkSurveyLongitude", "rtkSurveyHeight", "rtkSurveyCompletePrompt",
-                             "rtkSurveySaveButton", "rtkSatellitesUsed", "rtkAntenna"}) {
+                             "rtkSurveySaveButton", "rtkSatellites", "rtkAntenna"}) {
         auto* field = row(name);
         QVERIFY2(field && field->isVisible(), name);
         const auto bounds = field->mapRectToItem(item, field->boundingRect());
@@ -831,9 +1027,11 @@ void GPSReceiverSettingsTest::_surveyCompletePrompt()
     QVERIFY(!otherPrompt->property("warning").toBool());
     QVERIFY(save->property("visible").toBool());
     base.survey(0.75);
+    settings.settings->fixedBaseAntennaHeight()->setRawValue(1.25);
     QVERIFY(QMetaObject::invokeMethod(save, "click"));
     QCOMPARE(settings.settings->fixedBasePositionLatitude()->rawValue().toDouble(), kSurveyedPosition.latitudeDegrees);
     QCOMPARE(settings.settings->fixedBasePositionAccuracy()->rawValue().toDouble(), 0.75);
+    QCOMPARE(settings.settings->fixedBaseAntennaHeight()->rawValue().toDouble(), 0.);
     QVERIFY(!save->property("visible").toBool());
     QVERIFY(!prompt->property("warning").toBool());
     QVERIFY(prompt->property("text").toString().contains(QStringLiteral("saved")));
@@ -874,7 +1072,7 @@ void GPSReceiverSettingsTest::_surveyPositionReplaced()
             QVERIFY(position);
             QCOMPARE(settings.settings->fixedBasePositionLatitude()->rawValue().toDouble(), position->position.latitudeDegrees);
             QCOMPARE(settings.settings->fixedBasePositionLongitude()->rawValue().toDouble(), position->position.longitudeDegrees);
-            QCOMPARE(settings.settings->fixedBasePositionAltitude()->rawValue().toFloat(), static_cast<float>(position->position.altitudeMeters));
+            QCOMPARE(settings.settings->fixedBasePositionAltitude()->rawValue().toDouble(), position->position.altitudeMeters);
             QCOMPARE(settings.settings->fixedBasePositionAccuracy()->rawValue().toFloat(), position->accuracyMeters);
         }
     });
@@ -1009,6 +1207,8 @@ void GPSReceiverSettingsTest::_surveySaveOwnership()
     GPSTest::QmlEngine engine;
     auto status = createReceiverStatus(engine, &other.receiver);
     QVERIFY2(status, qPrintable(engine.lastError()));
+    // Only Qt's debug build warns
+    ignoreLogMessage("default", QtWarningMsg, QRegularExpression(QStringLiteral("Property \"facts\" invalid, read-only or does not exist")));
     QVERIFY(!status->setProperty("facts", QVariant::fromValue(base.facts())));
     QCOMPARE(status->property("facts").value<GPSReceiverFactGroup*>(), other.receiver.facts());
     auto* accuracy = status->findChild<QQuickItem*>(QStringLiteral("rtkSurveyAccuracy"));
@@ -1022,6 +1222,354 @@ void GPSReceiverSettingsTest::_surveySaveOwnership()
     QVERIFY(QMetaObject::invokeMethod(save, "clicked"));
     QVERIFY(!base.facts()->currentBasePositionSaved());
     QCOMPARE(settings.settings->fixedBasePositionAccuracy()->rawValue().toDouble(), 0.0);
+}
+
+void GPSReceiverSettingsTest::_surveyDecision()
+{
+    Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
+    QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
+    auto* reuse = panel.find("rtkContinueSurvey");
+    auto* discard = panel.find("rtkDiscardSurvey");
+    auto* replace = panel.find("rtkReplaceSurvey");
+    auto* connect = panel.find("rtkConnectButton");
+    auto* leave = panel.find("rtkLeaveSurvey");
+    auto* identityWarning = panel.find("rtkSurveyIdentityWarning");
+    QVERIFY(reuse && discard && replace && connect && leave && identityWarning);
+    GPSReceiver& receiver = panel.receiver.gps;
+    QVERIFY(receiver.connectReceiver());
+    QVERIFY(!discard->isVisible());
+    const auto protect = [&] {
+        panel.receiver.worker()->fail(GPSConnectionError::ConsentRequired, QStringLiteral("Survey running"));
+        panel.receiver.workers.finishRetired();
+        QVERIFY(!connect->isVisible());
+        QVERIFY(discard->isVisible());
+        QVERIFY(!discard->property("checked").toBool());
+        QVERIFY(!replace->isEnabled());
+        QVERIFY(QMetaObject::invokeMethod(replace, "clicked"));
+        QVERIFY(!receiver.hasReceiver());
+    };
+    protect();
+    QCOMPARE(identityWarning->isVisible(), receiver.serialSupported());
+    QVERIFY(leave->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(leave, "click"));
+    QVERIFY(!receiver.hasReceiver());
+    QVERIFY(!leave->isVisible());
+    QVERIFY(!identityWarning->isVisible());
+    QVERIFY(connect->isVisible());
+    QCOMPARE(panel.receiver.workers.count(), 1);
+    QVERIFY(receiver.connectReceiver());
+    QVERIFY(QMetaObject::invokeMethod(leave, "clicked"));
+    QVERIFY(receiver.hasReceiver());
+    protect();
+    QVERIFY(reuse->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(reuse, "click"));
+    QVERIFY(receiver.hasReceiver());
+    QCOMPARE(panel.receiver.worker()->capturedConfig().surveyAction, GPSSurveyAction::Continue);
+
+    protect();
+    QVERIFY(QMetaObject::invokeMethod(discard, "click"));
+    QVERIFY(!reuse->isEnabled());
+    QVERIFY(replace->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(replace, "click"));
+    QVERIFY(receiver.hasReceiver());
+    QCOMPARE(panel.receiver.worker()->capturedConfig().surveyAction, GPSSurveyAction::Replace);
+    QVERIFY(!discard->isVisible());
+    QVERIFY(connect->isVisible());
+    protect();
+}
+
+void GPSReceiverSettingsTest::_siteAveraging()
+{
+    RTKSettingsFixture settings(kPassiveManufacturer);
+    RTKSettings* const rtk = settings.settings;
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver harness(&scheduler);
+    GPSReceiver& receiver = harness.receiver;
+    QVERIFY(connectOverTcp(receiver, receiverConfiguration(kPassiveManufacturer)));
+    harness.workers.current()->ready();
+    GPSTest::QmlEngine engine;
+    auto status = createReceiverStatus(engine, &receiver);
+    QVERIFY2(status, qPrintable(engine.lastError()));
+    const auto find = [&status](const char* name) { return status->findChild<QQuickItem*>(QString::fromLatin1(name)); };
+    auto* const start = find("gpsSiteAveragingStart");
+    auto* const cancel = find("gpsSiteAveragingCancel");
+    auto* const progress = find("gpsSiteAveragingProgress");
+    auto* const message = find("gpsSiteAveragingStatus");
+    auto* const problem = find("gpsSiteAveragingProblem");
+    auto* const latitude = find("gpsSiteLatitude");
+    auto* const name = find("gpsSiteName");
+    auto* const notice = find("gpsSiteNotice");
+    auto* const save = find("gpsSiteSave");
+    QVERIFY(start && cancel && progress && message && problem && latitude && name && notice && save);
+    const auto report = [&](GPSFixQuality quality) {
+        auto fix = fixReport(quality, 47, 8);
+        fix.navigation.altitudeEllipsoidMeters = 500;
+        fix.navigation.horizontalAccuracyMeters = 0.03f;
+        fix.navigation.verticalAccuracyMeters = 0.04f;
+        harness.workers.current()->position(fix);
+    };
+
+    // Only an RTK fixed position offers averaging, and losing it says why averaging stopped.
+    report(GPSFixQuality::RTKFloat);
+    QVERIFY(!start->isVisible());
+    report(GPSFixQuality::RTKFixed);
+    QVERIFY(start->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(start, "click"));
+    QVERIFY(!start->isVisible() && cancel->isVisible() && progress->isVisible());
+    report(GPSFixQuality::RTKFloat);
+    QVERIFY(problem->isVisible() && !cancel->isVisible() && !start->isVisible());
+
+    report(GPSFixQuality::RTKFixed);
+    // The longer time the user picks applies.
+    constexpr int FIVE_MINUTES = 300;
+    QVERIFY(find("gpsSiteAveragingTime")->setProperty("currentIndex", 1));
+    QVERIFY(QMetaObject::invokeMethod(start, "click"));
+    QVERIFY(!problem->isVisible());
+    for (int second = 0; second <= FIVE_MINUTES; ++second) {
+        report(GPSFixQuality::RTKFixed);
+        QCOMPARE(progress->isVisible(), second < FIVE_MINUTES);
+        QVERIFY(scheduler.advanceBy(std::chrono::seconds(1)));
+    }
+    QVERIFY(latitude->isVisible() && name->isVisible() && save->isVisible());
+    QVERIFY(cancel->isVisible() && !start->isVisible());
+    QVERIFY(!save->isEnabled());
+
+    QVERIFY(fillBaseSites(*rtk));
+    QVERIFY(name->setProperty("text", QStringLiteral("North field")));
+    QVERIFY(notice->isVisible() && !save->isEnabled());
+    QVERIFY(rtk->removeBaseSite(QStringLiteral("Site 0")));
+    QVERIFY(!notice->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QCOMPARE(rtk->baseSites().last().name, QStringLiteral("North field"));
+    QCOMPARE(rtk->baseSites().last().altitude, 500.0);
+    QVERIFY(message->property("text").toString().contains(QStringLiteral("North field")));
+    QVERIFY(!name->isVisible() && !save->isVisible() && !cancel->isVisible());
+    QVERIFY(start->isVisible());
+
+    // Only the main receiver can become a base, and only while the site is still saved.
+    auto* const averager = find("gpsSiteAverager");
+    auto* const startBase = find("gpsSiteStartBase");
+    QVERIFY(averager && startBase && !startBase->isVisible());
+    QVERIFY(message->property("text").toString().contains(QStringLiteral("Fixed position")));
+    QVERIFY(averager->setProperty("canStartBase", true));
+    QVERIFY(startBase->isVisible());
+    QVERIFY(!message->property("text").toString().contains(QStringLiteral("Fixed position")));
+    QVERIFY(rtk->removeBaseSite(QStringLiteral("North field")));
+    QVERIFY(!startBase->isVisible());
+
+    // The toolbar drawer keeps coordinates private.
+    QVERIFY(status->setProperty("collapseSurveyPosition", true));
+    QVERIFY(!latitude->isVisible());
+}
+
+void GPSReceiverSettingsTest::_errorShownWithStatus()
+{
+    GPSTest::QmlWindowFixture window;
+    Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
+    QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
+    GPSReceiver& receiver = panel.receiver.gps;
+    auto status = createReceiverStatus(panel.engine, &receiver);
+    QVERIFY2(status, qPrintable(panel.engine.lastError()));
+    auto* group = qobject_cast<QQuickItem*>(status.get());
+    auto* error = status->findChild<QQuickItem*>(QStringLiteral("gpsReceiverError"));
+    auto* inlineError = panel.find("rtkErrorMessage");
+    QVERIFY(group && error && inlineError);
+    QVERIFY(window.show(group));
+    QVERIFY(!group->isVisible());
+
+    QVERIFY(receiver.connectReceiver());
+    expectLogMessage("GPS.Receiver.GPSReceiver", QtWarningMsg, QRegularExpression(QStringLiteral("Failed to open")));
+    panel.receiver.worker()->fail(GPSConnectionError::OpenFailed, QStringLiteral("Port busy"));
+    verifyExpectedLogMessage();
+    panel.receiver.workers.finishRetired();
+    QVERIFY(!receiver.canDisconnect());
+    // The error alone keeps the status visible beside a vehicle's GPS status.
+    QVERIFY(group->isVisible() && error->isVisible());
+    QVERIFY(error->property("warning").toBool());
+    QVERIFY(error->property("text").toString().contains(QStringLiteral("Port busy")));
+
+    // Only a host that hides the status shows the error with the settings.
+    QVERIFY(!inlineError->isVisible());
+    QVERIFY(panel.item->setProperty("showErrorMessage", true));
+    QVERIFY(inlineError->isVisible() && inlineError->property("warning").toBool());
+}
+
+void GPSReceiverSettingsTest::_connectionDetails()
+{
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver main(&scheduler);
+    ScriptedGPSReceiver position(&scheduler, {.positionOnly = true});
+    auto configuration = receiverConfiguration(kPassiveManufacturer);
+    useTcp(configuration);
+    main.receiver.setConfiguration(configuration);
+    ++configuration.tcpPort;
+    position.receiver.setConfiguration(configuration);
+    main.receiver.tick();
+    position.receiver.tick();
+    QVERIFY(main.workers.current() && position.workers.current());
+    main.workers.current()->ready();
+    position.workers.current()->ready();
+
+    GPSTest::QmlEngine engine;
+    auto status = createReceiverStatus(engine, &position.receiver, 320);
+    QVERIFY2(status, qPrintable(engine.lastError()));
+    auto* show = status->findChild<QQuickItem*>(QStringLiteral("gpsShowConnectionDetails"));
+    auto* attempts = status->findChild<QQuickItem*>(QStringLiteral("gpsConnectionAttempts"));
+    auto* waiting = status->findChild<QQuickItem*>(QStringLiteral("gpsWaitingForData"));
+    auto* retry = status->findChild<QQuickItem*>(QStringLiteral("gpsRetryNow"));
+    auto* failures = status->findChild<QQuickItem*>(QStringLiteral("gpsConnectionFailures"));
+    auto* firstFix = status->findChild<QQuickItem*>(QStringLiteral("gpsFirstFix"));
+    auto* guidance = status->findChild<QQuickItem*>(QStringLiteral("gpsFailureGuidance"));
+    auto* outage = status->findChild<QQuickItem*>(QStringLiteral("gpsOutage"));
+    auto* recovery = status->findChild<QQuickItem*>(QStringLiteral("gpsRecovery"));
+    auto* clear = status->findChild<QQuickItem*>(QStringLiteral("gpsClearConnectionHistory"));
+    auto* copy = status->findChild<QQuickItem*>(QStringLiteral("gpsCopyConnectionDetails"));
+    QVERIFY(show && attempts && waiting && retry && failures && firstFix && guidance && outage && recovery && clear && copy);
+    QVERIFY(waiting->isVisible());
+    QVERIFY(!retry->isVisible());
+    QVERIFY(!attempts->isVisible());
+    QVERIFY(show->setProperty("checked", true));
+    QVERIFY(attempts->isVisible());
+    QCOMPARE(attempts->property("labelText").toString(), QStringLiteral("1"));
+    QVERIFY(!failures->isVisible());
+
+    expectLogMessage("GPS.Receiver.GPSReceiver", QtWarningMsg, QRegularExpression(QStringLiteral("session ended")));
+    position.workers.current()->fail(GPSConnectionError::DeviceError, QStringLiteral("<link lost>"));
+    verifyExpectedLogMessage();
+    QVERIFY(!waiting->isVisible());
+    QVERIFY(retry->isVisible());
+    QVERIFY(failures->isVisible());
+    QVERIFY(failures->property("text").toString().contains(QStringLiteral("<link lost>")));
+    QVERIFY(guidance->isVisible());
+    QVERIFY(outage->isVisible());
+    QVERIFY(!recovery->isVisible());
+    QVERIFY(copy->isVisible());
+    QVERIFY(!position.receiver.connectionReport().contains(QStringLiteral("<link lost>")));
+    QVERIFY(scheduler.advanceBy(std::chrono::milliseconds(750)));
+    QVERIFY(QMetaObject::invokeMethod(retry, "click"));
+    QVERIFY(!retry->isVisible());
+    QCOMPARE(attempts->property("labelText").toString(), QStringLiteral("2"));
+    QVERIFY(failures->isVisible());
+    auto* worker = position.workers.current();
+    QVERIFY(worker);
+    worker->ready();
+    QVERIFY(!guidance->isVisible());
+    QVERIFY(!outage->isVisible());
+    QVERIFY(recovery->isVisible());
+    QCOMPARE(recovery->property("labelText").toString(), QStringLiteral("750 ms"));
+    QVERIFY(scheduler.advanceBy(std::chrono::seconds(3)));
+    worker->recordDecodedMessage(scheduler.nowMs());
+    position.receiver.tick();
+    QVERIFY(!waiting->isVisible());
+    QVERIFY(!firstFix->isVisible());
+    worker->position(fixReport(GPSFixQuality::Fix3D, 47.25, 8.5));
+    QVERIFY(firstFix->isVisible());
+    QCOMPARE(firstFix->property("labelText").toString(), QStringLiteral("3s"));
+    QVERIFY(QMetaObject::invokeMethod(clear, "click"));
+    QVERIFY(!failures->isVisible());
+    QVERIFY(!recovery->isVisible());
+    QVERIFY(position.receiver.facts()->telemetryAvailable());
+    QCOMPARE(position.workers.current(), worker);
+    QVERIFY(!worker->stopped());
+    QCOMPARE(position.receiver.diagnostics().uptimeSeconds, 3);
+    QCOMPARE(position.receiver.diagnostics().connectedSeconds, 0);
+    QCOMPARE(attempts->property("labelText").toString(), QStringLiteral("1"));
+    QVERIFY(main.receiver.facts()->telemetryAvailable());
+    QCOMPARE(main.receiver.diagnostics().attempts, 1);
+    QCOMPARE(main.receiver.diagnostics().interruptions, 0);
+    QVERIFY(main.receiver.diagnostics().failures.isEmpty());
+}
+
+void GPSReceiverSettingsTest::_copyConnectionDetails()
+{
+    if (QGuiApplication::platformName() != QStringLiteral("offscreen")) {
+        QSKIP("The clipboard test requires Qt's isolated offscreen clipboard.");
+    }
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver position(&scheduler, {.positionOnly = true});
+    auto& receiver = position.receiver;
+    auto configuration = receiverConfiguration(kPassiveManufacturer);
+    useTcp(configuration);
+    receiver.setConfiguration(configuration);
+    receiver.tick();
+    auto* worker = position.workers.current();
+    QVERIFY(worker);
+    worker->ready();
+    expectLogMessage("GPS.Receiver.GPSReceiver", QtWarningMsg, QRegularExpression(QStringLiteral("session ended")));
+    worker->fail(GPSConnectionError::DeviceError, QStringLiteral("private error text"));
+    verifyExpectedLogMessage();
+    receiver.retryNow();
+    worker = position.workers.current();
+    QVERIFY(worker);
+    worker->ready(QStringLiteral("private serial number"));
+    worker->recordDecodedMessage(scheduler.nowMs());
+    worker->position(fixReport(GPSFixQuality::Fix3D, 47.123456, 8.654321));
+
+    GPSTest::QmlWindowFixture window;
+    GPSTest::QmlEngine engine;
+    auto panel = createReceiverStatus(engine, &receiver);
+    QVERIFY2(panel, qPrintable(engine.lastError()));
+    auto* root = qobject_cast<QQuickItem*>(panel.get());
+    QVERIFY(root);
+    root->setParentItem(window.contentItem());
+    auto* show = panel->findChild<QQuickItem*>(QStringLiteral("gpsShowConnectionDetails"));
+    auto* copy = panel->findChild<QQuickItem*>(QStringLiteral("gpsCopyConnectionDetails"));
+    QVERIFY(show && copy);
+    QVERIFY(show->setProperty("checked", true));
+    QVERIFY(copy->isVisible());
+    auto* clipboard = QGuiApplication::clipboard();
+    QVERIFY(clipboard);
+    clipboard->clear();
+    QVERIFY(QMetaObject::invokeMethod(copy, "click"));
+    const QString text = clipboard->text();
+    QCOMPARE(text, receiver.connectionReport());
+    QVERIFY(text.contains(QStringLiteral("Position receiver")));
+    QVERIFY(text.contains(QStringLiteral("Connection lost")));
+    QVERIFY(!text.contains(QStringLiteral("private")));
+    QVERIFY(!text.contains(configuration.tcpHost));
+    QVERIFY(!text.contains(QStringLiteral("47.123456")));
+    QVERIFY(!text.contains(QStringLiteral("8.654321")));
+
+    ++configuration.tcpPort;
+    receiver.setConfiguration(configuration);
+    receiver.disconnectReceiver();
+    QVERIFY(receiver.connectReceiver());
+    QVERIFY(show->isVisible());
+    QVERIFY(show->setProperty("checked", true));
+    QVERIFY(copy->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(copy, "click"));
+    QCOMPARE(clipboard->text(), receiver.connectionReport());
+    QVERIFY(!clipboard->text().contains(QStringLiteral("Connection lost")));
+}
+
+void GPSReceiverSettingsTest::_unstableConnectionWarning()
+{
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver harness(&scheduler);
+    auto& receiver = harness.receiver;
+    auto configuration = receiverConfiguration(kPassiveManufacturer);
+    useTcp(configuration);
+    receiver.setConfiguration(configuration);
+    receiver.tick();
+    GPSTest::QmlEngine engine;
+    auto panel = createReceiverStatus(engine, &receiver);
+    QVERIFY2(panel, qPrintable(engine.lastError()));
+    auto* warning = panel->findChild<QQuickItem*>(QStringLiteral("gpsUnstableConnection"));
+    QVERIFY(warning);
+    for (int attempt = 1; attempt <= 3; ++attempt) {
+        QVERIFY(harness.workers.current());
+        expectLogMessage("GPS.Receiver.GPSReceiver", QtWarningMsg, QRegularExpression(QStringLiteral("session ended")));
+        harness.workers.current()->fail(GPSConnectionError::OpenFailed);
+        verifyExpectedLogMessage();
+        QCOMPARE(warning->isVisible(), attempt == 3);
+        receiver.retryNow();
+    }
+    harness.workers.current()->ready();
+    QVERIFY(warning->isVisible());
+    QVERIFY(scheduler.advanceBy(std::chrono::seconds(60)));
+    receiver.tick();
+    QVERIFY(!warning->isVisible());
+    QCOMPARE(receiver.diagnostics().failures.size(), 3);
 }
 
 void GPSReceiverSettingsTest::_reconnectingOffersDisconnect()
@@ -1072,7 +1620,7 @@ void GPSReceiverSettingsTest::_tcpConnectionFields()
     QVERIFY(!device->isVisible());
     settings->baseReceiverManufacturers()->setRawValue(gpsReceiverManufacturerForType(GPSType::quectel));
     QVERIFY(consent->property("visible").toBool());
-    // Which settings withdraw the permission is GPSReceiverSettingsBindingTest's; the checkbox follows the receiver.
+    // Which settings withdraw the permission is GPSSettingsBindingsTest's; the checkbox follows the receiver.
     QVERIFY(QMetaObject::invokeMethod(consent, "click"));
     QVERIFY(consent->property("checked").toBool());
     settings->tcpHost()->setRawValue(QStringLiteral("bridge"));
@@ -1095,7 +1643,9 @@ void GPSReceiverSettingsTest::_roleSelectsFields()
     auto* device = panel.find("rtkSerialDevice");
     auto* autoConnect = panel.find("rtkAutoConnect");
     auto* connect = panel.find("rtkConnectButton");
-    QVERIFY(role && manufacturer && survey && udpPort && udpExplanation && device && autoConnect && connect);
+    auto* sendCorrections = panel.find("rtkSendCorrections");
+    QVERIFY(role && manufacturer && survey && udpPort && udpExplanation && device && autoConnect && connect && sendCorrections);
+    QVERIFY(!sendCorrections->isVisible());
     RTKSettings* const settings = panel.settings.settings;
     GPSReceiver& receiver = panel.receiver.gps;
     QVERIFY(role->isVisible() && manufacturer->isVisible() && survey->isVisible());
@@ -1110,8 +1660,10 @@ void GPSReceiverSettingsTest::_roleSelectsFields()
     QCOMPARE(device->isVisible(), receiver.serialSupported());
     QVERIFY(autoConnect->isVisible());
     QVERIFY(connect->isEnabled());
+    QVERIFY(sendCorrections->isVisible());
 
     settings->connectionType()->setRawValue(RTKSettings::Udp);
+    QVERIFY(!sendCorrections->isVisible());
     QVERIFY(udpPort->isVisible() && udpExplanation->isVisible());
     QVERIFY(!device->isVisible());
     QVERIFY(autoConnect->isVisible());
@@ -1127,7 +1679,7 @@ void GPSReceiverSettingsTest::_roleSelectsFields()
     settings->receiverRole()->setRawValue(RTKSettings::ConfiguredBase);
     QVERIFY(udpPort->isVisible());
     QVERIFY(!connect->isEnabled());
-    QVERIFY(udpExplanation->property("text").toString().contains(QStringLiteral("serial or TCP")));
+    QVERIFY(udpExplanation->property("text").toString().contains(QStringLiteral("serial, TCP or Bluetooth")));
     settings->connectionType()->setRawValue(RTKSettings::Serial);
     QVERIFY(!udpPort->isVisible());
     QVERIFY(connect->isEnabled());
@@ -1163,12 +1715,14 @@ void GPSReceiverSettingsTest::_automaticManufacturer()
     auto* text = status->findChild<QObject*>(QStringLiteral("rtkReceiverStatus"));
     auto* detected = status->findChild<QQuickItem*>(QStringLiteral("rtkDetectedReceiver"));
     QVERIFY(text && detected);
+    QCOMPARE(text->property("text").toString(), QStringLiteral("Connecting to receiver..."));
+    panel.receiver.worker()->opened();
     QCOMPARE(text->property("text").toString(), QStringLiteral("Identifying receiver..."));
     QVERIFY(!detected->isVisible());
     panel.receiver.worker()->detected(GPSType::unicore);
     QVERIFY(detected->isVisible());
     QCOMPARE(detected->property("labelText").toString(), QStringLiteral("Unicore"));
-    QCOMPARE(text->property("text").toString(), QStringLiteral("Connecting to receiver..."));
+    QCOMPARE(text->property("text").toString(), QStringLiteral("Configuring receiver..."));
     panel.receiver.worker()->ready();
     QCOMPARE(text->property("text").toString(), GPSReceiver::tr("Waiting for a valid base position before forwarding corrections."));
     panel.receiver.worker()->survey({.active = true});
@@ -1186,16 +1740,17 @@ void GPSReceiverSettingsTest::_automaticOffersQuectelConsent()
     QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
     auto* consent = panel.find("rtkPersistentChangesCheckBox");
     auto* consentWarning = panel.find("rtkPersistentConsentWarning");
-    auto* restartNote = panel.find("rtkPersistentConfigurationWarning");
-    auto* surveyNote = panel.find("rtkSurveySavesPosition");
     auto* connect = panel.find<QObject>("rtkConnectButton");
-    QVERIFY(consent && consentWarning && restartNote && surveyNote && connect);
+    QVERIFY(consent && consentWarning && connect);
     // A factory LG290P needs this consent, so Automatic offers it and words it for an identified Quectel receiver.
-    for (auto* item : {consent, consentWarning, restartNote, surveyNote}) {
-        QVERIFY2(item->isVisible(), qPrintable(item->objectName()));
-        QVERIFY2(
-            item->property("text").toString().contains(QStringLiteral("if a Quectel receiver is identified"), Qt::CaseInsensitive), qPrintable(item->property("text").toString()));
-    }
+    QVERIFY(consent->isVisible() && consentWarning->isVisible());
+    QVERIFY(consent->property("text").toString().contains(QStringLiteral("if a Quectel receiver is identified")));
+    const auto warnsOfSavedSurvey = [consentWarning] { return consentWarning->property("text").toString().contains(QStringLiteral("save the completed survey position")); };
+    auto* const baseMode = panel.settings.settings->useFixedBasePosition();
+    baseMode->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseSurveyIn));
+    QVERIFY(warnsOfSavedSurvey());
+    baseMode->setRawValue(static_cast<int>(BaseModeDefinition::Mode::BaseFixed));
+    QVERIFY(!warnsOfSavedSurvey());
     QVERIFY(consent->isEnabled());
     QVERIFY(QMetaObject::invokeMethod(consent, "click"));
     QVERIFY(QMetaObject::invokeMethod(connect, "click"));
@@ -1207,11 +1762,160 @@ void GPSReceiverSettingsTest::_automaticOffersQuectelConsent()
 
     RTKSettings* const settings = panel.settings.settings;
     settings->baseReceiverManufacturers()->setRawValue(gpsReceiverManufacturerForType(GPSType::ublox));
-    QVERIFY(!consent->isVisible());
-    QVERIFY(!restartNote->isVisible());
+    QVERIFY(!consent->isVisible() && !consentWarning->isVisible());
     settings->baseReceiverManufacturers()->setRawValue(gpsReceiverManufacturerForType(GPSType::quectel));
     QVERIFY(consent->isVisible());
     QCOMPARE(consent->property("text").toString(), QStringLiteral("Allow flash save and restart"));
+}
+
+void GPSReceiverSettingsTest::_correctionConstellations()
+{
+    Panel panel(gpsReceiverManufacturerForType(GPSType::ublox));
+    QVERIFY2(panel.create(), qPrintable(panel.engine.lastError()));
+    auto* const settings = panel.settings.settings;
+    auto* const field = panel.find("rtkCorrectionConstellations");
+    auto* const options = panel.find("rtkConstellationOptions");
+    QVERIFY(field && options && field->isVisible());
+    const auto box = [options](const QString& name) -> QQuickItem* {
+        for (auto* item : options->childItems()) {
+            if (item->property("text").toString() == name) {
+                return item;
+            }
+        }
+        return nullptr;
+    };
+    auto* const gps = box(QStringLiteral("GPS"));
+    auto* const qzss = box(QStringLiteral("QZSS"));
+    QVERIFY(gps && qzss);
+    QVERIFY(!gps->isEnabled() && gps->property("checked").toBool());
+    QVERIFY(!qzss->isVisible());
+    settings->baseReceiverManufacturers()->setRawValue(gpsReceiverManufacturerForType(GPSType::trimble));
+    QVERIFY(qzss->isVisible());
+    for (const auto& name : {QStringLiteral("GLONASS"), QStringLiteral("BeiDou"), QStringLiteral("QZSS")}) {
+        auto* item = box(name);
+        QVERIFY(item && item->isVisible() && item->property("checked").toBool());
+        QVERIFY(QMetaObject::invokeMethod(item, "click"));
+    }
+    QCOMPARE(settings->baseCorrectionConstellations()->rawValue().toInt(), static_cast<int>(GPSCorrectionConstellation::Galileo));
+    settings->baseReceiverManufacturers()->setRawValue(gpsReceiverManufacturerForType(GPSType::septentrio));
+    QVERIFY(!field->isVisible());
+    QVERIFY(panel.receiver.gps.connectReceiver());
+    QCOMPARE(panel.receiver.worker()->capturedConfig().base.correctionConstellations, GPS_ALL_CORRECTION_CONSTELLATIONS);
+    panel.receiver.gps.disconnectReceiver();
+    panel.receiver.workers.finishRetired();
+    settings->baseReceiverManufacturers()->setRawValue(gpsReceiverManufacturerForType(GPSType::ublox));
+    QVERIFY(field->isVisible());
+    QVERIFY(panel.receiver.gps.connectReceiver());
+    QCOMPARE(panel.receiver.worker()->capturedConfig().base.correctionConstellations, GPSCorrectionConstellations(GPSCorrectionConstellation::Galileo));
+    QVERIFY(!field->isEnabled());
+}
+
+void GPSReceiverSettingsTest::_correctionOutputWarning()
+{
+    using namespace std::chrono_literals;
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver harness(&scheduler);
+    auto config = receiverConfiguration();
+    config.base.correctionConstellations = GPSCorrectionConstellation::Galileo;
+    config.base.compactObservations = true;
+    QVERIFY(connectOverTcp(harness.receiver, config));
+    auto* worker = harness.workers.current();
+    worker->ready();
+    worker->survey({.valid = true});
+    GPSTest::QmlEngine engine;
+    auto status = createReceiverStatus(engine, &harness.receiver);
+    QVERIFY2(status, qPrintable(engine.lastError()));
+    auto* warning = status->findChild<QQuickItem*>(QStringLiteral("rtkCorrectionOutputWarning"));
+    QVERIFY(warning && !warning->isVisible());
+    for (uint32_t epoch : {1000U, 2000U}) {
+        QVERIFY(scheduler.advanceBy(1s));
+        for (uint16_t message : {1087, 1097, 1127}) {
+            worker->rtcm(rtcmMsmFrame(message, 2, epoch), scheduler.nowMs());
+        }
+        harness.receiver.tick();
+        QCOMPARE(warning->isVisible(), epoch == 2000);
+    }
+    const QString text = warning->property("text").toString();
+    QVERIFY(warning->property("warning").toBool());
+    QVERIFY(text.contains(QStringLiteral("GLONASS")) && text.contains(QStringLiteral("BeiDou")));
+    QVERIFY(!text.contains(QStringLiteral("Galileo")));
+    QVERIFY(text.contains(QStringLiteral("MSM7 observations with MSM4 selected")));
+    QVERIFY(scheduler.advanceBy(5s));
+    harness.receiver.tick();
+    QVERIFY(!warning->isVisible());
+}
+
+void GPSReceiverSettingsTest::_correctionUse()
+{
+    using namespace std::chrono_literals;
+    ManualScheduler scheduler;
+    GPSCorrectionManager corrections(nullptr, &scheduler);
+    ScriptedGPSReceiver harness(&scheduler, {.corrections = &corrections});
+    auto config = receiverConfiguration(kPassiveManufacturer);
+    config.sendCorrections = true;
+    QVERIFY(connectOverTcp(harness.receiver, config));
+    auto* worker = harness.workers.current();
+    worker->ready();
+    GPSTest::QmlEngine engine;
+    auto status = createReceiverStatus(engine, &harness.receiver);
+    QVERIFY2(status, qPrintable(engine.lastError()));
+    auto* age = status->findChild<QQuickItem*>(QStringLiteral("gpsCorrectionAge"));
+    auto* warning = status->findChild<QQuickItem*>(QStringLiteral("gpsCorrectionUseWarning"));
+    QVERIFY(age && warning);
+    const auto ntrip = corrections.openSource(GPSCorrectionSettings::Ntrip, QStringLiteral("caster"));
+    bool accepting = false;
+    connect(worker, &GPSReceiverWorker::correctionQueued, worker, [&](const QByteArray& frame) { worker->finishCorrection(frame.size(), accepting, scheduler.nowMs()); });
+    // Reports a fix every second, while corrections arrive if @a sending.
+    const auto run = [&](std::chrono::seconds duration, GPSFixQuality fix, std::optional<GPSCorrectionAge> correctionAge = std::nullopt, bool sending = true) {
+        for (auto elapsed = 0s; elapsed < duration; elapsed += 1s) {
+            QVERIFY(scheduler.advanceBy(1s));
+            if (sending) {
+                ntrip->submit(GPSTest::rtcmMessage(1005, 20), scheduler.nowMs());
+            }
+            auto report = fixReport(fix);
+            report.navigation.timestampUs = scheduler.nowUs();
+            report.navigation.correctionAge = correctionAge;
+            worker->position(report);
+        }
+    };
+
+    // A link rejecting every frame cannot tell us whether the receiver uses corrections.
+    run(60s, GPSFixQuality::Fix3D);
+    QVERIFY(harness.receiver.diagnostics().correctionsDropped > 0);
+    QCOMPARE(harness.receiver.diagnostics().correctionsAccepted, 0);
+    QVERIFY(!warning->isVisible());
+    accepting = true;
+    run(25s, GPSFixQuality::Fix3D);
+    QVERIFY(harness.receiver.diagnostics().correctionsAccepted > 0);
+    QVERIFY(!warning->isVisible());
+    run(10s, GPSFixQuality::Fix3D);
+    QVERIFY(warning->isVisible());
+    QVERIFY(!age->isVisible());
+    // A receiver may use corrections without reporting their age.
+    run(1s, GPSFixQuality::RTKFloat);
+    QVERIFY(!warning->isVisible());
+    // An old age means that it stopped using them.
+    run(35s, GPSFixQuality::RTKFixed, GPSCorrectionAge{45, 60});
+    QVERIFY(warning->isVisible());
+    // Without a position it cannot use them.
+    run(1s, GPSFixQuality::NoFix);
+    QVERIFY(!warning->isVisible());
+    run(35s, GPSFixQuality::Fix3D);
+    QVERIFY(warning->isVisible());
+    run(11s, GPSFixQuality::Fix3D, std::nullopt, false);
+    QVERIFY(!warning->isVisible());
+
+    const std::pair<GPSCorrectionAge, QString> labels[] = {
+        {GPSCorrectionAge::exactly(1.23), QStringLiteral("1.2 s")},
+        {GPSCorrectionAge::exactly(12.3), QStringLiteral("12 s")},
+        {{1, 2}, QStringLiteral("1–2 s")},
+        {{120, std::numeric_limits<double>::infinity()}, QStringLiteral("over 120 s")},
+    };
+    for (const auto& [value, label] : labels) {
+        run(1s, GPSFixQuality::RTKFixed, value);
+        QVERIFY(age->isVisible());
+        QCOMPARE(age->property("labelText").toString(), label);
+    }
 }
 
 void GPSReceiverSettingsTest::_compactCorrectionsToggle()
@@ -1265,7 +1969,7 @@ void GPSReceiverSettingsTest::_consentIsOneUse()
     failToOpen();
     QVERIFY(!receiver.gps.hasReceiver());
 
-    // Which settings withdraw the permission is GPSReceiverSettingsBindingTest's; the checkbox follows the receiver.
+    // Which settings withdraw the permission is GPSSettingsBindingsTest's; the checkbox follows the receiver.
     RTKSettings* const settings = panel.settings.settings;
     QVERIFY(QMetaObject::invokeMethod(consent, "click"));
     QVERIFY(consent->property("checked").toBool());
@@ -1310,23 +2014,27 @@ void GPSReceiverSettingsTest::_warningWidth()
     item->setParentItem(window.contentItem());
     item->setWidth(width);
     QVERIFY(window.show());
-    for (const auto* name : {"rtkPersistentConfigurationWarning", "rtkPersistentConsentWarning"}) {
-        auto* warning = panel.find(name);
-        QVERIFY(warning);
-        if (longText) {
-            const QString translated = QStringLiteral(
-                "Empfänger-Konfiguration und dauerhafte Speicherung benötigen Ihre ausdrückliche "
-                "Zustimmung. Änderungen können trotz fehlgeschlagener Verbindung gespeichert bleiben. ");
-            QVERIFY(warning->setProperty("text", translated.repeated(4)));
-        }
-        // Text changes its content height before the enclosing layout's next polish.
-        QTRY_VERIFY_WITH_TIMEOUT(
-            warning->width() > 0 && warning->property("lineCount").toInt() > 1 && warning->height() >= warning->property("contentHeight").toDouble(), TestTimeout::mediumMs());
-        const auto bounds = warning->mapRectToItem(item, warning->boundingRect());
-        QVERIFY2(bounds.left() >= 0 && bounds.right() <= item->width() + 1,
-                 qPrintable(QStringLiteral("%1: text bounds %2..%3, panel width %4").arg(QString::fromLatin1(name)).arg(bounds.left()).arg(bounds.right()).arg(item->width())));
-        QVERIFY(item->implicitWidth() < 1200);
+    auto* warning = panel.find("rtkPersistentConsentWarning");
+    QVERIFY(warning);
+    if (longText) {
+        const QString translated = QStringLiteral(
+            "Empfänger-Konfiguration und dauerhafte Speicherung benötigen Ihre ausdrückliche "
+            "Zustimmung. Änderungen können trotz fehlgeschlagener Verbindung gespeichert bleiben. ");
+        QVERIFY(warning->setProperty("text", translated.repeated(4)));
     }
+    // Text changes its content height before the enclosing layout's next polish.
+    QTRY_VERIFY_WITH_TIMEOUT(
+        warning->width() > 0 && warning->property("lineCount").toInt() > 1 && warning->height() >= warning->property("contentHeight").toDouble(), TestTimeout::mediumMs());
+    const auto bounds = warning->mapRectToItem(item, warning->boundingRect());
+    QVERIFY2(bounds.left() >= 0 && bounds.right() <= item->width() + 1,
+             qPrintable(QStringLiteral("text bounds %1..%2, panel width %3").arg(bounds.left()).arg(bounds.right()).arg(item->width())));
+    QVERIFY(item->implicitWidth() < 1200);
+
+    // The action stays above the settings, which run longer than the window.
+    auto* connect = panel.find("rtkConnectButton");
+    auto* role = panel.find("rtkReceiverRole");
+    QVERIFY(connect && role);
+    QVERIFY(connect->mapToItem(item, QPointF()).y() < role->mapToItem(item, QPointF()).y());
 }
 
 void GPSReceiverSettingsTest::_serialSelectionTracksFacts()
@@ -1391,27 +2099,100 @@ void GPSReceiverSettingsTest::_serialSelectionTracksFacts()
 
 void GPSReceiverSettingsTest::_horizontalAccuracyLabel()
 {
-    TestFixtures::SettingsFixture saved;
     Fact* const units = SettingsManager::instance()->unitsSettings()->horizontalDistanceUnits();
-    saved.setFactValue(units, UnitsSettings::HorizontalDistanceUnitsMeters);
+    units->setRawValue(UnitsSettings::HorizontalDistanceUnitsMeters);
     GPSTest::QmlEngine engine;
-    std::unique_ptr<QObject> panel = engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/GcsPositionStatus.qml")),
+    std::unique_ptr<QObject> panel = engine.create(GPSTest::sourceQmlUrl(QStringLiteral("GPS/Qml/Receiver/GcsPositionStatus.qml")),
                                                    {{QStringLiteral("gcsPosition"), QVariant::fromValue(QGeoCoordinate(47.0, 8.0))}, {QStringLiteral("horizontalAccuracy"), 5.1}});
     QVERIFY2(panel, qPrintable(engine.lastError()));
     auto* accuracy = panel->findChild<QObject*>(QStringLiteral("gcsHorizontalAccuracy"));
     QVERIFY(accuracy);
     QVERIFY(accuracy->property("visible").toBool());
     QCOMPARE(accuracy->property("label").toString(), QStringLiteral("Horizontal accuracy"));
-    QCOMPARE(accuracy->property("labelText").toString(), QStringLiteral("5.1 m"));
-    QVERIFY(panel->setProperty("horizontalAccuracy", 0));
-    QCOMPARE(accuracy->property("labelText").toString(), QStringLiteral("0.0 m"));
+    QCOMPARE(accuracy->property("labelText").toString(), QStringLiteral("5.10 m"));
+    QVERIFY(panel->setProperty("horizontalAccuracy", 0.014));
+    QCOMPARE(accuracy->property("labelText").toString(), QStringLiteral("0.01 m"));
     // The accuracy follows the application's distance units.
     units->setRawValue(UnitsSettings::HorizontalDistanceUnitsFeet);
     QVERIFY(panel->setProperty("horizontalAccuracy", 5.1));
-    QCOMPARE(accuracy->property("labelText").toString(), QStringLiteral("16.7 ft"));
+    QCOMPARE(accuracy->property("labelText").toString(), QStringLiteral("16.73 ft"));
     // An unknown accuracy is not shown.
     QVERIFY(panel->setProperty("horizontalAccuracy", qInf()));
     QVERIFY(!accuracy->property("visible").toBool());
+    // This device reports no satellites.
+    auto* satellites = panel->findChild<QObject*>(QStringLiteral("gcsPositionSatellites"));
+    QVERIFY(satellites);
+    QVERIFY(!satellites->property("visible").toBool());
+
+    // A receiver's own status can show its satellites instead.
+    ManualScheduler scheduler;
+    GPSSourceHealth receiver(nullptr, &scheduler);
+    const GPSTest::ScopedPositionSource binding(*GPSManager::instance()->positionManager(), receiver);
+    receiver.updateSatellites({.inView = 12, .used = 7});
+    QVERIFY(satellites->property("visible").toBool());
+    QVERIFY(panel->setProperty("receiversShownElsewhere", true));
+    QVERIFY(!satellites->property("visible").toBool());
+
+    // Its antennas' heading can be corrected for how they are mounted.
+    auto* heading = panel->findChild<QObject*>(QStringLiteral("gcsHeading"));
+    auto* offset = panel->findChild<QObject*>(QStringLiteral("gcsHeadingOffset"));
+    QVERIFY(heading);
+    QVERIFY(offset);
+    QVERIFY(!heading->property("visible").toBool());
+    QVERIFY(!offset->property("visible").toBool());
+    GPSNavigationValues navigation{.fixType = GPSFixQuality::RTKFixed, .latitudeDegrees = 47, .longitudeDegrees = 8, .horizontalAccuracyMeters = 0.01f, .headingDegrees = 123.44};
+    receiver.updateObservation(GPSObservation::fromNavigation(navigation, scheduler.nowUs()));
+    QCOMPARE(heading->property("labelText").toString(), QStringLiteral("123.4° (GNSS antennas)"));
+    QVERIFY(heading->property("visible").toBool());
+    QVERIFY(offset->property("visible").toBool());
 }
 
-UT_REGISTER_TEST(GPSReceiverSettingsTest, TestLabel::Unit)
+void GPSReceiverSettingsTest::_recordsReceiverData()
+{
+    ManualScheduler scheduler;
+    ScriptedGPSReceiver scripted(&scheduler);
+    GPSReceiver& receiver = scripted.receiver;
+    auto configuration = receiverConfiguration(kPassiveManufacturer);
+    useTcp(configuration);
+    receiver.setConfiguration(configuration);
+    QVERIFY(receiver.connectReceiver());
+
+    GPSTest::QmlWindowFixture window;
+    GPSTest::QmlEngine engine;
+    auto panel = createReceiverStatus(engine, &receiver);
+    QVERIFY2(panel, qPrintable(engine.lastError()));
+    auto* root = qobject_cast<QQuickItem*>(panel.get());
+    QVERIFY(root);
+    root->setParentItem(window.contentItem());
+    auto* show = panel->findChild<QQuickItem*>(QStringLiteral("gpsShowConnectionDetails"));
+    auto* start = panel->findChild<QQuickItem*>(QStringLiteral("gpsStartRecording"));
+    auto* stop = panel->findChild<QQuickItem*>(QStringLiteral("gpsStopRecording"));
+    auto* recording = panel->findChild<QQuickItem*>(QStringLiteral("gpsRecording"));
+    auto* saved = panel->findChild<QQuickItem*>(QStringLiteral("gpsRecordingSaved"));
+    QVERIFY(show && start && stop && recording && saved);
+    QVERIFY(!stop->isVisible() && !recording->isVisible());
+    QVERIFY(show->setProperty("checked", true));
+    QVERIFY(start->isVisible());
+    QVERIFY(!saved->isVisible());
+
+    QVERIFY(QMetaObject::invokeMethod(start, "click"));
+    const GPSReceiverRecorder* const recorder = receiver.recorder();
+    const QString path = recorder->filePath();
+    const auto removeRecording = qScopeGuard([&path]() { (void) QFile::remove(path); });
+    QVERIFY(recorder->active());
+    QCOMPARE(QFileInfo(path).absolutePath(), QFileInfo(SettingsManager::instance()->appSettings()->logSavePath()).absoluteFilePath());
+    QVERIFY(!start->isVisible());
+
+    // A recording can be seen and stopped without the details.
+    QVERIFY(show->setProperty("checked", false));
+    QVERIFY(recording->isVisible());
+    QVERIFY(recording->property("text").toString().contains(path));
+    QVERIFY(QMetaObject::invokeMethod(stop, "click"));
+    QVERIFY(!recorder->active());
+    QVERIFY(!recording->isVisible() && !stop->isVisible());
+    QVERIFY(show->setProperty("checked", true));
+    QVERIFY(saved->isVisible());
+    QVERIFY(saved->property("text").toString().contains(path));
+}
+
+UT_REGISTER_TEST(GPSReceiverSettingsTest)

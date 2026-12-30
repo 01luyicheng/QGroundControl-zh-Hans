@@ -3,19 +3,18 @@
 # Tests for camera management and control
 # ============================================================================
 
+target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
 target_sources(
     QGCUnitTests
     PRIVATE
-        QGCCameraManagerTest.cc
-        QGCCameraManagerTest.h
-        VehicleCameraControlTest.cc
-        VehicleCameraControlTest.h
-        QGCVideoStreamInfoTest.cc
-        QGCVideoStreamInfoTest.h
+        CameraTestHelpers.h
 )
 
-target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-add_qgc_test(QGCCameraManagerTest LABELS Integration Vehicle)
-add_qgc_test(VehicleCameraControlTest LABELS Integration Vehicle)
-add_qgc_test(QGCVideoStreamInfoTest LABELS Unit Camera)
+add_qgc_test_suites(
+    CameraControlsTest
+    QGCCameraManagerTest
+    VehicleCameraControlTest
+    LABELS Integration Vehicle
+)
+add_qgc_test_suites(LIGHTWEIGHT QGCVideoStreamInfoTest LABELS Unit Camera)

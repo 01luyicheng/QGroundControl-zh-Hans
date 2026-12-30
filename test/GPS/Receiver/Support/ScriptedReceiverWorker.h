@@ -37,15 +37,32 @@ public:
 
     bool stopped() const { return _stopped; }
 
+    /// Advance the last decoded receipt without publishing a position or restarting the worker.
+    using GPSReceiverWorker::recordDecodedMessage;
+
+    void finishCorrection(qsizetype bytes, bool accepted, qint64 nowMs) { recordCorrectionResult(bytes, accepted ? CorrectionResult::Accepted : CorrectionResult::Dropped, nowMs); }
+
+    void opened()
+    {
+        emit transportOpened();
+        deliverQueuedCalls();
+    }
+
     void detected(GPSType type)
     {
         emit receiverDetected(type);
         deliverQueuedCalls();
     }
 
-    void ready(const QString& identity = {})
+    void ready(const QString& identity = {}, unsigned baud = 0)
     {
-        emit receiverReady(identity);
+        reportReady(identity, baud);
+        deliverQueuedCalls();
+    }
+
+    void data(const QByteArray& bytes)
+    {
+        emit dataReceived(bytes);
         deliverQueuedCalls();
     }
 
@@ -76,6 +93,12 @@ public:
     void input(GPSInputProblem problem)
     {
         emit inputProblem(problem);
+        deliverQueuedCalls();
+    }
+
+    void positionSetup(const QString& error)
+    {
+        emit positionSetupFinished(error);
         deliverQueuedCalls();
     }
 

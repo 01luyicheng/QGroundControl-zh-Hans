@@ -9428,6 +9428,51 @@ VTOL</translation>
       <source>Receiver connected</source>
       <translation>接收机已连接</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="40"/>
+      <source>A survey is already running on this u-blox base</source>
+      <translation>此 u-blox 基准站已在进行测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="41"/>
+      <source>This u-blox base has a completed survey</source>
+      <translation>此 u-blox 基准站已完成测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="42"/>
+      <source>Elapsed %1 s, mean accuracy %2 m.</source>
+      <translation>已用时 %1 秒，平均精度 %2 米。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="45"/>
+      <source>Receiver survey limits could not be verified.</source>
+      <translation>无法验证接收机测量限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="47"/>
+      <source>Survey limits differ. Receiver requires %1 s and %2 m. QGroundControl requests %3 s and %4 m.</source>
+      <translation>测量限制不一致。接收机要求 %1 秒和 %2 米，QGroundControl 请求 %3 秒和 %4 米。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="53"/>
+      <source>Receiver settings require at least %1 s and accuracy of %2 m.</source>
+      <translation>接收机设置要求至少 %1 秒且精度达到 %2 米。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="201"/>
+      <source>No u-blox survey to continue. Connect again to start a new survey.</source>
+      <translation>没有可继续的 u-blox 测量。请重新连接以开始新的测量。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="411"/>
+      <source>This u-blox receiver is too old to set up here</source>
+      <translation>此 u-blox 接收机版本过旧，无法在此设置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/UBX/UBXConfigurator.cc" line="440"/>
+      <source>The u-blox receiver did not accept position output</source>
+      <translation>u-blox 接收机未接受位置输出</translation>
+    </message>
   </context>
   <context>
     <name>GPSReceiverConfig</name>
@@ -9575,6 +9620,41 @@ VTOL</translation>
       <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="181"/>
       <source>No supported receiver answered at %1 baud</source>
       <translation>在 %1 波特率下没有受支持的接收机响应</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="217"/>
+      <source>. The link does not support %1 baud</source>
+      <translation>。链路不支持 %1 波特率</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="39"/>
+      <source>NMEA and RTCM at %1 baud. No receiver family answered. Select Passive to read positions and corrections</source>
+      <translation>%1 波特率下收到 NMEA 和 RTCM。没有接收机系列响应。请选择“被动”以读取位置和差分校正</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="34"/>
+      <source>NMEA at %1 baud. No receiver family answered. Select Passive to read NMEA positions</source>
+      <translation>%1 波特率下收到 NMEA。没有接收机系列响应。请选择“被动”以读取 NMEA 位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="214"/>
+      <source>No data received at %1 baud</source>
+      <translation>%1 波特率下未收到数据</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="37"/>
+      <source>RTCM at %1 baud. No receiver family answered. Select Passive to receive corrections</source>
+      <translation>%1 波特率下收到 RTCM。没有接收机系列响应。请选择“被动”以接收差分校正</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="212"/>
+      <source>Received data but no supported GNSS protocol was recognized. Tried %1 baud</source>
+      <translation>收到数据但未识别出受支持的 GNSS 协议。已尝试 %1 波特率</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Protocols/GPSReceiverDetector.cc" line="206"/>
+      <source>The receiver link cannot run at %1 baud</source>
+      <translation>接收机链路无法以 %1 波特率运行</translation>
     </message>
   </context>
   <context>
@@ -29459,6 +29539,115 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/FlyView/FlyViewOccluderViewer.qml" line="54"/>
       <source>custom</source>
       <translation>自定义</translation>
+    </message>
+  </context>
+  <context>
+    <name>Compression</name>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="27"/>
+      <source>File does not exist: %1</source>
+      <translation>文件不存在：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="31"/>
+      <source>No permission to read: %1</source>
+      <translation>无读取权限：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="48"/>
+      <source>: a gzip stream inside another stream is not read</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：不读取嵌套在其他流中的 gzip 流</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="50"/>
+      <source>: the archive format is not supported by this build</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：此构建不支持该压缩包格式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="53"/>
+      <source>: an entry is compressed with a method other than deflate, which is not extracted</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：条目使用了非 deflate 压缩方法，无法解压</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="60"/>
+      <source>: the data is larger than the size limit</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：数据超出大小限制</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="62"/>
+      <source>: cancelled</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：已取消</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="64"/>
+      <source>: not enough disk space</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：磁盘空间不足</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="66"/>
+      <source>: no permission to write the output</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：无写入输出权限</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="68"/>
+      <source>: the compression is not supported by this build</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：此构建不支持该压缩格式</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="97"/>
+      <source>: the output path %1 is not a directory</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：输出路径 %1 不是目录</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="105"/>
+      <source>: the output directory %1 cannot be read</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：无法读取输出目录 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="109"/>
+      <source>: the output directory %1 is not empty</source>
+      <comment>Ends a message that tells what failed</comment>
+      <translation>：输出目录 %1 不为空</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="156"/>
+      <source>Cannot decompress a file onto itself: %1</source>
+      <translation>无法将文件解压到自身：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="161"/>
+      <source>Decompression failed: %1</source>
+      <translation>解压失败：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="170"/>
+      <source>Failed to read: %1</source>
+      <translation>读取失败：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="175"/>
+      <source>Failed to decompress data</source>
+      <translation>解压数据失败</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/Compression/Compression.cc" line="192"/>
+      <source>Failed to extract archive: %1</source>
+      <translation>解压压缩包失败：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/QGCApplication.cc" line="468"/>
+      <source>Internal error</source>
+      <translation>内部错误</translation>
     </message>
   </context>
 </TS>

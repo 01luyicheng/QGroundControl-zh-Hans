@@ -10,6 +10,15 @@ class LinkManagerTest : public CommsTest
     Q_OBJECT
 
 private slots:
+    void init() override;
+    void _testSavedLinkType_data();
+    void _testSavedLinkType();
+    void _testNamedLinkTypeOverridesIndex();
+    void _testReservedBluetoothDeviceNotOpened();
+    void _testBluetoothReservationFollowsLink();
+    void _testBluetoothPermission_data();
+    void _testBluetoothPermission();
+    void _testBluetoothCancelWhileConnecting();
 #ifndef QGC_NO_SERIAL_LINK
     void _testOccupiedSerialAutoConnectRecovers();
     void _testReservedSerialPortNotOpened();
@@ -40,6 +49,7 @@ private slots:
     void _testLinkActiveStableAcrossReconnect();
     void _testUdpUnresolvedHostFailsConnect();
     void _testUdpUnresolvedHostAllowedStaysConnected();
+    void _testUdpEmptyDatagramKeepsReceiving();
     void _testUdpBindFailureDisconnects();
     void _testUdpAutoConnectBindFailureReusesConfig();
     void _testForwardingLinkUnresolvedHostRetries();

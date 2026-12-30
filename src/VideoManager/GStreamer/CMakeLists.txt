@@ -5,10 +5,9 @@ endif()
 # Gl and GlPrototypes (gst-gl) are optional: the GLMemory GPU path and the glupload bin are built only when
 # HwBuffers' gst-gl header probe succeeds.
 # Linux adds Allocators (gstreamer-allocators-1.0) for the DMABuf header probe in Orchestrator.cmake.
-# RtspServer (gstreamer-rtsp-server-1.0) drives the MockLink test video stream server, which is
-# Debug-only (see Comms/MockLink/CMakeLists.txt) — so only request it in Debug to keep the
-# rtsp-server lib out of release builds. It is also optional: a define is emitted below only
-# when the SDK actually ships it.
+# RtspServer (gstreamer-rtsp-server-1.0) drives the MockLink test video stream server, so only request it
+# with MockLink to keep the rtsp-server lib out of shipped builds. It is also optional: a define is emitted
+# below only when the SDK actually ships it.
 # Pbutils (gstreamer-pbutils-1.0) names the plugin a stream is missing (PipelineSession).
 set(_qgc_gst_components
     Base
@@ -19,7 +18,7 @@ set(_qgc_gst_components
     Rtsp
     Pbutils
 )
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(QGC_ENABLE_MOCKLINK)
     list(APPEND _qgc_gst_components RtspServer)
 endif()
 if(LINUX)
@@ -56,10 +55,23 @@ target_link_libraries(
 
 target_compile_definitions(QGCGStreamer PUBLIC QGC_GST_STREAMING)
 
-# gstreamer-rtsp-server-1.0 is only requested in Debug (MockLink test server) and may be absent
+# ccache reads the entire PCH for every object. Only Clang's is small enough for this target.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
+    target_precompile_headers(
+        QGCGStreamer
+        PRIVATE
+            <gst/gst.h>
+            <gst/video/video-info.h>
+            <QtCore/QLoggingCategory>
+            <QtMultimedia/QVideoFrame>
+            <QtMultimedia/QVideoFrameFormat>
+    )
+endif()
+
+# gstreamer-rtsp-server-1.0 is only requested with MockLink (its test server) and may be absent
 # on minimal installs. Its GStreamer::RtspServer target is already aggregated into GStreamer::GStreamer
 # when found; just flag availability for MockLink's MockVideoStreamServer.
-if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND GStreamer_RtspServer_FOUND)
+if(QGC_ENABLE_MOCKLINK AND GStreamer_RtspServer_FOUND)
     target_compile_definitions(QGCGStreamer PUBLIC QGC_GST_RTSP_SERVER)
     if(ANDROID OR IOS)
         # The app links only GStreamer::mobile, so keep the RTSP server functions MockVideoStreamServer calls in it.
@@ -93,7 +105,10 @@ target_include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/Sink
         ${CMAKE_CURRENT_SOURCE_DIR}/Sink/gstqgc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest
-    PRIVATE ${CMAKE_BINARY_DIR}
+    PRIVATE
+        ${CMAKE_BINARY_DIR}
+        # FrameDelays.h, which needs nothing of the app.
+        ${CMAKE_CURRENT_SOURCE_DIR}/../Receiver/Stats
 )
 
 add_subdirectory(HwBuffers)
@@ -128,6 +143,7 @@ target_sources(
         Runtime/GStreamerLogging.h
         Runtime/GStreamerUdpSrcWorkaround.cc
         Runtime/GStreamerUdpSrcWorkaround.h
+        Runtime/GstFrameTiming.h
         Runtime/GstScoped.h
         # Source: the source bins, from a stream's URI to its parsed stream.
         Source/GstH26xSetup.cc
@@ -146,6 +162,8 @@ target_sources(
         Pipeline/BranchContext.h
         Pipeline/DecodingBranch.cc
         Pipeline/DecodingBranch.h
+        Pipeline/FrameOrderHinter.cc
+        Pipeline/FrameOrderHinter.h
         Pipeline/GstBusPump.cc
         Pipeline/GstBusPump.h
         Pipeline/GstReceiverRequest.h
@@ -154,6 +172,10 @@ target_sources(
         Pipeline/GstReceiverWorker.h
         Pipeline/GstVideoReceiver.cc
         Pipeline/GstVideoReceiver.h
+        Pipeline/HeldFrameDrainer.cc
+        Pipeline/HeldFrameDrainer.h
+        Pipeline/OrientationTagger.cc
+        Pipeline/OrientationTagger.h
         Pipeline/PipelineDotDumper.cc
         Pipeline/PipelineDotDumper.h
         Pipeline/PipelineSession.cc

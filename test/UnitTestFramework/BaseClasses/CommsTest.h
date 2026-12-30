@@ -2,11 +2,12 @@
 
 #include <utility>
 
-#include "MAVLinkMessageType.h"
-#include "MockLink.h"
+#include "LinkInterface.h"
+#include "MAVLinkEnums.h"
 #include "UnitTest.h"
 
 class LinkManager;
+class MockLink;
 class Vehicle;
 
 /// @file
@@ -59,9 +60,6 @@ protected:
 
     /// Waits for a vehicle to connect
     Vehicle* waitForVehicleConnect(int timeoutMs = 0);
-
-    /// Waits for all vehicles to disconnect
-    bool waitForAllVehiclesDisconnect(int timeoutMs = 0);
 
 private:
     QList<SharedLinkInterfacePtr> _createdLinks;

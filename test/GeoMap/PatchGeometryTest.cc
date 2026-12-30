@@ -1,8 +1,6 @@
 #include "PatchGeometryTest.h"
 
-#include <array>
 #include <cmath>
-#include <cstring>
 #include <memory>
 #include <optional>
 
@@ -12,6 +10,7 @@
 #include "HeightField.h"
 #include "PatchGeometry.h"
 #include "PatchMesh.h"
+#include "VertexTestHelpers.h"
 
 namespace {
 
@@ -29,11 +28,9 @@ int skirtVertexCount(int gridSize)
     return 4 * (gridSize + 1);
 }
 
-std::array<float, kFloatsPerVertex> vertexAt(const QByteArray& data, int index)
+auto vertexAt(const QByteArray& data, int index)
 {
-    std::array<float, kFloatsPerVertex> vertex{};
-    std::memcpy(vertex.data(), data.constData() + (static_cast<qsizetype>(index) * sizeof(vertex)), sizeof(vertex));
-    return vertex;
+    return GeoMapTest::vertexAt<kFloatsPerVertex>(data, index);
 }
 
 QList<float> rampHeights(int gridSize)
@@ -311,7 +308,6 @@ void PatchGeometryTest::_resampleAfterFieldGainsData()
     geometry.setSpan(kSpan);
     geometry.setHeightField(&field);
     QSignalSpy spy(&geometry, &PatchGeometry::heightsChanged);
-    QVERIFY(spy.isValid());
 
     // Empty field: sampling succeeds with the zero best-estimate everywhere
     const TileMath::TileKey key{5, 6, 3};
@@ -653,7 +649,6 @@ void PatchGeometryTest::_fieldSetterIgnoresSameValue()
     geometry.setHeightField(&field);
 
     QSignalSpy fieldSpy(&geometry, &PatchGeometry::heightFieldChanged);
-    QVERIFY(fieldSpy.isValid());
 
     // Re-setting the current value is a no-op: no notify signal
     geometry.setHeightField(&field);
@@ -706,4 +701,4 @@ void PatchGeometryTest::_skirtDepthScalesWithCoarsestNeighbor()
     QCOMPARE(skirtDepthOf(mixed), base * 4.0f);
 }
 
-UT_REGISTER_TEST(PatchGeometryTest, TestLabel::Unit)
+UT_REGISTER_TEST(PatchGeometryTest)

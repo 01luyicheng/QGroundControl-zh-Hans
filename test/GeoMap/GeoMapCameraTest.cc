@@ -51,6 +51,18 @@ void GeoMapCameraTest::_defaults()
     QVERIFY(!camera.isPositioned());
 }
 
+void GeoMapCameraTest::_invalidCenterIsIgnored()
+{
+    GeoMapCamera camera;
+    camera.setCenter(QGeoCoordinate());
+    QVERIFY(!camera.isPositioned());
+
+    setupCamera(camera);
+    const QPointF before = camera.centerWorld();
+    camera.setCenter(QGeoCoordinate());
+    QCOMPARE(camera.centerWorld(), before);
+}
+
 void GeoMapCameraTest::_positionedOnExplicitCenter()
 {
     GeoMapCamera camera;
@@ -449,6 +461,34 @@ void GeoMapCameraTest::_centerForCoordinateAtScreenPoint()
     // Plane above the camera: current center unchanged
     const QGeoCoordinate unchangedAbove = camera.centerForCoordinateAtScreenPoint(target, screenPos, GeoMapCamera::kMaxDistance * 2.0);
     QCOMPARE_LT(groundDistance(TileMath::geoToWorld(unchangedAbove), TileMath::geoToWorld(camera.center())), kWorldEpsilon);
+}
+
+void GeoMapCameraTest::_fitElevatedPoint()
+{
+    GeoMapCamera camera;
+    setupCamera(camera, 55, 25);
+    camera.setCenterElevation(750);
+    const QRectF available(85, 70, 660, 510);
+    const auto point = kCenter.atDistanceAndAzimuth(30, 90);
+    camera.setDistance(50);
+    const double altitude = 1000;
+    const auto world = TileMath::geoToWorld(point);
+    QVERIFY(!camera.worldToScreen(world, altitude));
+    const double distance = camera.distanceToFitPoint(point, altitude, available);
+    camera.setDistance(distance);
+    const auto pixel = camera.worldToScreen(world, altitude);
+    QVERIFY(pixel);
+    QVERIFY(available.adjusted(-0.01, -0.01, 0.01, 0.01).contains(*pixel));
+    camera.setDistance(distance * 0.99);
+    const auto closer = camera.worldToScreen(world, altitude);
+    QVERIFY(closer && !available.contains(*closer));
+    QCOMPARE(camera.distanceToFitPoint({}, altitude, available), camera.distance());
+    QCOMPARE(camera.distanceToFitPoint(point, altitude, {}), camera.distance());
+
+    camera.lookAt(kCenter, 0, 0, 50);
+    camera.setCenterElevation(0);
+    camera.setDistance(camera.distanceToFitPoint(kCenter, 3000, available));
+    QCOMPARE_GE(camera.distance() - camera.clipNear(), 3000.0 - 1e-6);
 }
 
 void GeoMapCameraTest::_fitToRegionInvariant_data()
@@ -884,4 +924,4 @@ void GeoMapCameraTest::_scenePose()
     QCOMPARE(poseSpy.count(), 4);
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(GeoMapCameraTest, TestLabel::Unit)
+UT_REGISTER_TEST(GeoMapCameraTest)

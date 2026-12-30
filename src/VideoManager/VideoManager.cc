@@ -39,9 +39,6 @@ QGC_LOGGING_CATEGORY(VideoManagerLog, "Video.VideoManager")
 
 namespace {
 
-// What VideoSettings::maxVideoTiles allows: as many tiles as fit beside the main picture.
-constexpr uint kMaxVideoTiles = 4;
-
 /// What only one stream at a time can be played at: the local port of a stream that is listened for, else its URI.
 QString streamAddress(const QString& uri)
 {
@@ -59,9 +56,8 @@ VideoManager::VideoManager(QObject* parent)
     , _videoSettings(SettingsManager::instance()->videoSettings())
     , _uvcCamera(new UVCCameraController(this))
     , _primaryStream(new VideoStreamController(VideoStreamController::Role::Primary, _videoSettings, this))
-    , _thermalStream(new VideoStreamController(VideoStreamController::Role::Thermal, _videoSettings, this))
     , _cameraSource(new VideoStreamController(VideoStreamController::Role::Camera, _videoSettings, this, _uvcCamera))
-    , _sources{_primaryStream, _thermalStream, _cameraSource}
+    , _sources{_primaryStream, _cameraSource}
     , _measuredSource(_primaryStream)
     , _recordingService(new VideoRecordingService(_sources, this))
     , _telemetryOverlay(new VideoTelemetryOverlay(_videoSettings->showTelemetryOverlay(), this))
@@ -134,8 +130,9 @@ void VideoManager::_connectSource(VideoStreamController* source)
         }
     });
     (void) connect(source, &VideoStreamController::streamInfoChanged, this, &VideoManager::_updateState);
-    // The thermal stream's camera is asked for it only while it is in use.
-    (void) connect(source, &VideoStreamController::idleChanged, this, &VideoManager::_updateState);
+    // A tile that isn't shown keeps its source for as long as that records. Queued: the receiver that tells of the end
+    // goes with it.
+    (void) connect(source, &VideoStreamController::recordingChanged, this, &VideoManager::_updateState, Qt::QueuedConnection);
     for (const auto changed :
          {&VideoStreamController::statsChanged, &VideoStreamController::decodingChanged, &VideoStreamController::streamInfoChanged, &VideoStreamController::tileChanged}) {
         (void) connect(source, changed, this, &VideoManager::_updateSourceSummary);
@@ -144,27 +141,31 @@ void VideoManager::_connectSource(VideoStreamController* source)
         qCWarning(VideoManagerLog) << source->name() << message;
         QGC::showAppMessage(message);
     });
+    (void) connect(source, &VideoStreamController::certificateTrusted, this, [this](const QString& endpoint, const QString& digest) {
+        Fact* const trusted = _videoSettings->trustedCertificates();
+        const QString saved = trusted->rawValue().toString();
+        // The setting may be off again by now, or another stream of the server have had its certificate saved.
+        if (_videoSettings->acceptSelfSignedCertificates()->rawValue().toBool() && StreamCertificateTrust::trustedDigest(saved, endpoint).isEmpty()) {
+            trusted->setRawValue(StreamCertificateTrust::withTrusted(saved, endpoint, digest));
+        }
+    });
 }
 
 void VideoManager::_updateSourceSummary()
 {
-    int tileCount = 0;
     VideoStreamController* measured = nullptr;
     VideoStreamController* measuredInTile = nullptr;
     bool degraded = false;
     for (VideoStreamController* source : std::as_const(_sources)) {
         const VideoStreamStats stats = source->stats();
-        if (source->tile()) {
-            ++tileCount;
-        }
         if (stats.valid) {
             VideoStreamController*& first = source->tile() ? measuredInTile : measured;
             if (!first) {
                 first = source;
             }
         }
-        // A stream that isn't decoded, as the thermal stream while its view is off, shows no frames to compare with
-        // the frame rate its camera advertises.
+        // A stream that isn't decoded, as one whose tile isn't shown, shows no frames to compare with the frame rate its
+        // camera advertises.
         const QGCVideoStreamInfo* const streamInfo = source->decoding() ? source->streamInfo() : nullptr;
         degraded = degraded || stats.degraded(streamInfo ? streamInfo->framerate() : 0.0);
     }
@@ -172,10 +173,6 @@ void VideoManager::_updateSourceSummary()
         measured = measuredInTile ? measuredInTile : _primaryStream;
     }
 
-    if (tileCount != _tileCount) {
-        _tileCount = tileCount;
-        emit tileCountChanged();
-    }
     if (measured != _measuredSource) {
         _measuredSource = measured;
         emit measuredSourceChanged();
@@ -192,15 +189,22 @@ void VideoManager::_connectSettings()
     // Connected before the reactions, which then find both settings as they are to be.
     (void) connect(_videoSettings->uvcTileCamera(), &Fact::rawValueChanged, this, [this] { _videoSettings->uvcTileCameraAsMainPicture()->setRawValue(false); });
 
-    // How a change to a video setting reaches the sources. Not listed: forcedAspectRatio, which each
+    // Also before the reactions. Turned on again, it trusts the certificates presented then.
+    (void) connect(_videoSettings->acceptSelfSignedCertificates(), &Fact::rawValueChanged, this, [this](const QVariant& accept) {
+        if (!accept.toBool()) {
+            _videoSettings->trustedCertificates()->setRawValue(QString());
+        }
+    });
+
+    // How a change to a video setting reaches the sources. Not listed: forcedAspectRatio and videoRotation, which each
     // VideoStreamController follows itself; videoFit and gridLines, read by QML; showTelemetryOverlay, read by
     // VideoTelemetryOverlay; recordingFormat, uvcRecordingCodec and uvcRecordingQuality, read when a recording starts;
-    // enableStorageLimit and maxVideoSize, read when one starts and each minute while it runs; uvcCameraFormat,
-    // uvcCameraRotation, uvcCameraMirror, uvcWhiteBalance, uvcZoom, uvcExposureCompensation and uvcFocusMode, which go
-    // to the USB camera (below).
+    // saveTelemetrySubtitles, read when each of its files does; enableStorageLimit and maxVideoSize, read when one
+    // starts and each minute while it runs; uvcCameraFormat, uvcCameraRotation, uvcCameraMirror, uvcWhiteBalance,
+    // uvcZoom, uvcExposureCompensation and uvcFocusMode, which go to the USB camera (below).
 
-    // Live: the sources resolve their config again. VideoReceiver restarts for a changed config, except for a change
-    // of autoReconnect alone, which applies at once.
+    // Live: the sources resolve their config again. VideoReceiver restarts for a config of another stream
+    // (VideoReceiver::Config::sameStreamAs()).
     const auto reconfigure = [this] {
         _updateState();
         for (VideoStreamController* source : std::as_const(_sources)) {
@@ -210,9 +214,9 @@ void VideoManager::_connectSettings()
     for (Fact* const fact :
          {_videoSettings->videoSource(), _videoSettings->udpUrl(), _videoSettings->tcpUrl(), _videoSettings->rtspUrl(), _videoSettings->rtspTimeout(),
           _videoSettings->lowLatencyMode(), _videoSettings->rtpJitterLatencyMs(), _videoSettings->audioEnabled(), _videoSettings->softwareDecoderThreads(),
-          _videoSettings->rtspAutoReconnect(), _videoSettings->disableWhenDisarmed(),
+          _videoSettings->rtspAutoReconnect(), _videoSettings->acceptSelfSignedCertificates(), _videoSettings->trustedCertificates(), _videoSettings->disableWhenDisarmed(),
           // Which sources there are, and what the camera source plays.
-          _videoSettings->maxVideoTiles(), _videoSettings->uvcTileCamera(), _videoSettings->uvcTileCameraAsMainPicture()}) {
+          _videoSettings->showAllCameras(), _videoSettings->showAllStreams(), _videoSettings->uvcTileCamera(), _videoSettings->uvcTileCameraAsMainPicture()}) {
         (void) connect(fact, &Fact::rawValueChanged, this, reconfigure);
     }
 
@@ -431,8 +435,7 @@ void VideoManager::grabImage(const QString& imageFile)
 
     bool taken = false;
     for (VideoStreamController* source : std::as_const(_sources)) {
-        // The main picture and the thermal stream with it: not the tiles.
-        if (!source->tile() && source->canTakeScreenshot()) {
+        if ((!source->tile() || source->goesWithMainPicture()) && source->canTakeScreenshot()) {
             taken = source->takeScreenshot(source->taggedFile(file), exif) || taken;
         }
     }
@@ -469,7 +472,7 @@ bool VideoManager::recording() const
 
 void VideoManager::setFullScreen(bool on)
 {
-    if (on && (!_hasVideo || !_vehicleStreams->connected())) {
+    if (on && !_hasVideo) {
         on = false;
     }
 
@@ -484,13 +487,13 @@ int VideoManager::idleSourceGraceMs() const
     return static_cast<int>(std::chrono::milliseconds(VideoStreamController::kIdleGrace).count());
 }
 
-void VideoManager::setTileRoom(int room)
+void VideoManager::setTilesShown(bool shown)
 {
-    if (room == _tileRoom) {
+    if (shown == _tilesShown) {
         return;
     }
-    _tileRoom = room;
-    emit tileRoomChanged();
+    _tilesShown = shown;
+    emit tilesShownChanged();
     (void) QMetaObject::invokeMethod(this, &VideoManager::_updateState, Qt::QueuedConnection);
 }
 
@@ -550,17 +553,14 @@ void VideoManager::_updateStateNow()
     // clang-format on
     const bool autoStreamConfigured = VideoStreamResolver::isAutoStream(_primaryStream->streamInfo());
     const bool isStreamSource = VideoStreamResolver::isNetworkSource(videoSource) || autoStreamConfigured;
-    const int tilesAllowed = static_cast<int>(std::min(_videoSettings->maxVideoTiles()->rawValue().toUInt(), kMaxVideoTiles));
-    // No room is known of until a row of tiles that is shown tells its own: nothing plays for a tile nobody sees.
-    const int maxTiles = std::min(tilesAllowed, std::max(_tileRoom, 0));
     const bool cameraAsMainPicture = _videoSettings->uvcTileCameraAsMainPicture()->rawValue().toBool();
     // A stream to play takes the place of the camera the video source names: the camera source then plays the camera
     // to show in a tile.
-    const QString cameraName = !isStreamSource ? videoSource : ((tilesAllowed > 0) ? _videoSettings->uvcTileCamera()->rawValue().toString() : QString());
+    const QString cameraName = !isStreamSource ? videoSource : _videoSettings->uvcTileCamera()->rawValue().toString();
     const bool cameraWanted = streamWanted && !cameraName.isEmpty();
     const bool hasUvcCamera = cameraWanted && _cameraAttached(cameraName);
-    // The tile's camera plays while there is room for its tile. Made the main picture, it needs none to stay it.
-    const bool cameraPlays = hasUvcCamera && (!isStreamSource || (maxTiles > 0) || cameraAsMainPicture);
+    // The tile's camera plays while tiles are shown. Made the main picture, it plays whether they are or not.
+    const bool cameraPlays = hasUvcCamera && (!isStreamSource || _tilesShown || cameraAsMainPicture);
     const QString camera = cameraPlays ? cameraName : QString();
     // A camera selected in its tile is the main picture whenever it plays beside the stream: the setting outlasts a
     // camera that is unplugged, and a restart.
@@ -568,25 +568,21 @@ void VideoManager::_updateStateNow()
     const bool cameraTile = isStreamSource && !camera.isEmpty() && !cameraOnMain;
     const QString uvcVideoSourceID = cameraTile ? QString() : camera;
     const bool hasVideo = streamWanted && (_primaryStream->configured() || !uvcVideoSourceID.isEmpty());
-    const QGCVideoStreamInfo* const thermalStreamInfo = _thermalStream->streamInfo();
-    // The thermal stream goes with the primary stream's picture.
-    const bool hasThermal = thermalStreamInfo && thermalStreamInfo->isThermal() && !cameraOnMain;
 
     _cameraSource->setCamera(camera);
     _cameraSource->setDisplayName(camera);
     _cameraSource->setTile(cameraTile);
     _primaryStream->setTile(cameraOnMain);
+    _primaryStream->setGoesWithMainPicture(false);
     if (!autoStreamConfigured) {
         _primaryStream->setDisplayName(_videoSettings->videoSource()->enumStringValue());
     }
-    // Without video there is no view to show tiles in. The camera, or the stream it took the main picture from, has
-    // one of them.
-    _updateTileStreams(hasVideo ? (maxTiles - ((cameraTile || cameraOnMain) ? 1 : 0)) : 0);
+    // Without video there is no view to show tiles in.
+    _updateTileStreams(hasVideo && _tilesShown, !cameraOnMain);
 
     for (VideoStreamController* source : std::as_const(_sources)) {
-        source->setEnabled(streamWanted && !_videoStopped && ((source != _thermalStream) || !cameraOnMain));
+        source->setEnabled(streamWanted && !_videoStopped);
     }
-    // Once the sources are enabled or not, which tells whether the one that plays a thermal stream wants it.
     _nameExtraStreams();
     // After the extra streams: they leave the display first.
     _vehicleStreams->setPlaying(streamWanted && !_videoStopped);
@@ -597,7 +593,6 @@ void VideoManager::_updateStateNow()
     const bool wasStreamSource = std::exchange(_isStreamSource, isStreamSource);
     const QString formerUvcVideoSourceID = std::exchange(_uvcVideoSourceID, uvcVideoSourceID);
     const bool hadVideo = std::exchange(_hasVideo, hasVideo);
-    const bool hadThermal = std::exchange(_hasThermal, hasThermal);
     const bool hadUvcCamera = std::exchange(_hasUvcCamera, hasUvcCamera);
     const NoVideoReason formerNoVideoReason = std::exchange(_noVideoReason, noVideoReason);
 
@@ -618,12 +613,9 @@ void VideoManager::_updateStateNow()
     if (hasVideo != hadVideo) {
         emit hasVideoChanged();
         if (!hasVideo) {
-            // The Fly View swaps the video out of its PiP when hasVideo drops; nothing in QML could leave full screen.
+            // The Fly View shows the map in the video's place when hasVideo drops; nothing in QML could leave full screen.
             setFullScreen(false);
         }
-    }
-    if (hasThermal != hadThermal) {
-        emit hasThermalChanged();
     }
     if (hasUvcCamera != hadUvcCamera) {
         emit hasUvcCameraChanged();
@@ -639,20 +631,22 @@ VideoStreamController* VideoManager::_tileStream(const QGCVideoStreamInfo* strea
     return (streamInfo && (tile != _tileStreams.cend())) ? *tile : nullptr;
 }
 
-void VideoManager::_updateTileStreams(int count)
+void VideoManager::_updateTileStreams(bool play, bool streamOnMain)
 {
     const VideoStreamResolver::Settings settings = VideoStreamResolver::snapshot(_videoSettings);
     QStringList shownAddresses;
-    for (const VideoStreamController* source : {_primaryStream, _thermalStream}) {
-        if (const auto config = VideoStreamResolver::resolve(settings, source->streamInfo(), source->role())) {
-            shownAddresses.append(streamAddress(config->uri));
-        }
+    if (const auto config = VideoStreamResolver::resolve(settings, _primaryStream->streamInfo(), _primaryStream->role())) {
+        shownAddresses.append(streamAddress(config->uri));
     }
 
+    const bool allCameras = _videoSettings->showAllCameras()->rawValue().toBool();
+    const bool allStreams = _videoSettings->showAllStreams()->rawValue().toBool();
     QList<VideoStreamController*> tiles;
     for (const AdvertisedStream& stream : std::as_const(_otherStreams)) {
-        if (tiles.size() >= count) {
-            break;
+        VideoStreamController* tile = _tileStream(stream.streamInfo);
+        const bool wanted = play && (allCameras || stream.ofCurrentCamera) && (allStreams || stream.currentOfCamera);
+        if (!wanted && !(tile && tile->recording())) {
+            continue;
         }
         const auto config = VideoStreamResolver::resolve(settings, stream.streamInfo, VideoStreamController::Role::Tile);
         if (!config || shownAddresses.contains(streamAddress(config->uri))) {
@@ -660,7 +654,6 @@ void VideoManager::_updateTileStreams(int count)
         }
         shownAddresses.append(streamAddress(config->uri));
 
-        VideoStreamController* tile = _tileStream(stream.streamInfo);
         if (!tile) {
             tile = new VideoStreamController(VideoStreamController::Role::Tile, _videoSettings, this);
             tile->setName(QStringLiteral("videoTile%1").arg(++_tileStreamSerial));
@@ -671,6 +664,7 @@ void VideoManager::_updateTileStreams(int count)
         }
         tile->setDisplayName(stream.name);
         tile->setTile(true);
+        tile->setGoesWithMainPicture(streamOnMain && stream.ofCurrentCamera);
         tiles.append(tile);
     }
 
@@ -682,7 +676,7 @@ void VideoManager::_updateTileStreams(int count)
     }
     _tileStreams = tiles;
 
-    const QList<VideoStreamController*> sources = QList<VideoStreamController*>{_primaryStream, _thermalStream, _cameraSource} + _tileStreams;
+    const QList<VideoStreamController*> sources = QList<VideoStreamController*>{_primaryStream, _cameraSource} + _tileStreams;
     if (sources != _sources) {
         _sources = sources;
         // Before the sources that left are deleted: none of them is the measured one from here on.
@@ -696,7 +690,7 @@ void VideoManager::_updateTileStreams(int count)
         tile->deleteLater();
     }
     // The streams have their receivers: so do the new ones.
-    if (_thermalStream->receiver()) {
+    if (_primaryStream->receiver()) {
         _createVideoReceivers();
     }
 }
@@ -709,13 +703,7 @@ void VideoManager::_nameExtraStreams()
             inTiles.append(stream);
         }
     }
-    QList<const QGCVideoStreamInfo*> mainStreams;
-    for (const VideoStreamController* source : {_primaryStream, _thermalStream}) {
-        if (source->streamInfo() && source->wantsStream()) {
-            mainStreams.append(source->streamInfo());
-        }
-    }
-    _vehicleStreams->setExtraStreams(inTiles, mainStreams);
+    _vehicleStreams->setExtraStreams(inTiles);
 }
 
 bool VideoManager::_disabledWhileDisarmed() const
@@ -738,7 +726,7 @@ void VideoManager::_onVehicleChanged()
     _reconnectStreams();
 }
 
-void VideoManager::_setAdvertisedStreams(const AdvertisedStream& current, QGCVideoStreamInfo* thermal, const QList<AdvertisedStream>& others)
+void VideoManager::_setAdvertisedStreams(const AdvertisedStream& current, const QList<AdvertisedStream>& others)
 {
     if (_cleanedUp) {
         return;
@@ -765,7 +753,6 @@ void VideoManager::_setAdvertisedStreams(const AdvertisedStream& current, QGCVid
     if (current.streamInfo) {
         _primaryStream->setDisplayName(current.name);
     }
-    _thermalStream->setStreamInfo(thermal);
     _updateState();
 }
 

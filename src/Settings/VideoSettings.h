@@ -4,7 +4,7 @@
 
 #include <QtCore/QStringList>
 #include <QtCore/QVariantList>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "SettingsGroup.h"
 
@@ -26,10 +26,13 @@ public:
     DEFINE_SETTINGFACT(rtspUrl)
     /// The ratio the configured video source is stretched to (aspectRatioOf()), or Auto for the video's own.
     DEFINE_SETTINGFACT(forcedAspectRatio)
+    /// Clockwise degrees the configured video source is turned by, on top of any rotation its camera reports.
+    DEFINE_SETTINGFACT(videoRotation)
     DEFINE_SETTINGFACT(videoFit)
     DEFINE_SETTINGFACT(gridLines)
     DEFINE_SETTINGFACT(showTelemetryOverlay)
     DEFINE_SETTINGFACT(recordingFormat)
+    DEFINE_SETTINGFACT(saveTelemetrySubtitles)
     DEFINE_SETTINGFACT(maxVideoSize)
     DEFINE_SETTINGFACT(enableStorageLimit)
     /// For RTSP streams only: the others keep VideoReceiver::Config's timeout.
@@ -41,13 +44,19 @@ public:
     DEFINE_SETTINGFACT(audioEnabled)
     /// For streams of every transport, despite its name, which is the one settings are stored under.
     DEFINE_SETTINGFACT(rtspAutoReconnect)
+    /// For rtsps:// streams the GStreamer and FFmpeg backends play.
+    DEFINE_SETTINGFACT(acceptSelfSignedCertificates)
+    /// The certificates accepted by it, as StreamCertificateTrust keeps them; not a setting to show.
+    DEFINE_SETTINGFACT(trustedCertificates)
     DEFINE_SETTINGFACT(videoBackend)
     DEFINE_SETTINGFACT(forceVideoDecoder)
     DEFINE_SETTINGFACT(softwareDecoderThreads)
     DEFINE_SETTINGFACT(forceCpuVideoPath)
     DEFINE_SETTINGFACT(videoConversionElement)
-    /// How many other video sources the video view shows in tiles beside the main video; 0 for none.
-    DEFINE_SETTINGFACT(maxVideoTiles)
+    /// Tiles for the streams of the vehicle's other cameras too, not only the current one's.
+    DEFINE_SETTINGFACT(showAllCameras)
+    /// Tiles for all of a camera's streams, not only its current one.
+    DEFINE_SETTINGFACT(showAllStreams)
     /// The USB camera to show in a tile while the video source is a stream; empty for none.
     DEFINE_SETTINGFACT(uvcTileCamera)
     /// The tile's USB camera is the main picture, and the stream is in its tile: what a tap on the camera's tile chose.
@@ -64,13 +73,11 @@ public:
     DEFINE_SETTINGFACT(uvcRecordingCodec)
     DEFINE_SETTINGFACT(uvcRecordingQuality)
 
-    /// videoFit's values (Video.SettingsGroup.json).
+    /// videoFit's values (Video.SettingsGroup.json). 0 and 1 were choices of older versions.
     enum VideoFit
     {
-        VideoFitWidth = 0,
-        VideoFitHeight = 1,
-        VideoFitFill = 2,
-        VideoFitNoCrop = 3,
+        VideoFitFillWindow = 2,
+        VideoFitWholePicture = 3,
     };
     Q_ENUM(VideoFit)
 

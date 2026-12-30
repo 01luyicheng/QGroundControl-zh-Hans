@@ -2,19 +2,21 @@
 
 #include <functional>
 #include <memory>
+#include <utility>
 
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QUrl>
 #include <QtCore/QVariantMap>
-#include <QtQml/QQmlComponent>
+#include <QtQml/QJSValue>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickTest/quicktest.h>
 #include <QtTest/QTest>
 
-#include "ColoredSvgImageProvider.h"
+#include "QGroundControlQmlGlobal.h"
+#include "QmlFactory.h"
 #include "UnitTest.h"
 
 namespace GPSTest {
@@ -25,50 +27,41 @@ inline QUrl sourceQmlUrl(const QString& pathFromSrc)
     return QUrl::fromLocalFile(QFileInfo(QString::fromUtf8(__FILE__)).dir().filePath(QStringLiteral("../../../src/") + pathFromSrc));
 }
 
-/// Engine with the application QML modules and the colored SVG images QGC controls use.
-class QmlEngine : public QQmlEngine
+using QmlEngine = TestFixtures::QmlFactory;
+
+/// Stands in for the main window, which shows the message dialogs QML asks for: keeps the latest request to answer it.
+class MessageDialog : public QObject
 {
 public:
-    QmlEngine()
+    MessageDialog()
     {
-        addImportPath(QStringLiteral("qrc:/qml"));
-        addImageProvider(QLatin1String(ColoredSvgImageProvider::ProviderId), new ColoredSvgImageProvider());
+        auto* const global = UnitTest::sharedQmlEngine()->singletonInstance<QGroundControlQmlGlobal*>(QStringLiteral("QGroundControl"), QStringLiteral("QGroundControl"));
+        connect(global, &QGroundControlQmlGlobal::showMessageDialogRequested, this, [this](QObject*, const QString&, const QString& text, int, const QJSValue& accept) {
+            _text = text;
+            _accept = accept;
+        });
     }
 
-    /// Loads and creates a component; null on failure, with the reason in lastError().
-    std::unique_ptr<QObject> create(const QUrl& url, const QVariantMap& properties = {})
+    bool open() const { return _accept.isCallable(); }
+    QString text() const { return _text; }
+
+    /// Answers OK; false when no dialog is open. Accepting can ask again.
+    bool accept()
     {
-        QQmlComponent component(this, url);
-        return _create(component, properties);
+        const QJSValue function = std::exchange(_accept, QJSValue());
+        return function.isCallable() && !function.call().isError();
     }
 
-    /// Creates inline QML; null on failure, with the reason in lastError().
-    std::unique_ptr<QObject> create(const QByteArray& qml, const QVariantMap& properties = {})
-    {
-        QQmlComponent component(this);
-        component.setData(qml, QUrl());
-        return _create(component, properties);
-    }
-
-    QString lastError() const { return _lastError; }
+    /// Answers Cancel; false when no dialog is open.
+    bool cancel() { return std::exchange(_accept, QJSValue()).isCallable(); }
 
 private:
-    std::unique_ptr<QObject> _create(QQmlComponent& component, const QVariantMap& properties)
-    {
-        if (!QTest::qWaitFor([&component]() { return !component.isLoading(); }, TestTimeout::mediumMs())) {
-            _lastError = QStringLiteral("Component did not finish loading");
-            return {};
-        }
-        std::unique_ptr<QObject> object(component.createWithInitialProperties(properties));
-        _lastError = component.errorString();
-        return object;
-    }
-
-    QString _lastError;
+    QString _text;
+    QJSValue _accept;
 };
 
 /// A window for QML items tested outside the main window, for assertions that need layout, polish or rendering.
-/// Declare it before the engine that creates the items, so the window outlives them.
+/// Declare it before the items, so that it outlives them.
 class QmlWindowFixture
 {
 public:
@@ -92,6 +85,16 @@ public:
         }
         _window.show();
         return QTest::qWaitForWindowExposed(&_window, TestTimeout::mediumMs());
+    }
+
+    /// Keyboard and focus tests also need the exposed window to accept input.
+    [[nodiscard]] bool showActive(QQuickItem* item)
+    {
+        if (!item || !show(item)) {
+            return false;
+        }
+        _window.requestActivate();
+        return QTest::qWaitForWindowActive(&_window, TestTimeout::mediumMs());
     }
 
 private:

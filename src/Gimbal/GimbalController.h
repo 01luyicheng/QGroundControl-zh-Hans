@@ -1,12 +1,14 @@
 #pragma once
 
 #include <QtCore/QTimer>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "Gimbal.h"
 #include "MAVLinkMessageType.h"
+#include "QGCVideoStreamInfo.h"
 #include "VehicleTypes.h"
 
+class MavlinkCameraControlInterface;
 class QmlObjectListModel;
 class Vehicle;
 
@@ -22,7 +24,10 @@ class GimbalController : public QObject
     // clang-format off
     Q_PROPERTY(QmlObjectListModel* gimbals READ gimbals CONSTANT)
 
-    Q_PROPERTY(Gimbal* activeGimbal READ activeGimbal WRITE setActiveGimbal NOTIFY activeGimbalChanged)
+    Q_PROPERTY(Gimbal*     activeGimbal      READ activeGimbal      WRITE setActiveGimbal NOTIFY activeGimbalChanged)
+    Q_PROPERTY(int         activeGimbalIndex READ activeGimbalIndex                       NOTIFY activeGimbalChanged)
+    Q_PROPERTY(QStringList gimbalLabels      READ gimbalLabels                            NOTIFY gimbalLabelsChanged)
+    Q_PROPERTY(bool        hasGimbalChoice   READ hasGimbalChoice                         NOTIFY gimbalLabelsChanged)
     // clang-format on
 
 public:
@@ -32,6 +37,7 @@ public:
     // These are public for creating unit tests
     static constexpr int kRateResendIntervalMs = 500;     ///< Rate command resend period while an axis is moving
     static constexpr int kTestRateResendIntervalMs = 50;  ///< Shortened rate resend period in unit tests
+    static constexpr int kStopRepeatIntervalMs = 100;     ///< Between the stops for a gimbal that turns as another becomes the active one
     /// Minimum time between GIMBAL_MANAGER_STATUS interval requests, per gimbal
     static constexpr int kStatusRequestSpacingMs = 1000;
     static constexpr int kTestStatusRequestSpacingMs = 50;  ///< Shortened status request spacing in unit tests
@@ -39,11 +45,26 @@ public:
     Gimbal* activeGimbal() const { return _activeGimbal; }
     QmlObjectListModel* gimbals() const { return _gimbals; }
 
+    /// The current camera's gimbal becomes the active one as that camera is selected, or as its gimbal is found.
     void setActiveGimbal(Gimbal* gimbal);
 
+    /// In gimbals() and gimbalLabels()
+    int activeGimbalIndex() const;
+    /// For the user, each of gimbals(): the cameras on it, else its own name and ids.
+    QStringList gimbalLabels() const;
+    /// Selecting a camera doesn't reach every gimbal: there are several, and one has no camera that is known to be on it.
+    bool hasGimbalChoice() const;
+
     void sendPitchYawFlags(uint32_t flags);
-    Q_INVOKABLE void gimbalOnScreenControl(float panpct, float tiltpct, bool clickAndPoint, bool clickAndDrag, bool rateControl, bool retract = false, bool neutral = false,
-                                           bool yawlock = false);
+    /// Points the gimbal at a spot of a camera's picture.
+    /// @param x -1 at the left edge of the picture to 1 at the right
+    /// @param y -1 at the bottom of the picture to 1 at the top
+    /// @param stream the stream of the vehicle's that the picture is of. Null: the current camera's current one.
+    /// @param pictureOnSide the picture is shown a quarter turn from how the camera sends it
+    Q_INVOKABLE void pointAtPicture(float x, float y, QGCVideoStreamInfo* stream = nullptr, bool pictureOnSide = false);
+    /// Moves the gimbal to the right at @p x and up at @p y, each -1 to 1 of the maximum drag speed and limited to
+    /// that, until told otherwise. Not resent here: the caller repeats it for as long as the drag lasts.
+    Q_INVOKABLE void dragPicture(float x, float y);
     Q_INVOKABLE void sendPitchBodyYaw(float pitch, float yaw, bool showError = true);
     Q_INVOKABLE void sendPitchAbsoluteYaw(float pitch, float yaw, bool showError = true);
     Q_INVOKABLE void setGimbalRetract(bool set);
@@ -59,6 +80,7 @@ public:
 
 signals:
     void activeGimbalChanged();
+    void gimbalLabelsChanged();
     void showAcquireGimbalControlPopup();  // This triggers a popup in QML asking the user for aproval to take control
 
 public slots:
@@ -73,6 +95,8 @@ public slots:
 
 private slots:
     void _initialConnectCompleted();
+    void _cameraManagerChanged();
+    void _currentCameraChanged();
     void _mavlinkMessageReceived(const mavlink_message_t& message);
     void _rateSenderTimeout();
 
@@ -118,16 +142,25 @@ private:
     void _handleGimbalDeviceAttitudeStatus(const mavlink_message_t& message);
     void _handleGimbalDeviceInformation(const mavlink_message_t& message);
     void _checkComplete(Gimbal& gimbal, GimbalPairId pairId);
+    /// The gimbal @p camera is on; null when it reports none, or one that isn't found or can't be told from another.
+    Gimbal* _gimbalOf(const MavlinkCameraControlInterface* camera) const;
+    /// The names of the cameras on @p gimbal.
+    QStringList _cameraNames(const Gimbal* gimbal) const;
+    /// Whether a command may move the gimbal. Call it only to send one: it ends the tracking by the vehicle's cameras,
+    /// which move the gimbal too.
     bool _tryGetGimbalControl();
     bool _yawInVehicleFrame(uint32_t flags);
     static bool _gcsSystemIdSupportsGimbalControl();
     static void _showGcsSystemIdUnsupportedMessage();
 
-    void _sendGimbalAttitudeRates(float pitch_rate_deg_s, float yaw_rate_deg_s);
+    void _sendGimbalAttitudeRates(Gimbal* gimbal, float pitch_rate_deg_s, float yaw_rate_deg_s);
+    /// Forgets the active gimbal's rates, for a command that supersedes them. Sends nothing.
+    void _endRates();
 
     QTimer _rateSenderTimer;
     Vehicle* _vehicle = nullptr;
     Gimbal* _activeGimbal = nullptr;
+    bool _activeGimbalTurning = false;          ///< The last rates sent to it, by a drag too, were not a stop
     int _pendingInformationRequestCompId = -1;  ///< compid of in-flight GIMBAL_MANAGER_INFORMATION request, -1 if none
 
     struct PotentialGimbalManager

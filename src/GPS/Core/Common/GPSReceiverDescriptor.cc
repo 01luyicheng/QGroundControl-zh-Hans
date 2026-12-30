@@ -12,12 +12,14 @@ namespace {
 using Accuracy = GPSReceiverDescriptor::SurveyAccuracy;
 using Duration = GPSReceiverDescriptor::SurveyDuration;
 
+constexpr auto MSM_CONSTELLATIONS = GPSCorrectionConstellation::GLONASS | GPSCorrectionConstellation::Galileo | GPSCorrectionConstellation::BeiDou;
+
 constexpr std::array DESCRIPTORS{
     GPSReceiverDescriptor{
         .type = GPSType::trimble,
         .name = "Trimble"_L1,
         .manufacturerId = 1,
-        .capabilities = {.recognized = true, .rtkBase = true, .surveyIn = true},
+        .capabilities = {.recognized = true, .rtkBase = true, .surveyIn = true, .correctionConstellations = GPS_ALL_CORRECTION_CONSTELLATIONS},
         .surveyDuration = Duration::ElapsedTime,
         .configurableSurveyDuration = true,
     },
@@ -43,7 +45,7 @@ constexpr std::array DESCRIPTORS{
         .name = "u-blox"_L1,
         .manufacturerId = 4,
         .protocol = "UBX"_L1,
-        .capabilities = {.recognized = true, .rtkBase = true, .surveyIn = true, .compactObservations = true},
+        .capabilities = {.recognized = true, .rtkBase = true, .surveyIn = true, .compactObservations = true, .correctionConstellations = MSM_CONSTELLATIONS},
         .surveyAccuracy = Accuracy::PositionAccuracy,
         .surveyDuration = Duration::ElapsedTime,
         .configurableSurveyDuration = true,
@@ -53,7 +55,7 @@ constexpr std::array DESCRIPTORS{
         .type = GPSType::unicore,
         .name = "Unicore"_L1,
         .manufacturerId = 5,
-        .capabilities = {.recognized = true, .rtkBase = true, .receiverAveraging = true},
+        .capabilities = {.recognized = true, .rtkBase = true, .receiverAveraging = true, .correctionConstellations = MSM_CONSTELLATIONS},
     },
     GPSReceiverDescriptor{
         .type = GPSType::quectel,
@@ -63,7 +65,6 @@ constexpr std::array DESCRIPTORS{
         .surveyAccuracy = Accuracy::ObservationFilter,
         .surveyDuration = Duration::AcceptedObservations,
         .configurableSurveyDuration = true,
-        .restartOnConnect = true,
         .surveyMaySavePosition = true,
     },
     GPSReceiverDescriptor{
@@ -162,6 +163,7 @@ GPSReceiverCapabilities gpsReceiverCapabilities(GPSType type)
             combined.receiverAveraging |= capabilities.receiverAveraging;
             combined.persistentConfiguration |= capabilities.persistentConfiguration;
             combined.compactObservations |= capabilities.compactObservations;
+            combined.correctionConstellations |= capabilities.correctionConstellations;
         }
         return combined;
     }
@@ -185,13 +187,13 @@ GPSReceiverPresentation buildPresentation(int manufacturer)
         presentation.surveyIn |= descriptor.capabilities.surveyIn;
         presentation.receiverAveraging |= descriptor.capabilities.receiverAveraging;
         presentation.compactObservations |= descriptor.capabilities.compactObservations;
+        presentation.correctionConstellations |= descriptor.capabilities.correctionConstellations.toInt();
         presentation.surveyAccuracy |= descriptor.surveyAccuracy != Accuracy::Unavailable;
         presentation.surveyDuration |= descriptor.configurableSurveyDuration;
         presentation.fixedBaseAccuracy |= descriptor.fixedBaseAccuracy;
         // Automatic offers these for whichever family it identifies: the consent a connection may pass and the notes
         // on that family's side effects.
         presentation.persistentConfiguration |= descriptor.capabilities.persistentConfiguration;
-        presentation.restartOnConnect |= descriptor.restartOnConnect;
         presentation.surveyMaySavePosition |= descriptor.surveyMaySavePosition;
     };
     if (automatic) {

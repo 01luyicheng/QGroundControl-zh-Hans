@@ -87,8 +87,21 @@ QStringList decodersFor(const QString& file)
     if (file == QLatin1String("mixed.gps")) {
         return {QStringLiteral("ublox"), QStringLiteral("ublox-legacy"), QStringLiteral("passive")};
     }
+    // A rover, which the base decoder rejects for its provider's datum.
+    if (file == QLatin1String("mosaic-g5-rtk.sbf")) {
+        return {QStringLiteral("passive")};
+    }
+    if (file.startsWith(QLatin1String("mosaic-g5-"))) {
+        return {QStringLiteral("septentrio"), QStringLiteral("passive")};
+    }
     if (file.endsWith(QLatin1String(".sbf"))) {
         return {QStringLiteral("septentrio")};
+    }
+    if (file.startsWith(QLatin1String("lg290p-"))) {
+        return {QStringLiteral("quectel-survey"), QStringLiteral("passive")};
+    }
+    if (file.startsWith(QLatin1String("um980-"))) {
+        return {QStringLiteral("unicore-averaging"), QStringLiteral("passive")};
     }
     if (file.startsWith(QLatin1String("femto-")) && file.endsWith(QLatin1String(".bin"))) {
         return {QStringLiteral("femto")};
@@ -277,7 +290,11 @@ void GPSGoldenTranscriptTest::_nmeaMatchesPassive()
         if (decodersFor(file.name) != QStringList{QStringLiteral("passive"), QStringLiteral("trimble")}) {
             continue;
         }
-        const QString expected = decode(*passive, file.bytes);
+        QString expected = decode(*passive, file.bytes);
+        if (decoder->type == GPSType::femto) {
+            // QGC has a Femto receiver report ellipsoid heights, which it marks with a zero separation.
+            expected.replace(QStringLiteral("msl=0.0000 ellipsoid=0.0000"), QStringLiteral("msl=nan ellipsoid=0.0000"));
+        }
         const QString actual = decode(*decoder, file.bytes);
         QVERIFY2(actual == expected, qPrintable(difference(family + u' ' + file.name, expected, actual)));
         ++compared;
@@ -367,4 +384,4 @@ void GPSGoldenTranscriptTest::_inventory()
     QVERIFY2(failure.isEmpty(), qPrintable(failure));
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(GPSGoldenTranscriptTest, TestLabel::Unit)
+UT_REGISTER_TEST(GPSGoldenTranscriptTest)

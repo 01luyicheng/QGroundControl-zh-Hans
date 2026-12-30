@@ -35,6 +35,8 @@ Failure failureOf(GPSProtocolError error)
         return Failure::InvalidArgument;
     case GPSProtocolError::ConsentRequired:
         return Failure::ConsentRequired;
+    case GPSProtocolError::DifferentReceiver:
+        return Failure::DifferentReceiver;
     }
     return Failure::Protocol;
 }
@@ -192,7 +194,7 @@ private:
     GPSDriverSinks _sinks()
     {
         GPSDriverSinks sinks;
-        sinks.onRTCM = [this](const QByteArray& frame) {
+        sinks.onRTCM = [this](const GPSRTCMFrame& frame) {
             // The observer records each event immediately before the driver dispatches it, even within a batch.
             Event* event = nullptr;
             if (events && !events->empty()) {
@@ -201,7 +203,7 @@ private:
                 event = std::get_if<Event>(&_run.records.back().value);
             }
             auto* rtcm = std::get_if<RTCM>(event);
-            if (!rtcm || rtcm->frame != frame || rtcm->forwarded != false) {
+            if (!rtcm || rtcm->frame != frame.bytes || rtcm->forwarded != false) {
                 ModelViolations::record("RTCM delivered without its decoded frame");
                 return;
             }

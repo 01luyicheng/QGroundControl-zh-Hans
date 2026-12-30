@@ -105,7 +105,6 @@ qt_add_qml_module(
         CameraTriggerIcon.qml
         ClickableColor.qml
         ConfigButton.qml
-        ConfigSection.qml
         ConnectionStatusRow.qml
         DeadMouseArea.qml
         DropButton.qml
@@ -135,8 +134,6 @@ qt_add_qml_module(
         ParameterEditor.qml
         ParameterEditorDialog.qml
         PIDTuning.qml
-        PipState.qml
-        PipView.qml
         PreFlightCheckButton.qml
         PreFlightCheckGroup.qml
         PreFlightCheckModel.qml

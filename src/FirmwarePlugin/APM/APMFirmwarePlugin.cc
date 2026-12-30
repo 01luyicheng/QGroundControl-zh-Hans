@@ -4,6 +4,7 @@
 
 #include <QtCore/QRegularExpression>
 #include <QtCore/QRegularExpressionMatch>
+#include <QtCore/QThread>
 #include <QtNetwork/QTcpSocket>
 
 #include "APMAutoPilotPlugin.h"
@@ -905,25 +906,20 @@ void APMFirmwarePlugin::guidedModeChangeAltitude(Vehicle* vehicle, double altitu
 
 bool APMFirmwarePlugin::mulirotorSpeedLimitsAvailable(Vehicle* vehicle) const
 {
-    // Use noremap. to bypass remap and check for specific parameter names directly,
-    // since the old and new parameters have different units.
-    return vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.WP_SPD")) ||
-        vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.WPNAV_SPEED"));
+    return vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("WP_SPD")) ||
+        vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("WPNAV_SPEED"));
 }
 
 double APMFirmwarePlugin::maximumHorizontalSpeedMultirotorMetersSecond(Vehicle* vehicle) const
 {
-    // Use noremap. to bypass remap and check for specific parameter names directly,
-    // since the old and new parameters have different units.
-
     // 4.7+: WP_SPD is in m/s
-    if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.WP_SPD"))) {
-        return vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("noremap.WP_SPD"))->rawValue().toDouble();
+    if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("WP_SPD"))) {
+        return vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("WP_SPD"))->rawValue().toDouble();
     }
 
     // pre-4.7: WPNAV_SPEED is in cm/s
-    if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.WPNAV_SPEED"))) {
-        return vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("noremap.WPNAV_SPEED"))->rawValue().toDouble() * 0.01;
+    if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("WPNAV_SPEED"))) {
+        return vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("WPNAV_SPEED"))->rawValue().toDouble() * 0.01;
     }
 
     return FirmwarePlugin::maximumHorizontalSpeedMultirotorMetersSecond(vehicle);
@@ -983,28 +979,17 @@ double APMFirmwarePlugin::minimumTakeoffAltitudeMeters(Vehicle* vehicle) const
 {
     double minTakeoffAlt = 0;
 
-    // Use noremap. to bypass remap and check for specific parameter names directly,
-    // since the old and new parameters have different units.
-
     if (vehicle->vtol()) {
-        // 4.7+: Q_PILOT_TKO_ALT_M (meters)
-        if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.Q_PILOT_TKO_ALT_M"))) {
-            minTakeoffAlt = vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("noremap.Q_PILOT_TKO_ALT_M"))->rawValue().toDouble();
-        } else if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.Q_PILOT_TKOFF_ALT"))) {
-            // pre-4.7: Q_PILOT_TKOFF_ALT (centimeters)
-            minTakeoffAlt =
-                vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("noremap.Q_PILOT_TKOFF_ALT"))->rawValue().toDouble() / 100.0;
-        } else if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("Q_RTL_ALT"))) {
+        if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("Q_RTL_ALT"))) {
             minTakeoffAlt = vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("Q_RTL_ALT"))->rawValue().toDouble();
         }
     } else {
         // 4.7+: PILOT_TKO_ALT_M (meters)
-        if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.PILOT_TKO_ALT_M"))) {
-            minTakeoffAlt = vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("noremap.PILOT_TKO_ALT_M"))->rawValue().toDouble();
-        } else if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("noremap.PILOT_TKOFF_ALT"))) {
+        if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("PILOT_TKO_ALT_M"))) {
+            minTakeoffAlt = vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("PILOT_TKO_ALT_M"))->rawValue().toDouble();
+        } else if (vehicle->parameterManager()->parameterExists(ParameterManager::defaultComponentId, QStringLiteral("PILOT_TKOFF_ALT"))) {
             // pre-4.7: PILOT_TKOFF_ALT (centimeters)
-            minTakeoffAlt =
-                vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("noremap.PILOT_TKOFF_ALT"))->rawValue().toDouble() / 100.0;
+            minTakeoffAlt = vehicle->parameterManager()->getParameter(ParameterManager::defaultComponentId, QStringLiteral("PILOT_TKOFF_ALT"))->rawValue().toDouble() / 100.0;
         }
     }
 
@@ -1181,7 +1166,7 @@ void APMFirmwarePlugin::sendGCSMotionReport(Vehicle* vehicle, const FollowMe::GC
         return;
     }
 
-    if (!(estimationCapabilities & (FollowMe::POS | FollowMe::VEL | FollowMe::HEADING))) {
+    if (!(estimationCapabilities & FOLLOW_TARGET_CAP_FLAGS_POS)) {
         static bool sentOnce = false;
         if (!sentOnce) {
             sentOnce = true;
@@ -1196,16 +1181,17 @@ void APMFirmwarePlugin::sendGCSMotionReport(Vehicle* vehicle, const FollowMe::GC
         return;
     }
 
+    const uint16_t heading = qIsFinite(motionReport.headingDegrees) ? static_cast<uint16_t>(motionReport.headingDegrees * 100.0) : UINT16_MAX;
     const mavlink_global_position_int_t globalPositionInt = {
-        static_cast<uint32_t>(qgcApp()->msecsSinceBoot()),               /*< [ms] Timestamp (time since system boot).*/
+        static_cast<uint32_t>(QGCApplication::msecsSinceBoot()),         /*< [ms] Timestamp (time since system boot).*/
         motionReport.lat_int,                                            /*< [degE7] Latitude, expressed*/
         motionReport.lon_int,                                            /*< [degE7] Longitude, expressed*/
         static_cast<int32_t>(vehicle->homePosition().altitude() * 1000), /*< [mm] Altitude (MSL).*/
         static_cast<int32_t>(0),                                         /*< [mm] Altitude above home*/
         static_cast<int16_t>(motionReport.vxMetersPerSec * 100),         /*< [cm/s] Ground X Speed (Latitude, positive north)*/
         static_cast<int16_t>(motionReport.vyMetersPerSec * 100),         /*< [cm/s] Ground Y Speed (Longitude, positive east)*/
-        static_cast<int16_t>(motionReport.vzMetersPerSec * 100),         /*< [cm/s] Ground Z Speed (Altitude, positive down)*/
-        static_cast<uint16_t>(motionReport.headingDegrees * 100.0)       /*< [cdeg] Vehicle heading (yaw angle)*/
+        static_cast<int16_t>(0),                                         /*< [cm/s] Ground Z Speed, zero like the fixed altitude it would change*/
+        heading                                                          /*< [cdeg] Heading, or UINT16_MAX if unknown*/
     };
 
     mavlink_message_t message{};

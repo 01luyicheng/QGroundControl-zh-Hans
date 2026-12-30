@@ -8,7 +8,7 @@
 #include <QtCore/QRegularExpression>
 #include <QtTest/QTest>
 
-#include "NTRIPConfiguration.h"
+#include "NTRIPConnectionConfig.h"
 #include "NTRIPError.h"
 #include "NTRIPHttpCodec.h"
 #include "Protocols/Support/ProtocolTestPackets.h"
@@ -82,10 +82,17 @@ void NTRIPHttpCodecTest::_buildRequest()
     QCOMPARE(config.credentialsInClearWarning().isEmpty(), encoded.isEmpty() || useTls);
     QCOMPARE(request.bytes,
              "GET /MixedCase_1 HTTP/1.1\r\n"
-             "Host: caster.example.com:2101\r\n"
-             "Ntrip-Version: Ntrip/2.0\r\n"
              "User-Agent: NTRIP " +
-                 QGCNetworkHelper::defaultUserAgent().toLatin1() + "\r\n" + authorization + "\r\n");
+                 QGCNetworkHelper::defaultUserAgent().toLatin1() + "\r\n" + authorization +
+                 "Host: caster.example.com:2101\r\n"
+                 "Ntrip-Version: Ntrip/2.0\r\n\r\n");
+
+    // Only a version 2 request for corrections has a header for the rover's position.
+    const QByteArray gga("$GPGGA,120000.00,4700.0,N,00800.0,E,1,10,1.0,450.0,M,48.0,M,,*00\r\n");
+    QCOMPARE(NTRIPHttpRequest::build(config, NTRIPHttpPurpose::Corrections, NTRIPVersion::Version2, gga).bytes, request.bytes.chopped(2) + "Ntrip-GGA: " + gga + "\r\n");
+    for (const auto& [purpose, version] : {std::pair(NTRIPHttpPurpose::Corrections, NTRIPVersion::Version1), std::pair(NTRIPHttpPurpose::SourceTable, NTRIPVersion::Version2)}) {
+        QCOMPARE(NTRIPHttpRequest::build(config, purpose, version, gga).bytes, NTRIPHttpRequest::build(config, purpose, version).bytes);
+    }
 }
 
 void NTRIPHttpCodecTest::_buildRequestAuthority_data()
@@ -414,4 +421,4 @@ void NTRIPHttpCodecTest::_retryAfter()
     }
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(NTRIPHttpCodecTest, TestLabel::Unit)
+UT_REGISTER_TEST(NTRIPHttpCodecTest)

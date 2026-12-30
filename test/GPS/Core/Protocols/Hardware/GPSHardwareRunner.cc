@@ -11,6 +11,7 @@
 #include <type_traits>
 #include <utility>
 #include <variant>
+#include <vector>
 
 #include <QtCore/QCommandLineParser>
 #include <QtCore/QCoreApplication>
@@ -142,6 +143,7 @@ QJsonObject requestedConfig(const GPSReceiverConfig& config, bool passive)
     QJsonObject result{{"role", passive ? "passive" : "base"}, {"baud_rate", static_cast<qint64>(config.baudRate)}, {"allow_persistent_changes", config.allowPersistentChanges}};
     if (!passive) {
         result.insert("compact_observations", config.base.compactObservations);
+        result.insert("survey_action", config.surveyAction == GPSSurveyAction::Replace ? "replace" : config.surveyAction == GPSSurveyAction::Continue ? "continue" : "protect");
         if (std::holds_alternative<GPSBaseStationConfig::Fixed>(config.base.mode)) {
             result.insert("base_mode", "fixed");
             result.insert("latitude_deg", std::get<GPSBaseStationConfig::Fixed>(config.base.mode).position.latitudeDegrees);
@@ -183,10 +185,10 @@ QString parseOptions(QCommandLineParser& parser, Options& options)
         return "--replay requires a nonempty path";
     }
     const QString role = parser.value("role");
-    if (!QStringList{"plan", "configure", "suite", "cancel"}.contains(options.action) || !QStringList{"scripted", "serial", "tcp"}.contains(options.transport) ||
+    if (!QStringList{"plan", "inspect", "configure", "suite", "cancel"}.contains(options.action) || !QStringList{"scripted", "serial", "tcp"}.contains(options.transport) ||
         !QStringList{"ublox", "trimble", "septentrio", "femto", "unicore", "quectel", "passive"}.contains(family) || !QStringList{"base", "passive"}.contains(role) ||
         !QStringList{"f9p", "m8p"}.contains(options.model) || !QStringList{"fresh", "retained", "none"}.contains(options.surveyState) ||
-        !QStringList{"none", "nak", "wrong-readback", "cancel", "rtcm-nak", "rtcm-nak-cancel"}.contains(options.fault)) {
+        !QStringList{"none", "survey-running", "survey-complete", "survey-silent", "nak", "wrong-readback", "cancel", "rtcm-nak", "rtcm-nak-cancel"}.contains(options.fault)) {
         return "Unsupported option value";
     }
     if (!parser.positionalArguments().isEmpty()) {
@@ -217,6 +219,20 @@ QString parseOptions(QCommandLineParser& parser, Options& options)
         options.family = GPSType::passive;
     }
     options.passive = role == "passive";
+    if (options.action == "inspect") {
+        if (options.family != GPSType::ublox || options.passive || options.transport == "replay") {
+            return "Inspection requires a u-blox base on a scripted, serial or TCP transport";
+        }
+        for (const char* option : {"allow-reconfigure", "allow-save", "allow-survey-restart", "compact-rtcm", "base-mode", "survey-duration", "survey-accuracy",
+                                   "averaging-duration", "latitude", "longitude", "altitude", "survey-state", "observe-ms", "cancel-after-ms", "cancel-slack-ms"}) {
+            if (parser.isSet(option)) {
+                return QString("Inspection cannot be combined with --%1").arg(option);
+            }
+        }
+        if (!QStringList{"none", "survey-running", "survey-complete", "survey-silent"}.contains(options.fault)) {
+            return "Unsupported inspection fault";
+        }
+    }
     if (options.transport == "scripted" && options.family != GPSType::ublox) {
         return "The scripted peer supports UBX only";
     }
@@ -291,6 +307,12 @@ QString parseOptions(QCommandLineParser& parser, Options& options)
                parser.isSet("longitude") || parser.isSet("altitude")) {
         return "Base options require --role base";
     }
+    if (parser.isSet("allow-survey-restart")) {
+        if (options.transport == "replay" || options.family != GPSType::ublox || options.passive || !parser.isSet("allow-reconfigure")) {
+            return "--allow-survey-restart requires a u-blox base and --allow-reconfigure";
+        }
+        options.config.surveyAction = GPSSurveyAction::Replace;
+    }
     // A replay configures nothing; its role and base options only prepare the decoder.
     // The role a family supports is its own: passive input for the passive family, a base for the others.
     if (!valid ||
@@ -317,16 +339,24 @@ QString parseOptions(QCommandLineParser& parser, Options& options)
         return "Serial transport is disabled in this build";
     }
 #endif
-    if (options.action != "plan" && options.transport != "scripted" && options.transport != "replay" && !parser.isSet("allow-reconfigure")) {
+    if (options.action != "plan" && options.action != "inspect" && options.transport != "scripted" && options.transport != "replay" && !parser.isSet("allow-reconfigure")) {
         return "Physical operations require --allow-reconfigure; no device was opened";
     }
     return {};
 }
 
-QJsonObject configurationEvidence(const GPSDriver& driver)
+/// Collects the result of every command into @a commands, which must outlive the driver.
+GPSDriverObserver recordCommands(std::vector<GPSConfigurationEvidence>& commands)
+{
+    GPSDriverObserver observer;
+    observer.commandFinished = [&commands](const GPSConfigurationEvidence& result) { commands.push_back(result); };
+    return observer;
+}
+
+QJsonObject configurationEvidence(const std::vector<GPSConfigurationEvidence>& results)
 {
     QJsonArray commands;
-    for (const auto& evidence : driver.configurationEvidence()) {
+    for (const auto& evidence : results) {
         QString outcome;
         switch (evidence.outcome) {
         case GPSCommandOutcome::Pending:
@@ -419,6 +449,8 @@ QString fixName(GPSFixQuality fix)
         return "rtk-float";
     case GPSFixQuality::RTKFixed:
         return "rtk-fixed";
+    case GPSFixQuality::Static:
+        return "static";
     case GPSFixQuality::Extrapolated:
         return "extrapolated";
     case GPSFixQuality::Unknown:
@@ -504,8 +536,6 @@ int replayRecording(const Options& options, QJsonObject report)
     if (!runtime.armNavigationDecode({.corrections = true})) {
         surveyDecoded = options.passive || runtime.armDecodeOnly({.base = options.config.base});
     }
-    QElapsedTimer elapsed;
-    elapsed.start();
     std::array<uint8_t, ReplayGPSTransport::DEFAULT_CHUNK_BYTES> buffer{};
     QString readError;
     while (!replay.finished()) {
@@ -525,7 +555,7 @@ int replayRecording(const Options& options, QJsonObject report)
     (void) runtime.consume({});
     replayed.insert("bytes", replay.bytesDelivered());
     replayed.insert("complete", replay.finished());
-    replayed.insert("elapsed_ms", elapsed.elapsed());
+    replayed.insert("elapsed_ms", replay.elapsedMs());
     report.insert("replay", replayed);
     QJsonObject fixTypes;
     for (auto it = fixes.cbegin(); it != fixes.cend(); ++it) {
@@ -570,7 +600,7 @@ int run(const Options& options)
                                                        : "physical_transport"}};
     // clang-format on
     // A replay configures nothing.
-    if (!replaying) {
+    if (!replaying && options.action != "inspect") {
         report.insert("requested", requestedConfig(options.config, options.passive));
     }
     report.insert("receiver_family", options.familyName);
@@ -647,14 +677,18 @@ int run(const Options& options)
     if (scripted) {
         receiver = std::make_unique<UBXReceiverModel>(options.model == "f9p" ? UBXReceiverModel::Receiver::F9P : UBXReceiverModel::Receiver::M8PBase, scriptedClock);
         auto peer = std::make_unique<ScriptedReceiver>(stop, receiver.get());
+        // Advance protocol deadlines with the scripted receiver. The watchdog and observation window still use wall time.
+        peer->setClock(&scriptedClock);
+        driverClock = scriptedClock.source();
         if (std::holds_alternative<GPSBaseStationConfig::Fixed>(options.config.base.mode)) {
-            // Deliver delayed NAV-PVT on the same clock as the driver's restart and position deadlines.
             receiver->restartPositions = {{.position = {47.4, 8.5, 500}}};
-            peer->setClock(&scriptedClock);
-            driverClock = scriptedClock.source();
         }
         link = recorded(std::move(peer));
-        if (options.fault == "nak") {
+        if (options.fault == "survey-running" || options.fault == "survey-complete") {
+            receiver->retainSurvey(3600, 180, 20000, options.fault == "survey-complete");
+        } else if (options.fault == "survey-silent") {
+            receiver->initialSurveyReply = UBXReceiverModel::SurveyReply::Silent;
+        } else if (options.fault == "nak") {
             receiver->disableReply = UBXReceiverModel::DisableReply::Nak;
         } else if (options.fault == "wrong-readback") {
             receiver->readbackReply = UBXReceiverModel::ReadbackReply::WrongValue;
@@ -663,6 +697,45 @@ int run(const Options& options)
         }
     } else {
         link = recorded(physicalTransport(options, stop.token()));
+    }
+
+    if (options.action == "inspect") {
+        operationDeadline.store(now() + options.timeoutMs);
+        GPSEvidenceTransport evidence(*link, stop.token(), GPSEvidenceTransport::Access::Inspect);
+        bool inspected = false;
+        if (evidence.open().status != GPSOpenStatus::Opened) {
+            report.insert("detail", "Transport open failed or was cancelled");
+        } else {
+            std::vector<GPSConfigurationEvidence> commands;
+            GPSDriver driver(options.family, evidence, options.config, {}, driverClock, recordCommands(commands));
+            if (const auto status = driver.inspectSurvey()) {
+                inspected = true;
+                report.insert("identity", status->identity);
+                report.insert("baud_rate", static_cast<qint64>(status->baudRate));
+                QJsonObject survey{{"active", status->active}, {"valid", status->valid}};
+                if (status->duration && status->meanAccuracyMeters) {
+                    survey.insert("duration_s", static_cast<qint64>(status->duration->count()));
+                    survey.insert("mean_accuracy_m", *status->meanAccuracyMeters);
+                } else {
+                    survey.insert("time_mode", "disabled");
+                }
+                if (status->limits) {
+                    survey.insert("minimum_duration_s", static_cast<qint64>(status->limits->duration.count()));
+                    survey.insert("accuracy_limit_m", status->limits->accuracyMeters);
+                }
+                report.insert("survey", survey);
+            } else {
+                report.insert("detail", driver.configurationError());
+            }
+            report.insert("configuration_evidence", configurationEvidence(commands));
+        }
+        operationDeadline.store(0);
+        report.insert("wire_evidence", evidence.evidence());
+        report.insert("interrupted", interrupted.test(std::memory_order_relaxed));
+        report.insert("deadline_or_cancellation_requested", deadlineExpired.load());
+        inspected = inspected && !stop.isCancelled();
+        report.insert("outcome", inspected ? "inspected" : "failed");
+        return output(report, inspected ? 0 : 1, options.outputPath);
     }
 
     QStringList stages{"configured"};
@@ -683,27 +756,30 @@ int run(const Options& options)
             link = recorded(physicalTransport(options, stop.token()));
         }
         GPSTransport& transport = *link;
-        GPSEvidenceTransport evidence(transport, stop.token());
+        GPSEvidenceTransport evidence(transport, stop.token(), GPSEvidenceTransport::Access::Configure);
         QJsonObject stage{{"name", name}};
         QJsonArray checks;
-        if (name == stages.first() || name == "reconnected_base") {
-            const auto opened = evidence.open();
-            if (opened.status != GPSOpenStatus::Opened) {
-                stage.insert("outcome", "failed");
-                stage.insert("detail", "Transport open failed or was cancelled");
-                results.append(stage);
-                failed = true;
-                break;
-            }
-            if (name == "reconnected_base") {
-                checks.append(check("reconnect", "passed",
-                                    scripted ? "Scripted peer reopened; state retained, no "
-                                               "physical reconnect exercised"
-                                             : "Transport destroyed and reopened; not a power "
-                                               "cycle or physical unplug"));
-            }
+        const auto opened = evidence.open();
+        if (opened.status != GPSOpenStatus::Opened) {
+            stage.insert("outcome", "failed");
+            stage.insert("detail", "Transport open failed or was cancelled");
+            results.append(stage);
+            failed = true;
+            break;
+        }
+        if (name == "reconnected_base") {
+            checks.append(check("reconnect", "passed",
+                                scripted ? "Scripted peer reopened; state retained, no "
+                                           "physical reconnect exercised"
+                                         : "Transport destroyed and reopened; not a power "
+                                           "cycle or physical unplug"));
         }
         GPSReceiverConfig config = options.config;
+        if (name == "reconnected_base") {
+            config.allowPersistentChanges = false;
+            config.surveyAction =
+                options.family == GPSType::ublox && std::holds_alternative<GPSBaseStationConfig::SurveyIn>(config.base.mode) ? GPSSurveyAction::Continue : GPSSurveyAction::Protect;
+        }
         stage.insert("requested", requestedConfig(config, options.passive));
         QJsonArray surveys;
         std::optional<GPSFixedBaseCheck> fixedCheck;
@@ -726,18 +802,18 @@ int run(const Options& options)
                             {"horizontal_accuracy_m", navigation.horizontalAccuracyMeters}};
         };
         sinks.onSatelliteInfo = [&](const GPSSatelliteReport&) { ++satellites; };
-        sinks.onRTCM = [&](const QByteArray& frame) {
+        sinks.onRTCM = [&](const GPSRTCMFrame& frame) {
             ++correctionFrames;
-            const int messageId = RTCMFramer::frameMessageId(frame);
+            const int messageId = RTCMFramer::frameMessageId(frame.bytes);
             ++correctionMessages[messageId];
-            correctionBytes[messageId] += static_cast<qint64>(frame.size());
+            correctionBytes[messageId] += static_cast<qint64>(frame.bytes.size());
         };
         sinks.onSurveyIn = [&](const GPSSurveyReport& survey) {
             if (survey.fixedCheck) {
                 fixedCheck = survey.fixedCheck;
                 return;
             }
-            const bool prior = survey.duration.count() > elapsed.elapsed() / 1000 + 2;
+            const bool prior = config.surveyAction == GPSSurveyAction::Continue || survey.duration.count() > elapsed.elapsed() / 1000 + 2;
             QString observation = "indeterminate";
             if (prior) {
                 observation = "retained_or_preexisting";
@@ -757,10 +833,15 @@ int run(const Options& options)
                     {"fresh_survey_proven", false}});
             }
         };
-        GPSDriver driver(options.family, evidence, config, std::move(sinks), driverClock);
+        std::vector<GPSConfigurationEvidence> commands;
+        GPSDriver driver(options.family, evidence, config, std::move(sinks), driverClock, recordCommands(commands));
         const bool configured = driver.configure();
         checks.append(check("configure_return", configured ? "passed" : "failed", "Facade return value only, not independent confirmation of every requested setting"));
-        stage.insert("configuration_evidence", configurationEvidence(driver));
+        stage.insert("configuration_evidence", configurationEvidence(commands));
+        if (!configured) {
+            stage.insert("configuration_error", driver.configurationError());
+            stage.insert("consent_required", driver.configurationNeedsConsent());
+        }
         auto snapshot = [&] {
             stage.insert("position_messages", positions);
             stage.insert("last_position", lastPosition);
@@ -848,14 +929,14 @@ int run(const Options& options)
                 cancellation.start();
                 int receiveCalls = 0;
                 GPSReceiveResult result;
+                // The watchdog can request a stop between calls. Let the driver report cancellation on the next receive.
                 do {
                     result = driver.receiveOutcome(2000ms);
                     ++receiveCalls;
                     if (recordReceive(result)) {
                         break;
                     }
-                } while (result.error != GPSProtocolError::Cancelled && !stop.isCancelled() && !evidence.fatalError() &&
-                         cancellation.elapsed() < options.cancelAfterMs + options.cancelSlackMs);
+                } while (result.error != GPSProtocolError::Cancelled && !evidence.fatalError() && cancellation.elapsed() < options.cancelAfterMs + options.cancelSlackMs);
                 const qint64 cancelMs = cancellation.elapsed();
                 operationDeadline.store(0);
                 const bool timely = !receiveFailed && stop.isCancelled() && !evidence.fatalError() && cancelMs < options.cancelAfterMs + options.cancelSlackMs;
@@ -931,11 +1012,12 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription("Opt-in native GPS receiver validation. Default action prints a plan and opens nothing.");
     parser.addHelpOption();
     parser.addOptions({
-        {{"a", "action"}, "plan|configure|suite|cancel", "action", "plan"},
+        {{"a", "action"}, "plan|inspect|configure|suite|cancel", "action", "plan"},
         {"transport", "scripted|serial|tcp", "transport", "scripted"},
         {"family", "ublox|trimble|septentrio|femto|unicore|quectel|passive", "family", "ublox"},
         {"role", "base|passive", "role", "base"},
         {"allow-reconfigure", "Authorize physical receiver writes and role changes"},
+        {"allow-survey-restart", "Allow discarding a retained u-blox survey on the first connection only"},
         {"allow-save", "Explicitly permit LG290P settings to be saved to flash and the receiver restarted"},
         {"compact-rtcm", "Request compact MSM4 instead of MSM7 RTCM observations from a supporting base"},
         {"output", "New JSON evidence path (atomic progress snapshots; never overwrites a previous run)", "path"},
@@ -960,7 +1042,7 @@ int main(int argc, char* argv[])
         {"cancel-slack-ms", "Time a cancelled receive may take to return after the request", "milliseconds", "500"},
         {"model", "Scripted receiver: f9p|m8p", "model", "f9p"},
         {"survey-state", "Scripted observations: fresh|retained|none", "state", "fresh"},
-        {"fault", "Scripted fault: none|nak|wrong-readback|cancel|rtcm-nak|rtcm-nak-cancel", "fault", "none"},
+        {"fault", "Scripted fault: none|survey-running|survey-complete|survey-silent|nak|wrong-readback|cancel|rtcm-nak|rtcm-nak-cancel", "fault", "none"},
     });
     if (!parser.parse(app.arguments())) {
         return output({{"outcome", "rejected"}, {"detail", parser.errorText()}}, 2);

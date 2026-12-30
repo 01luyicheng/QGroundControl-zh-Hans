@@ -8,6 +8,7 @@
 #include "VideoStreamController.h"
 #include "VideoTestHelpers.h"
 
+VideoManagerTestBase::VideoManagerTestBase() = default;
 VideoManagerTestBase::~VideoManagerTestBase() = default;
 
 void VideoManagerTestBase::init()
@@ -25,16 +26,15 @@ void VideoManagerTestBase::init()
     _facts->set(_videoSettings->rtspAutoReconnect(), true);
     _facts->set(_videoSettings->rtspTimeout(), 8);
     _facts->set(_videoSettings->uvcTileCameraAsMainPicture(), false);
+    _facts->set(_videoSettings->showAllCameras(), true);
+    _facts->set(_videoSettings->showAllStreams(), true);
 
     _videoManager = std::make_unique<VideoManager>();
     _videoManager->_receiverFactory = [](QObject* parent) { return new FakeVideoReceiver(parent); };
     _videoManager->_createVideoReceivers();
-    // A row of tiles with room for them all is shown, as when the video is the Fly View's main view.
-    _videoManager->setTileRoom(4);
+    _videoManager->setTilesShown(true);
     _primary = qobject_cast<FakeVideoReceiver*>(_videoManager->primaryStream()->receiver());
-    _thermal = qobject_cast<FakeVideoReceiver*>(_videoManager->thermalStream()->receiver());
     QVERIFY(_primary);
-    QVERIFY(_thermal);
     _settle();
     _resetCounters();
 }
@@ -42,7 +42,6 @@ void VideoManagerTestBase::init()
 void VideoManagerTestBase::cleanup()
 {
     _primary = nullptr;
-    _thermal = nullptr;
     _videoManager.reset();
     _facts.reset();
     _settle();

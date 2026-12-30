@@ -11,6 +11,7 @@
 #include "GstScoped.h"
 #include "QGCQVideoSinkController.h"
 #include "gstqgc/GstQgcSinkBin.h"
+#include "gstqgc/gstqgcqvideosink.h"
 
 namespace {
 
@@ -36,6 +37,8 @@ public:
 
     SinkBinHarness(const SinkBinHarness&) = delete;
     SinkBinHarness& operator=(const SinkBinHarness&) = delete;
+
+    GstElement* sink() const { return _sinkBin.qvideosink.get(); }
 
     bool isValid() const { return _harness != nullptr; }
 
@@ -136,7 +139,8 @@ void GstQgcSinkHarnessTest::_testBinAppliesOrientationTag()
     QVERIFY(frame.isValid());
     QCOMPARE(int(frame.rotation()), rotation);
     QCOMPARE(frame.mirrored(), mirrored);
+    QCOMPARE(GstQgc::sinkStreamOrientation(harness.sink()), std::pair(static_cast<QtVideo::Rotation>(rotation), mirrored));
     QCOMPARE(frame.size(), QSize(64, 48));
 }
 
-UT_REGISTER_TEST(GstQgcSinkHarnessTest, TestLabel::Unit)
+UT_REGISTER_TEST(GstQgcSinkHarnessTest)

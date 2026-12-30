@@ -54,6 +54,9 @@ CorrectionsConfig correctionsFromSettings(GPSCorrectionSettings* settings, FactR
     configuration.udpOutput.enabled = read(settings->rtcmUdpOutputEnabled()).toBool();
     configuration.udpOutput.address = read(settings->rtcmUdpOutputAddress()).toString().trimmed();
     configuration.udpOutput.port = read(settings->rtcmUdpOutputPort()).value<quint16>();
+    configuration.caster.enabled = read(settings->rtcmCasterEnabled()).toBool();
+    configuration.caster.port = read(settings->rtcmCasterPort()).value<quint16>();
+    configuration.caster.password = read(settings->rtcmCasterPassword()).toString();
     return configuration;
 }
 
@@ -65,9 +68,7 @@ NTRIPConfig ntripFromSettings(NTRIPSettings* settings, FactReader& read)
     configuration.filter.whitelist = read(settings->ntripWhitelist()).toString();
     configuration.gga.source = static_cast<NTRIPGgaReporter::PositionSource>(read(settings->ntripGgaPositionSource()).toInt());
     configuration.gga.interval = std::chrono::seconds(read(settings->ntripGgaIntervalSec()).toUInt());
-    configuration.version1Casters = read(settings->ntripVersion1Casters()).toString();
     configuration.requireVehicle = read(settings->ntripRequireVehicle()).toBool();
-    configuration.dataCapMB = read(settings->ntripDataCapMB()).toUInt();
     configuration.failover = read(settings->ntripFailoverEnabled()).toBool();
     // Read to be watched: the settings have parsed the stored list by the time a change reaches this binding.
     (void) read(settings->ntripSavedCasters());
@@ -83,19 +84,17 @@ GPSBaseStationConfig baseStationFromSettings(RTKSettings* settings, FactReader& 
 {
     using Mode = BaseModeDefinition::Mode;
     const auto mode = static_cast<Mode>(read(settings->useFixedBasePosition()).toInt());
-    const GPSBaseStationConfig::Fixed fixed{
-        .position = {.latitudeDegrees = read(settings->fixedBasePositionLatitude()).toDouble(),
-                     .longitudeDegrees = read(settings->fixedBasePositionLongitude()).toDouble(),
-                     .altitudeMeters = read(settings->fixedBasePositionAltitude()).toDouble()},
-        .accuracyMeters = read(settings->fixedBasePositionAccuracy()).toFloat()};
+    const auto site = settings->readFixedBasePosition(read);
     const GPSBaseStationConfig::SurveyIn surveyIn{
         .accuracyMeters = read(settings->surveyInAccuracyLimit()).toDouble(), .duration = std::chrono::seconds(read(settings->surveyInMinObservationDuration()).value<int64_t>())};
     const GPSBaseStationConfig::ReceiverAveraging averaging{.maximumDuration = std::chrono::seconds(read(settings->receiverAveragingDuration()).value<uint32_t>())};
 
-    GPSBaseStationConfig base{.compactObservations = read(settings->compactRtcmCorrections()).toBool()};
+    const auto constellations = GPSCorrectionConstellations::fromInt(read(settings->baseCorrectionConstellations()).toInt());
+    GPSBaseStationConfig base{
+        .compactObservations = read(settings->compactRtcmCorrections()).toBool(), .correctionConstellations = constellations & GPS_ALL_CORRECTION_CONSTELLATIONS};
     switch (mode) {
     case Mode::BaseFixed:
-        base.mode = fixed;
+        base.mode = GPSBaseStationConfig::Fixed{.position = {site.latitude, site.longitude, site.antennaAltitude()}, .accuracyMeters = static_cast<float>(site.accuracy)};
         break;
     case Mode::BaseReceiverAveraging:
         base.mode = averaging;
@@ -118,8 +117,11 @@ void readConnection(ReceiverConfig& configuration, Settings* settings, FactReade
     configuration.tcpHost = read(settings->tcpHost()).toString();
     configuration.tcpPort = read(settings->tcpPort()).toUInt();
     configuration.udpPort = read(settings->udpPort()).toUInt();
+    configuration.bluetoothAddress = read(settings->bluetoothAddress()).toString().trimmed().toUpper();
+    configuration.bluetoothName = read(settings->bluetoothName()).toString();
     configuration.serialDevice = read(settings->serialDevice()).toString();
     configuration.serialBaudRate = read(settings->serialBaudRate()).toUInt();
+    configuration.sendCorrections = read(settings->sendCorrections()).toBool();
 }
 
 ReceiverConfig receiverFromSettings(RTKSettings* settings, FactReader& read)
@@ -144,9 +146,10 @@ ReceiverConfig positionReceiverFromSettings(PositionReceiverSettings* settings, 
     return configuration;
 }
 
-PositionManager::SourceMode sourceModeFromSettings(RTKSettings* settings, FactReader& read)
+PositionConfig positionSourceFromSettings(RTKSettings* settings, FactReader& read)
 {
-    return static_cast<PositionManager::SourceMode>(read(settings->gcsPositionSource()).toInt());
+    return {
+        .sourceMode = static_cast<PositionManager::SourceMode>(read(settings->gcsPositionSource()).toInt()), .headingOffsetDegrees = read(settings->gcsHeadingOffset()).toDouble()};
 }
 
 /// The groups the ground station position is configured in.
@@ -159,17 +162,19 @@ struct PositionSettings
 /// A position receiver in use is the receiver source, connected or not.
 PositionConfig positionFromSettings(PositionSettings settings, FactReader& read)
 {
-    return {.sourceMode = sourceModeFromSettings(settings.source, read),
-            .receiver = read(settings.positionReceiver->enabled()).toBool() ? PositionManager::Receiver::Position : PositionManager::Receiver::Rtk};
+    PositionConfig configuration = positionSourceFromSettings(settings.source, read);
+    configuration.receiver = read(settings.positionReceiver->enabled()).toBool() ? PositionManager::Receiver::Position : PositionManager::Receiver::Rtk;
+    return configuration;
 }
 
 /// The log names whether these are set, never their values: credentials and the base station's location.
 bool redacted(const Fact* fact)
 {
     static const QSet<QString> names{
-        QString::fromLatin1(NTRIPSettings::ntripSavedCastersName),       QString::fromLatin1(NTRIPSettings::ntripPasswordName),
-        QString::fromLatin1(RTKSettings::fixedBasePositionLatitudeName), QString::fromLatin1(RTKSettings::fixedBasePositionLongitudeName),
-        QString::fromLatin1(RTKSettings::fixedBasePositionAltitudeName),
+        QString::fromLatin1(NTRIPSettings::ntripSavedCastersName),          QString::fromLatin1(NTRIPSettings::ntripPasswordName),
+        QString::fromLatin1(RTKSettings::fixedBasePositionLatitudeName),    QString::fromLatin1(RTKSettings::fixedBasePositionLongitudeName),
+        QString::fromLatin1(RTKSettings::fixedBasePositionAltitudeName),    QString::fromLatin1(RTKSettings::fixedBaseAntennaHeightName),
+        QString::fromLatin1(GPSCorrectionSettings::rtcmCasterPasswordName),
     };
     return names.contains(fact->name());
 }
@@ -233,7 +238,7 @@ QList<Fact*> GPSSettingsBindings::_boundFacts(PositionReceiverSettings* settings
 
 QList<Fact*> GPSSettingsBindings::_boundFacts(RTKSettings* settings)
 {
-    return readFacts(settings, receiverFromSettings) + readFacts(settings, sourceModeFromSettings);
+    return readFacts(settings, receiverFromSettings) + readFacts(settings, positionSourceFromSettings);
 }
 
 void GPSSettingsBindings::bindCorrections(GPSCorrectionSettings* settings, GPSCorrectionManager* corrections)
@@ -264,7 +269,6 @@ void GPSSettingsBindings::bindNtrip(NTRIPSettings* settings, NTRIPManager* ntrip
             settings->ntripPinnedCertificate()->setRawValue(pin);
         }
     });
-    QObject::connect(ntrip, &NTRIPManager::version1CastersChanged, ntrip, [settings](const QString& casters) { settings->ntripVersion1Casters()->setRawValue(casters); });
     bind(settings, ntripFromSettings, ntrip, &NTRIPManager::setConfiguration);
 }
 

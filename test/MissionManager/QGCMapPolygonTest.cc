@@ -4,7 +4,6 @@
 #include <QtCore/QRegularExpression>
 
 #include "CoordFixtures.h"
-#include "MultiSignalSpy.h"
 #include "QGCMapPolygon.h"
 #include "QGCQGeoCoordinate.h"
 #include "QmlObjectListModel.h"
@@ -338,4 +337,4 @@ void QGCMapPolygonTest::_testOffset()
 
 #include "UnitTest.h"
 
-UT_REGISTER_TEST(QGCMapPolygonTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(QGCMapPolygonTest)

@@ -4,13 +4,13 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <vector>
 
 #include <QtCore/QByteArray>
 #include <QtCore/QString>
 
 #include "GPSClock.h"
 #include "GPSCommand.h"
+#include "GPSConnectionErrors.h"
 #include "GPSProtocolEvent.h"
 #include "GPSReceiverConfig.h"
 #include "GPSReceiverReports.h"
@@ -31,14 +31,16 @@ struct GPSDriverSinks
     std::function<void(const GPSPositionReport&)> onPosition;
     std::function<void(const GPSSatelliteReport&)> onSatelliteInfo;
     /// One complete frame after configuration. Except for passive and Septentrio input, the base must be valid.
-    std::function<void(const QByteArray&)> onRTCM;
+    std::function<void(const GPSRTCMFrame&)> onRTCM;
     std::function<void(const GPSSurveyReport&)> onSurveyIn;
     /// The family a GPSType::automatic driver detected, before it configures the receiver. A passive driver reports
     /// the protocol its input carries once identified and whenever it changes: the family whose native protocol it
     /// decodes, or GPSType::passive for standard NMEA.
     std::function<void(GPSType)> onReceiverDetected;
-    /// The passive receiver has begun listening at this candidate rate.
-    std::function<void(unsigned baud, unsigned index, unsigned count)> onBaudProbeStarted;
+    /// A new stream starts before any of its bytes are decoded.
+    std::function<void()> onInputDiscontinuity;
+    /// Listening at a candidate rate (passive or automatic) or checking a specific receiver family.
+    std::function<void(unsigned baud, unsigned index, unsigned count, GPSType family)> onBaudProbeStarted;
 };
 
 /// Optional synchronous trace of the wire protocol, before the driver filters events for the sinks.
@@ -46,8 +48,11 @@ struct GPSDriverSinks
 /// and only until the next configuration or driver destruction.
 struct GPSDriverObserver
 {
+    /// Every finished command, including those of a failed configuration.
     std::function<void(const GPSConfigurationEvidence&)> commandFinished;
     std::function<void(const GPSProtocolEvent&)> decoded;
+    /// Every byte read from the receiver, before it is decoded.
+    std::function<void(std::span<const uint8_t>)> received;
     std::function<void(const GPSReceiverDetection&, unsigned requestedBaud)> detected;
     std::function<void(GPSProtocolRuntime&, unsigned requestedBaud, unsigned baud)> configured;
 };
@@ -90,35 +95,47 @@ public:
     /// Create and configure the underlying driver.
     bool configure();
 
+    /// The link rate after successful configuration, including a receiver's switch to its preferred rate.
+    [[nodiscard]] unsigned configuredBaudRate() const;
+
+    /// Polls a u-blox base without configuring it or starting a streaming session.
+    [[nodiscard]] std::optional<GPSSurveyInspection> inspectSurvey();
+
+    /// Makes a u-blox receiver report its own position: leaves base mode, turns position output on and accepts RTCM
+    /// corrections. Changes only the running configuration, never the saved one or the baud rate, and does not start
+    /// a streaming session.
+    [[nodiscard]] bool setUpPosition();
+
     /// Failures take precedence over reports in the same cycle; receiving before a successful configure() is
     /// InvalidArgument.
     [[nodiscard]] GPSReceiveResult receiveOutcome(std::chrono::milliseconds timeout);
 
-    /// Latest configure() attempt; remains available after failure. Caller-thread access only.
-    [[nodiscard]] const std::vector<GPSConfigurationEvidence>& configurationEvidence() const;
-
     /// Diagnostic from the latest configure() failure; cleared when a new attempt starts.
     [[nodiscard]] const QString& configurationError() const;
 
-    /// Whether the latest configure() failed because the receiver needs persistent changes the request did not allow.
-    [[nodiscard]] bool configurationNeedsConsent() const;
+    /// The reason for a failed configuration, or None before an attempt and after success.
+    [[nodiscard]] GPSConnectionError configurationFailure() const;
+    [[nodiscard]] bool configurationNeedsConsent() const { return configurationFailure() == GPSConnectionError::ConsentRequired; }
 
     /// Receiver model and firmware reported by the configured protocol; empty when unknown.
     [[nodiscard]] QString receiverIdentity() const;
 
 private:
+    bool _configure(GPSSurveyInspection* inspection, bool positionOutput = false);
     bool _configureDetected(GPSRuntimeIO io, GPSRuntimeObserver observer, unsigned baudrate);
     /// @a detected describes the detection that chose @a family; empty for a configured type.
     bool _configureFamily(const GPSReceiverFamily& family, GPSRuntimeIO io, GPSRuntimeObserver observer, const GPSConfig& config, unsigned baudrate, const QString& detected);
     void _publish(const GPSEventBatch& batch);
     void _dispatch(const GPSProtocolEvent& event);
     void _handle(const GPSIntegrityReport& report);
+    void _handle(const GPSHeadingReport& report);
     void _handle(const GPSDecodedPosition& report);
     void _handle(const GPSDecodedSatellites& report);
     void _handle(const GPSDecodedSatelliteUsage& report);
     void _handle(const GPSSurveyReport& report);
     void _handle(const GPSRTCMFrame& report);
     void _handle(const GPSInputProtocol& report);
+    void _clearInputState();
     void _handleSatellites(const GPSSatelliteReport& report);
     void _publishExpiredSatellites();
     void _publishSatellites(const GPSSatelliteReport& report);

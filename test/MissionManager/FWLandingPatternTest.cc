@@ -1,11 +1,11 @@
 #include "FWLandingPatternTest.h"
 
 #include <QtCore/QJsonArray>
+#include <QtCore/QJsonObject>
 
 #include "CameraSectionTest.h"
 #include "FixedWingLandingComplexItem.h"
 #include "Fixtures/TestFixtures.h"
-#include "MultiSignalSpy.h"
 
 using namespace TestFixtures;
 
@@ -90,4 +90,4 @@ void FWLandingPatternTest::_validateItem(FixedWingLandingComplexItem* newItem)
     QCOMPARE(newItem->valueSetIsDistance()->rawValue().toBool(), _fwItem->valueSetIsDistance()->rawValue().toBool());
 }
 
-UT_REGISTER_TEST(FWLandingPatternTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(FWLandingPatternTest)

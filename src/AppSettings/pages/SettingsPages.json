@@ -61,7 +61,7 @@
         {
             "name": "RTK Corrections",
             "qml": "RTKCorrectionsSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/globe.svg",
+            "icon": "qrc:/InstrumentValueIcons/station.svg",
             "pageDefinition": "RTKCorrections.SettingsUI.json"
         },
         {
@@ -91,14 +91,6 @@
             "visible": "QGroundControl.settingsManager.videoSettings.userVisible"
         },
         {
-            "comment": "Deprecated: kept at the bottom pending removal in favor of the GeoMap engine",
-            "name": "3D View",
-            "qml": "Viewer3DSettings.qml",
-            "icon": "qrc:/qml/QGroundControl/Viewer3D/City3DMapIcon.svg",
-            "pageDefinition": "Viewer3D.SettingsUI.json",
-            "visible": "QGroundControl.settingsManager.viewer3DSettings.userVisible"
-        },
-        {
             "divider": true
         },
         {
@@ -113,7 +105,7 @@
             "name": "Mock Link",
             "qml": "MockLink.qml",
             "icon": "qrc:/InstrumentValueIcons/drone.svg",
-            "visible": "ScreenTools.isDebug"
+            "visible": "QGroundControl.mockLinkAvailable"
         },
         {
             "name": "Debug",

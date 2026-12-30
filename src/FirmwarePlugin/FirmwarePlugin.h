@@ -4,6 +4,7 @@
 #include <QtCore/QMap>
 #include <QtCore/QString>
 #include <QtCore/QVariantList>
+#include <QtCore/QVersionNumber>
 #include <QtPositioning/QGeoCoordinate>
 
 #include "FollowMe.h"
@@ -94,11 +95,12 @@ public:
     /// new names to old names at each step. If the name is not found in any remap table it passes
     /// through unchanged, so remapping is always safe to run.
     ///
-    /// To bypass remapping (e.g. when checking parameterExists for a specific old or new name to
-    /// decide which unit conversion to apply), prefix the name with "noremap.".
+    /// Only list a rename whose value carries over unchanged. The remapped name is read and written with the new name's
+    /// metadata, so a rename that also changed units, scale or meaning would show and write wrong values: code must use
+    /// such a parameter's real name for the vehicle's version.
     ///
     /// Remap table entries map new_name -> old_name for the version in which the rename occurred.
-    /// For example: remapV4_0["TUNE_MIN"] = "TUNE_LOW" means TUNE_LOW was renamed to TUNE_MIN in 4.0.
+    /// For example: remapV4_7["PSC_D_POS_P"] = "PSC_POSZ_P" means PSC_POSZ_P was renamed to PSC_D_POS_P in 4.7.
 
     /// Maps from one parameter name to another (new_name -> old_name for a given version)
     ///     key:    current (new) parameter name
@@ -373,6 +375,13 @@ public:
 
     /// Convert from HIGH_LATENCY2.custom_mode value to correct 32 bit value.
     virtual uint32_t highLatencyCustomModeTo32Bits(uint16_t hlCustomMode) const { return hlCustomMode; }
+
+    /// Oldest firmware version which is supported. Null if the firmware has no minimum version.
+    /// This is a fixed version which is raised on purpose, not a rolling window.
+    virtual QVersionNumber minimumSupportedVersion() const { return QVersionNumber(); }
+
+    /// Warns the user if the vehicle firmware is older than minimumSupportedVersion, or its version is unknown.
+    void checkMinimumSupportedVersion(const Vehicle* vehicle) const;
 
     /// Used to check if running firmware is latest stable version.
     virtual void checkIfIsLatestStable(Vehicle* vehicle) const;

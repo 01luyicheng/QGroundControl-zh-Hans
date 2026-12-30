@@ -37,6 +37,14 @@ in a rule fails CI on a violation. Full list with code examples:
 - **No `QTest::ignoreMessage`** in tests — use `expectLogMessage`/`ignoreLogMessage` (`check-no-qtest-ignore-message`).
 - **No fixed-delay `QTest::qWait(<n>)`** — use `QTRY_*_WITH_TIMEOUT` or `QSignalSpy::wait` (`check-no-fixed-qwait`).
 - **Comments** — prefer self-documenting code; comment only non-obvious intent, constraints, or workarounds.
+- **Tests** — before writing one, look for an existing suite, base class, fixture, or helper to extend, and leave
+  the tests you touch simpler than you found them. Turn near-copies into data rows, move setup that a second suite
+  needs into the [test framework](test/README.md), drop checks another test already makes, and wait on conditions,
+  not real timeouts. Condensing must not lose coverage: each test still has to fail when its behavior breaks.
+- **READMEs** — keep them minimal: what it is, the command to run, and constraints the code can't show. Leave out
+  code narration, option lists `--help` prints, history, measurements, and test-by-test descriptions; link to another
+  doc instead of repeating it. Most changes need no README edit. When one does, change the existing text rather than
+  appending, and don't create a new README unless asked.
 
 ## Critical Files (Read First!)
 
@@ -67,13 +75,15 @@ src/
 ## Build & Test Commands
 
 The `just` recipes are the canonical workflow — see [tools/README.md](tools/README.md) for the full list. They
-configure and build `build/` with the `default*` preset for `BUILD_TYPE` (default `Debug`, tests enabled).
+configure and build the `default*` preset for `BUILD_TYPE`: `Debug` (the default, tests enabled) in `build/`, the
+others in `build/default-<type>/`.
 
 ```bash
 just qt                 # install the pinned Qt into ~/Qt; does nothing when configure already finds it
 just configure          # CMake configure through the default preset
 just build              # incremental build; uses all cores (override with JOBS=N)
 just test               # ctest --preset default, LABELS="Unit|Integration" EXCLUDE="Flaky|Network"
+just test-release       # configure, build and test the Release build CI tests (Linux)
 just lint               # prek run --all-files (the pre-commit hooks)
 just lint-docs          # only the docs hooks, on docs/en pages (pass --changed for branch changes)
 just test-python        # pytest for tools/tests with CI's dependency groups (CI script tests in tools/tests/ci)
@@ -88,8 +98,9 @@ just info               # print configured versions (Qt, CMake minimum, GStreame
   `build/Debug/QGroundControl --unittest:<name>` (Linux path); run `just test` on the final pass.
 - **Match CI** — Linux CI runs the `Unit` and then the `Integration` label as separate CTest runs, excluding
   `Flaky|Network`, in the `Linux-coverage` and `Linux-sanitizers` (ASan + UBSan; also excludes `NoSanitizer`)
-  presets. Reproduce a sanitizer failure with `cmake --workflow --preset Linux-sanitizers` (needs `QT_ROOT_DIR`)
-  and coverage with `just coverage`. CI lints only the files changed from the PR base, like
+  presets, and in Release (`Linux-release-tests`). Reproduce a sanitizer failure with
+  `cmake --workflow --preset Linux-sanitizers` (needs `QT_ROOT_DIR`) and coverage with `just coverage`. CI lints
+  only the files changed from the PR base, like
   `uv run --frozen --project tools --group dev python tools/pre_commit.py --changed`.
   See [.github/ci-overview.md](.github/ci-overview.md#a-check-failed) for the rest.
 

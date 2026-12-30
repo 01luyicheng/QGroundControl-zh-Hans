@@ -12,4 +12,9 @@ private slots:
     void _testPartialOutput();
     void _testEmpty();
     void _testSequenceAdvances();
+    void _testSlowLinkSkipsEpochs_data();
+    void _testSlowLinkSkipsEpochs();
+    void _testSlowLinkBoundsOversizedEpoch();
+    void _testLinkReportsBacklog_data();
+    void _testLinkReportsBacklog();
 };

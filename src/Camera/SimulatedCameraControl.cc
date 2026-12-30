@@ -54,7 +54,7 @@ SimulatedCameraControl::~SimulatedCameraControl()
 
 QString SimulatedCameraControl::recordTimeStr() const
 {
-    return QTime(0, 0).addMSecs(static_cast<int>(recordTime())).toString("hh:mm:ss");
+    return recordTimeToString(recordTime());
 }
 
 void SimulatedCameraControl::setCameraMode(CameraMode cameraMode)
@@ -248,10 +248,5 @@ void SimulatedCameraControl::setPhotoCaptureMode(MavlinkCameraControlInterface::
 {
     if (photoCaptureMode == PHOTO_CAPTURE_TIMELAPSE) {
         qCWarning(SimulatedCameraControlLog) << "Time lapse capture not supported by simulated camera";
-        return;
-    }
-    if (_photoCaptureMode != photoCaptureMode) {
-        _photoCaptureMode = photoCaptureMode;
-        emit photoCaptureModeChanged();
     }
 }

@@ -19,7 +19,7 @@ if(TARGET QGCAndroidSerialTestBackend)
 endif()
 
 set(_qgc_gps_core_suites
-    GPSReceiverWorkerTest
+    LIGHTWEIGHT
     Common/GPSProtocolMathTest
     Common/GPSReceiverConfigTest
     NMEA/NMEASentenceTest
@@ -27,6 +27,7 @@ set(_qgc_gps_core_suites
     RTCM/RTCMConformanceTest
     Transport/GPSCancellationTest
     Transport/GPSRecordingTransportTest
+    Transport/GPSRelayTransportTest
     Transport/GPSStreamTransportTest
     Transport/GPSTransportContractTest
     Transport/TCPGPSTransportTest
@@ -47,6 +48,8 @@ set(_qgc_gps_core_suites
     Protocols/SBF/SBFProtocolTest
     Protocols/UBX/UBXProtocolTest
     Protocols/Unicore/UnicoreProtocolTest
+    SEPARATE
+    GPSReceiverWorkerTest
 )
 if(NOT QGC_NO_SERIAL_LINK)
     list(APPEND _qgc_gps_core_suites Transport/SerialGPSTransportTest)

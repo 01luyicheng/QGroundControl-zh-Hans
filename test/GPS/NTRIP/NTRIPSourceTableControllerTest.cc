@@ -15,7 +15,7 @@
 #include "ManualScheduler.h"
 #include "NTRIP/Support/NTRIPTestHelpers.h"
 #include "NTRIP/Support/ScriptedNTRIPCaster.h"
-#include "NTRIPConfiguration.h"
+#include "NTRIPConnectionConfig.h"
 #include "NTRIPHttpCodec.h"
 #include "NTRIPHttpSession.h"
 #include "NTRIPSourceTable.h"
@@ -775,4 +775,4 @@ void NTRIPSourceTableControllerTest::_mountpointFilterNarrowsTheModel()
     QCOMPARE(model->rowCount(), 2);
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(NTRIPSourceTableControllerTest, TestLabel::Unit)
+UT_REGISTER_TEST(NTRIPSourceTableControllerTest)

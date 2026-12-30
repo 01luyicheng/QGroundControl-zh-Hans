@@ -3,8 +3,6 @@
 #include <memory>
 
 #include <QtCore/QMetaObject>
-#include <QtQml/QQmlComponent>
-#include <QtQml/QQmlEngine>
 
 namespace {
 
@@ -42,15 +40,8 @@ void PreFlightCheckModelTest::_groupLocks()
     QFETCH(bool, firstEnabled);
     QFETCH(bool, secondEnabled);
 
-    QQmlEngine engine;
-    engine.addImportPath(QStringLiteral("qrc:/qml"));
-    QQmlComponent component(&engine);
-    component.setData(kModelQml, QUrl());
-    QVariantMap properties;
-    properties.insert(QStringLiteral("enforceOrder"), enforceOrder);
-    properties.insert(QStringLiteral("prerequisitesPassed"), prerequisitesPassed);
-    const std::unique_ptr<QObject> model(component.createWithInitialProperties(properties));
-    QVERIFY2(model, qPrintable(component.errorString()));
+    const auto model = createQml(QByteArray(kModelQml), {{QStringLiteral("enforceOrder"), enforceOrder}, {QStringLiteral("prerequisitesPassed"), prerequisitesPassed}});
+    QVERIFY(model);
 
     QVERIFY(QMetaObject::invokeMethod(model.get(), "updateGroupLocks"));
 
@@ -62,4 +53,4 @@ void PreFlightCheckModelTest::_groupLocks()
     QCOMPARE(second->property("enabled").toBool(), secondEnabled);
 }
 
-UT_REGISTER_TEST(PreFlightCheckModelTest, TestLabel::Unit)
+UT_REGISTER_TEST(PreFlightCheckModelTest)

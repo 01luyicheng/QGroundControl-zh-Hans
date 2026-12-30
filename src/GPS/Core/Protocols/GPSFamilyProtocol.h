@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -37,10 +38,19 @@ struct GPSConfig
 {
     GPSBaseStationConfig base{};
     bool allowPersistentChanges = false;
+    GPSSurveyAction surveyAction = GPSSurveyAction::Protect;
     /// A rate receiver detection just found the receiver at. When configure() gets no rate, a baud search
     /// (GPSCommandChannel::detectBaud()) tries this rate first, even one the family does not list, and a family
     /// without one runs the link at it (linkBaud()).
     unsigned detectedBaud = 0;
+    /// A past rate may move to the front of a scan but cannot set the rate of a fixed link.
+    unsigned preferredBaud = 0;
+    /// A u-blox survey inspection stops after the status polls, before any configuration.
+    GPSSurveyInspection* inspection = nullptr;
+    /// A family that reads the model fails another one before its first write (GPSCommandChannel::acceptModel()).
+    GPSKnownReceiver expected{};
+    /// Makes a u-blox receiver report its own position instead of configuring a base (GPSDriver::setUpPosition()).
+    bool positionOutput = false;
 
     /// The rate a family without a baud search runs the link at: @a requested, else detectedBaud, else @a fallback.
     [[nodiscard]] unsigned linkBaud(unsigned requested, unsigned fallback) const { return requested ? requested : detectedBaud ? detectedBaud : fallback; }
@@ -72,6 +82,7 @@ class GPSDecodeContext
 public:
     Q_DISABLE_COPY(GPSDecodeContext)
 
+    /// Receipt of the input being decoded, or the current clock when flushing without input.
     [[nodiscard]] uint64_t nowUs() const;
 
     [[nodiscard]] GPSStreamDemux& stream();
@@ -105,6 +116,13 @@ public:
         _batch.updates |= GPSReceiveUpdate::Activity;
     }
 
+    /// Publishes the heading of a dual-antenna receiver; NaN withdraws the last one.
+    void publishHeading(double degrees, double accuracyDegrees = std::numeric_limits<double>::quiet_NaN())
+    {
+        _batch.events.emplace_back(GPSHeadingReport{.timestampUs = nowUs(), .degrees = degrees, .accuracyDegrees = accuracyDegrees});
+        _batch.updates |= GPSReceiveUpdate::Activity;
+    }
+
     /// Stamps @a status with the receipt time and publishes a copy. Survey progress is not an update flag.
     void publishSurvey(GPSSurveyReport& status)
     {
@@ -123,9 +141,9 @@ public:
         publishSurvey(status);
     }
 
-    void publishRTCM(std::span<const uint8_t> frame)
+    void publishRTCM(const GPSFrame& frame)
     {
-        _batch.events.emplace_back(GPSRTCMFrame{QByteArrayView(frame).toByteArray()});
+        _batch.events.emplace_back(GPSRTCMFrame{QByteArrayView(frame.bytes).toByteArray(), frame.receivedAtUs});
         _batch.updates |= GPSReceiveUpdate::Activity;
     }
 
@@ -170,6 +188,7 @@ private:
     }
 
     GPSCommandChannel& _channel;
+    std::optional<uint64_t> _receivedAtUs;
     GPSEventBatch _batch;
 };
 
@@ -211,6 +230,9 @@ public:
 
     /// Publishes time-driven output before each decode, such as expired epochs.
     virtual void flush(GPSDecodeContext& context) { Q_UNUSED(context) }
+
+    /// Forget decoder state when a receive-only transport changes senders or drops input.
+    virtual void inputDiscontinuity() {}
 
     /// Whether the receiver runs as the latest configure() set it up, such as a base sending corrections; false before
     /// and while configuring. The runtime reports a receiver with a sticky failure as not ready.

@@ -7,13 +7,11 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QMimeDatabase>
 #include <QtCore/QMultiMap>
-#include <QtCore/QMutexLocker>
 #include <QtCore/QSet>
 
 #include "DataFlashParser.h"
 #include "ExifParser.h"
 #include "GeoTagImageModel.h"
-#include "QGCCompression.h"
 #include "QGCFileHelper.h"
 #include "QGCLoggingCategory.h"
 #include "ULogParser.h"
@@ -983,7 +981,7 @@ GeoTagController::TagResult GeoTagController::_tagImage(const TagTask& task)
 QByteArray GeoTagController::_readImageCached(const QString& path, QString* errorString)
 {
     {
-        QMutexLocker locker(&_bufferMutex);
+        QGCMutexLocker locker(_bufferMutex);
         auto it = _imageBuffers.constFind(path);
         if (it != _imageBuffers.constEnd()) {
             return it.value();
@@ -992,7 +990,7 @@ QByteArray GeoTagController::_readImageCached(const QString& path, QString* erro
 
     // Read from disk (outside lock to allow parallel reads)
     QString error;
-    QByteArray data = QGCCompression::readFile(path, &error);
+    QByteArray data = QGCFileHelper::readFile(path, &error);
 
     if (data.isEmpty()) {
         if (errorString) {
@@ -1003,7 +1001,7 @@ QByteArray GeoTagController::_readImageCached(const QString& path, QString* erro
 
     // Cache the data
     {
-        QMutexLocker locker(&_bufferMutex);
+        QGCMutexLocker locker(_bufferMutex);
         _imageBuffers.insert(path, data);
     }
 
@@ -1019,7 +1017,7 @@ void GeoTagController::_evictUnmatchedImages()
         }
     }
 
-    QMutexLocker locker(&_bufferMutex);
+    QGCMutexLocker locker(_bufferMutex);
     auto it = _imageBuffers.begin();
     while (it != _imageBuffers.end()) {
         if (!matchedPaths.contains(it.key())) {
@@ -1034,6 +1032,6 @@ void GeoTagController::_evictUnmatchedImages()
 
 void GeoTagController::_clearImageCache()
 {
-    QMutexLocker locker(&_bufferMutex);
+    QGCMutexLocker locker(_bufferMutex);
     _imageBuffers.clear();
 }

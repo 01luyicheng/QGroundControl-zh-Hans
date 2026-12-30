@@ -5,7 +5,6 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QScopeGuard>
-#include <QtCore/QTemporaryDir>
 #include <QtCore/QtEndian>
 #include <QtTest/QSignalSpy>
 
@@ -14,6 +13,7 @@
 #endif
 
 #include "AppSettings.h"
+#include "FileFixtures.h"
 #include "LinkManager.h"
 #include "LogReplayLink.h"
 #include "MAVLinkLib.h"
@@ -45,13 +45,6 @@ void removeFiles(QDir dir, const char* filter)
     for (const QString& file : files) {
         QVERIFY(dir.remove(file));
     }
-}
-
-void createFile(const QString& filePath)
-{
-    QFile file(filePath);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QCOMPARE(file.write("foo"), 3);
 }
 
 }  // namespace
@@ -90,7 +83,7 @@ void MavlinkLogTest::cleanup()
 
 void MavlinkLogTest::_connectAndArm()
 {
-    _connectMockLink();
+    QVERIFY_NO_FAILURE(_connectMockLink());
     Vehicle* const vehicle = MultiVehicleManager::instance()->activeVehicle();
     QVERIFY(vehicle);
     vehicle->setArmedShowError(true);
@@ -111,7 +104,7 @@ void MavlinkLogTest::_disconnectNotArmed_test()
 
     SettingsManager::instance()->mavlinkSettings()->telemetrySaveNotArmed()->setRawValue(saveNotArmed);
 
-    _connectMockLink();
+    QVERIFY_NO_FAILURE(_connectMockLink());
     QVERIFY_TRUE_WAIT((telemetryLogNames(inProgressTelemetryLogFilter).count() + telemetryLogNames(savedTelemetryLogFilter).count()) == 1, TestTimeout::mediumMs());
     _disconnectMockLink();
 
@@ -128,10 +121,7 @@ void MavlinkLogTest::_armedLogSavedWhileConnected_test()
     const auto restoreUmask = qScopeGuard([previousUmask] { (void) ::umask(previousUmask); });
 #endif
 
-    _connectAndArm();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectAndArm());
 
     // The log already has its final name, so a crash from here on needs no recovery.
     QVERIFY_TRUE_WAIT(telemetryLogNames(savedTelemetryLogFilter).count() == 1, TestTimeout::mediumMs());
@@ -165,10 +155,7 @@ void MavlinkLogTest::_saveTurnedOnWhileConnected_test()
 {
     SettingsManager::instance()->mavlinkSettings()->telemetrySave()->setRawValue(false);
 
-    _connectAndArm();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectAndArm());
     QCOMPARE(telemetryLogNames(inProgressTelemetryLogFilter).count(), 1);
     QCOMPARE(telemetryLogNames(savedTelemetryLogFilter).count(), 0);
 
@@ -182,10 +169,7 @@ void MavlinkLogTest::_saveTurnedOnWhileConnected_test()
 
 void MavlinkLogTest::_saveTurnedOffWhileConnected_test()
 {
-    _connectAndArm();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectAndArm());
     QVERIFY_TRUE_WAIT(telemetryLogNames(savedTelemetryLogFilter).count() == 1, TestTimeout::mediumMs());
 
     SettingsManager::instance()->mavlinkSettings()->telemetrySave()->setRawValue(false);
@@ -208,13 +192,8 @@ void MavlinkLogTest::_replayArmedStateNotInherited_test()
         uint8_t buffer[MAVLINK_MAX_PACKET_LEN]{};
         (void) tlog.append(reinterpret_cast<const char*>(buffer), mavlink_msg_to_send_buffer(buffer, &message));
     }
-    QTemporaryDir replayDir;
-    QVERIFY(replayDir.isValid());
-    const QString replayLogPath = replayDir.filePath(QStringLiteral("replay.tlog"));
-    QFile replayLog(replayLogPath);
-    QVERIFY(replayLog.open(QIODevice::WriteOnly));
-    QCOMPARE(replayLog.write(tlog), tlog.size());
-    replayLog.close();
+    const QString replayLogPath = tempFilePath(QStringLiteral("replay.tlog"));
+    QVERIFY(TestFixtures::writeFile(replayLogPath, tlog));
 
     auto* const replayConfig = new LogReplayConfiguration(QStringLiteral("MavlinkLogTestReplay"));
     replayConfig->setLogFilename(replayLogPath);
@@ -241,10 +220,7 @@ void MavlinkLogTest::_replayArmedStateNotInherited_test()
     QVERIFY(pausedSpy.wait(TestTimeout::mediumMs()));
     QCOMPARE(heartbeatSpy.count(), 2);
 
-    _connectMockLink();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectMockLink());
     QVERIFY(!_vehicle->armed());
     QCOMPARE(telemetryLogNames(inProgressTelemetryLogFilter).count(), 1);
     QCOMPARE(telemetryLogNames(savedTelemetryLogFilter).count(), 0);
@@ -252,10 +228,7 @@ void MavlinkLogTest::_replayArmedStateNotInherited_test()
 
 void MavlinkLogTest::_foreignArmedHeartbeatIgnored_test()
 {
-    _connectMockLink();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(_connectMockLink());
     QVERIFY(!_vehicle->armed());
     QCOMPARE(telemetryLogNames(inProgressTelemetryLogFilter).count(), 1);
 
@@ -282,7 +255,7 @@ void MavlinkLogTest::_saveDirectoryMissing_test()
     QVERIFY(QDir(saveDirPath).removeRecursively());
 
     expectAppMessage(QRegularExpression(QStringLiteral("Telemetry log save path is not valid\\. Telemetry save directory .* does not exist")));
-    _connectMockLink();
+    QVERIFY_NO_FAILURE(_connectMockLink());
     verifyExpectedLogMessage();
 
     // Recording starts once the directory is back, without reconnecting.
@@ -294,11 +267,11 @@ void MavlinkLogTest::_savedNameCollision_test()
 {
     // With saving off the log keeps its in-progress name, which gives the start time to collide with.
     SettingsManager::instance()->mavlinkSettings()->telemetrySave()->setRawValue(false);
-    _connectMockLink();
+    QVERIFY_NO_FAILURE(_connectMockLink());
     QCOMPARE(telemetryLogNames(inProgressTelemetryLogFilter).count(), 1);
     const QString startTimeString = QFileInfo(telemetryLogNames(inProgressTelemetryLogFilter).first()).baseName();
     const QString existingLogName = startTimeString + QStringLiteral(".tlog");
-    createFile(telemetrySaveDir().filePath(existingLogName));
+    QVERIFY(TestFixtures::writeFile(telemetrySaveDir().filePath(existingLogName), "foo"));
 
     SettingsManager::instance()->mavlinkSettings()->telemetrySaveNotArmed()->setRawValue(true);
     SettingsManager::instance()->mavlinkSettings()->telemetrySave()->setRawValue(true);
@@ -312,8 +285,8 @@ void MavlinkLogTest::_savedNameCollision_test()
 void MavlinkLogTest::_removeOrphanedLogFiles_test()
 {
     const QString savedLogName = QStringLiteral("2024-03-05 10-20-30.tlog");
-    createFile(telemetrySaveDir().filePath(savedLogName));
-    createFile(telemetrySaveDir().filePath(QStringLiteral("2024-03-05 11-20-30.tlog.inprogress")));
+    QVERIFY(TestFixtures::writeFile(telemetrySaveDir().filePath(savedLogName), "foo"));
+    QVERIFY(TestFixtures::writeFile(telemetrySaveDir().filePath(QStringLiteral("2024-03-05 11-20-30.tlog.inprogress")), "foo"));
 
     MAVLinkProtocol::removeOrphanedLogFiles();
 
@@ -321,4 +294,4 @@ void MavlinkLogTest::_removeOrphanedLogFiles_test()
     QCOMPARE(telemetryLogNames(inProgressTelemetryLogFilter).count(), 0);
 }
 
-UT_REGISTER_TEST(MavlinkLogTest, TestLabel::Integration, TestLabel::AnalyzeView, TestLabel::Vehicle, TestLabel::Serial)
+UT_REGISTER_TEST(MavlinkLogTest)

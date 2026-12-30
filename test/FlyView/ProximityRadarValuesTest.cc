@@ -1,7 +1,7 @@
 #include "ProximityRadarValuesTest.h"
 
-#include <QtQml/QQmlComponent>
-#include <QtQml/QQmlEngine>
+#include <memory>
+
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
@@ -13,34 +13,12 @@
 
 void ProximityRadarValuesTest::_testRadarValues()
 {
-    QVERIFY2(!_mockLink, "MockLink already connected");
+    QVERIFY_NO_FAILURE(_connectMockLink([] { return MockLink::startPX4MockLink(MockConfiguration::OptionEnableProximity); }, WaitFor::Vehicle));
 
-    QSignalSpy activeVehicleSpy(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged);
-    QVERIFY(activeVehicleSpy.isValid());
-
-    _mockLink = MockLink::startPX4MockLink(MockConfiguration::OptionEnableProximity);
-    QVERIFY(_mockLink);
-
-    QVERIFY_SIGNAL_WAIT(activeVehicleSpy, TestTimeout::longMs());
-    _vehicle = MultiVehicleManager::instance()->activeVehicle();
-    QVERIFY(_vehicle);
-
-    QQmlEngine engine;
-    engine.addImportPath(QStringLiteral("qrc:/qml"));
-    QQmlComponent component(&engine);
-    component.setData(R"(
-        import QtQuick
-        import QGroundControl.FlyView
-
-        ProximityRadarValues {}
-    )",
-                      QUrl());
-    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
-
-    const QScopedPointer<QObject> radarValues(component.createWithInitialProperties({{QStringLiteral("vehicle"), QVariant::fromValue(_vehicle)}}));
+    const auto radarValues = createQml(QByteArray("import QGroundControl.FlyView\nProximityRadarValues { }"), {{QStringLiteral("vehicle"), QVariant::fromValue(_vehicle)}});
     QVERIFY(radarValues);
 
-    QSignalSpy rotationSpy(radarValues.data(), SIGNAL(rotationValueChanged()));
+    QSignalSpy rotationSpy(radarValues.get(), SIGNAL(rotationValueChanged()));
     QVERIFY(rotationSpy.isValid());
 
     // DISTANCE_SENSOR messages are sent from the 1Hz task loop
@@ -69,8 +47,6 @@ void ProximityRadarValuesTest::_testRadarValues()
     FactGroup* const distanceSensors = _vehicle->distanceSensorFactGroup();
     QVERIFY(distanceSensors);
     QCOMPARE(radarValues->property("maxDistance").toDouble(), distanceSensors->getFact(QStringLiteral("maxDistance"))->cookedValue().toDouble());
-
-    _disconnectMockLink();
 }
 
-UT_REGISTER_TEST(ProximityRadarValuesTest, TestLabel::Integration, TestLabel::Vehicle)
+UT_REGISTER_TEST(ProximityRadarValuesTest)

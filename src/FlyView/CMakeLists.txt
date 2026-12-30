@@ -19,19 +19,27 @@ qt_add_qml_module(
         FlyViewAdditionalActionsList.qml
         FlyViewAdditionalActionsPanel.qml
         FlyViewAdditionalCustomActionsList.qml
+        FlyViewBaseStation.qml
         FlyViewBottomRightRowLayout.qml
+        FlyViewCameraStrip.qml
+        FlyViewCameraZoomControl.qml
         FlyViewCustomLayer.qml
-        FlyViewGeoMap.qml
-        FlyViewGeoMapAdapter.qml
-        FlyViewGeoMapChrome.qml
-        FlyViewGeoProximityRadar.qml
         FlyViewInstrumentPanel.qml
+        FlyViewGotoMarker.qml
         FlyViewGripperButton.qml
         FlyViewGripperDropPanel.qml
+        FlyViewMap.qml
+        FlyViewMapAdapter.qml
+        FlyViewMapChrome.qml
         FlyViewMapClickDropPanel.qml
         FlyViewMissionCompleteDialog.qml
+        FlyViewMissionItems.qml
         FlyViewOccluders.qml
         FlyViewOccluderViewer.qml
+        FlyViewOrbitVisuals.qml
+        FlyViewProximityRadar.qml
+        FlyViewROIMarker.qml
+        FlyViewTiles.qml
         FlyViewToolStrip.qml
         FlyViewToolStripActionList.qml
         FlyViewTopRightColumnLayout.qml

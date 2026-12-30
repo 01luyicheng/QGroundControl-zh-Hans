@@ -3,11 +3,16 @@
 #include <cmath>
 #include <cstring>
 
+#include <QtCore/QPointer>
+#include <QtCore/QSizeF>
+#include <QtCore/QtMath>
+
 #include "AppMessages.h"
 #include "Gimbal.h"
 #include "GimbalControllerSettings.h"
 #include "MAVLinkLib.h"
 #include "MAVLinkProtocol.h"
+#include "MavlinkCameraControlInterface.h"
 #include "ParameterManager.h"
 #include "QGCCameraManager.h"
 #include "QGCLoggingCategory.h"
@@ -27,6 +32,7 @@ GimbalController::GimbalController(Vehicle* vehicle)
 
     (void) connect(_vehicle, &Vehicle::initialConnectComplete, this, &GimbalController::_initialConnectCompleted, Qt::UniqueConnection);
     (void) connect(_vehicle, &Vehicle::mavlinkMessageReceived, this, &GimbalController::_mavlinkMessageReceived);
+    (void) connect(_vehicle, &Vehicle::cameraManagerChanged, this, &GimbalController::_cameraManagerChanged);
 
     _rateSenderTimer.setInterval(QGC::runningUnitTests() ? kTestRateResendIntervalMs : kRateResendIntervalMs);
     (void) connect(&_rateSenderTimer, &QTimer::timeout, this, &GimbalController::_rateSenderTimeout);
@@ -51,9 +57,110 @@ void GimbalController::setActiveGimbal(Gimbal* gimbal)
 
     if (gimbal != _activeGimbal) {
         qCDebug(GimbalControllerLog) << "Set active gimbal:" << gimbal;
+        if (_activeGimbalTurning) {
+            // Rates go to the active gimbal only: the former one would get no stop.
+            _endRates();
+            _sendGimbalAttitudeRates(_activeGimbal, 0.0f, 0.0f);
+            // The message has no acknowledgement and may get lost.
+            for (const int repeat : {1, 2}) {
+                QTimer::singleShot(repeat * kStopRepeatIntervalMs, this, [this, former = QPointer<Gimbal>(_activeGimbal)] {
+                    if (former && (former != _activeGimbal)) {
+                        _sendGimbalAttitudeRates(former, 0.0f, 0.0f);
+                    }
+                });
+            }
+        }
         _activeGimbal = gimbal;
         emit activeGimbalChanged();
     }
+}
+
+void GimbalController::_cameraManagerChanged()
+{
+    if (QGCCameraManager* const cameraManager = _vehicle->cameraManager()) {
+        (void) connect(cameraManager, &QGCCameraManager::currentCameraChanged, this, &GimbalController::_currentCameraChanged);
+        (void) connect(cameraManager, &QGCCameraManager::cameraLabelsChanged, this, &GimbalController::gimbalLabelsChanged);
+    }
+}
+
+void GimbalController::_currentCameraChanged()
+{
+    if (Gimbal* const gimbal = _gimbalOf(_vehicle->cameraManager()->currentCameraInstance())) {
+        setActiveGimbal(gimbal);
+    }
+}
+
+Gimbal* GimbalController::_gimbalOf(const MavlinkCameraControlInterface* camera) const
+{
+    if (!camera || (camera->gimbalDeviceId() == 0)) {
+        return nullptr;
+    }
+    Gimbal* found = nullptr;
+    bool ambiguous = false;
+    for (int i = 0; i < _gimbals->count(); i++) {
+        auto* const gimbal = _gimbals->value<Gimbal*>(i);
+        if (gimbal->deviceId()->rawValue().toUInt() != camera->gimbalDeviceId()) {
+            continue;
+        }
+        if (gimbal->managerCompid()->rawValue().toInt() == camera->compID()) {
+            return gimbal;
+        }
+        // Several managers may each have a gimbal with an id from 1 to 6.
+        ambiguous = (found != nullptr);
+        found = gimbal;
+    }
+    return ambiguous ? nullptr : found;
+}
+
+QStringList GimbalController::_cameraNames(const Gimbal* gimbal) const
+{
+    QStringList names;
+    if (QGCCameraManager* const cameraManager = _vehicle->cameraManager()) {
+        for (int i = 0; i < cameraManager->cameras()->count(); i++) {
+            const auto* const camera = cameraManager->cameras()->value<MavlinkCameraControlInterface*>(i);
+            if (camera && (_gimbalOf(camera) == gimbal)) {
+                names.append(cameraManager->cameraLabel(camera));
+            }
+        }
+    }
+    return names;
+}
+
+int GimbalController::activeGimbalIndex() const
+{
+    return _gimbals->indexOf(_activeGimbal);
+}
+
+QStringList GimbalController::gimbalLabels() const
+{
+    QStringList labels;
+    for (int i = 0; i < _gimbals->count(); i++) {
+        auto* const gimbal = _gimbals->value<Gimbal*>(i);
+        const QStringList cameraNames = _cameraNames(gimbal);
+        // The manager's id as well, which tells the gimbals of different managers apart
+        const QString ids = QStringLiteral("%1-%2").arg(gimbal->managerCompid()->rawValue().toUInt()).arg(gimbal->deviceId()->rawValue().toUInt());
+        if (!cameraNames.isEmpty()) {
+            labels.append(cameraNames.join(QStringLiteral(", ")));
+        } else if (!gimbal->deviceName().isEmpty()) {
+            labels.append(QStringLiteral("%1 (%2)").arg(gimbal->deviceName(), ids));
+        } else {
+            labels.append(tr("Gimbal %1").arg(ids));
+        }
+    }
+    return labels;
+}
+
+bool GimbalController::hasGimbalChoice() const
+{
+    if (_gimbals->count() < 2) {
+        return false;
+    }
+    for (int i = 0; i < _gimbals->count(); i++) {
+        if (_cameraNames(_gimbals->value<Gimbal*>(i)).isEmpty()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void GimbalController::_mavlinkMessageReceived(const mavlink_message_t& message)
@@ -450,6 +557,13 @@ void GimbalController::_checkComplete(Gimbal& gimbal, GimbalPairId pairId)
     _gimbals->append(&gimbal);
     // This is needed for new Gimbals telemetry to be available for the user to show in flyview telemetry panel
     _vehicle->_addFactGroup(&gimbal, QStringLiteral("%1%2%3").arg(_gimbalFactGroupNamePrefix).arg(pairId.managerCompid).arg(pairId.deviceId));
+
+    (void) connect(&gimbal, &Gimbal::deviceNameChanged, this, &GimbalController::gimbalLabelsChanged);
+    emit gimbalLabelsChanged();
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
+    if (cameraManager && (_gimbalOf(cameraManager->currentCameraInstance()) == &gimbal)) {
+        setActiveGimbal(&gimbal);
+    }
 }
 
 bool GimbalController::_tryGetGimbalControl()
@@ -472,10 +586,16 @@ bool GimbalController::_tryGetGimbalControl()
         emit showAcquireGimbalControlPopup();
         return false;
     } else if (!_activeGimbal->gimbalHaveControl()) {
-        qCDebug(GimbalControllerLog) << "Nobody in control, acquiring control ourselves..";
-        acquireGimbalControl();
+        // A drag comes here again before the vehicle has answered
+        if (!_vehicle->isMavCommandPending(_activeGimbal->managerCompid()->rawValue().toInt(), MAV_CMD_DO_GIMBAL_MANAGER_CONFIGURE)) {
+            qCDebug(GimbalControllerLog) << "Nobody in control, acquiring control ourselves..";
+            acquireGimbalControl();
+        }
     }
 
+    if (QGCCameraManager* const cameraManager = _vehicle->cameraManager()) {
+        cameraManager->stopTracking();
+    }
     return true;
 }
 
@@ -589,49 +709,57 @@ void GimbalController::tilt90Gimbal()
     }
 }
 
-void GimbalController::gimbalOnScreenControl(float panPct, float tiltPct, bool clickAndPoint, bool clickAndDrag, bool /*rateControl*/, bool /*retract*/, bool /*neutral*/,
-                                             bool /*yawlock*/)
+void GimbalController::pointAtPicture(float x, float y, QGCVideoStreamInfo* stream, bool pictureOnSide)
 {
-    // Pan and tilt comes as +-(0-1)
-
     if (!_activeGimbal) {
-        qCCritical(GimbalControllerLog) << "gimbalOnScreenControl: active gimbal is nullptr, returning";
+        qCCritical(GimbalControllerLog) << "pointAtPicture: active gimbal is nullptr, returning";
         return;
     }
 
-    if (clickAndPoint) {  // based on FOV
-        const float hFov = SettingsManager::instance()->gimbalControllerSettings()->cameraHFov()->rawValue().toFloat();
-        const float vFov = SettingsManager::instance()->gimbalControllerSettings()->cameraVFov()->rawValue().toFloat();
-
-        const float panIncDesired = panPct * hFov * 0.5f;
-        const float tiltIncDesired = tiltPct * vFov * 0.5f;
-
-        const float panDesired = panIncDesired + _activeGimbal->bodyYaw()->rawValue().toFloat();
-        const float tiltDesired = tiltIncDesired + _activeGimbal->absolutePitch()->rawValue().toFloat();
-
-        if (_activeGimbal->yawLock()) {
-            sendPitchAbsoluteYaw(tiltDesired, panIncDesired + _activeGimbal->absoluteYaw()->rawValue().toFloat(), false);
-        } else {
-            sendPitchBodyYaw(tiltDesired, panDesired, false);
-        }
-    } else if (clickAndDrag) {  // based on maximum speed
-        // Should send rate commands, but it seems for some reason it is not working on AP side.
-        // Pitch works ok but yaw doesn't stop, it keeps like inertia, like if it was buffering the messages.
-        // So we do a workaround with angle targets
-        const float maxSpeed = SettingsManager::instance()->gimbalControllerSettings()->cameraSlideSpeed()->rawValue().toFloat();
-
-        const float panIncDesired = panPct * maxSpeed * 0.1f;
-        const float tiltIncDesired = tiltPct * maxSpeed * 0.1f;
-
-        const float panDesired = panIncDesired + _activeGimbal->bodyYaw()->rawValue().toFloat();
-        const float tiltDesired = tiltIncDesired + _activeGimbal->absolutePitch()->rawValue().toFloat();
-
-        if (_activeGimbal->yawLock()) {
-            sendPitchAbsoluteYaw(tiltDesired, panIncDesired + _activeGimbal->absoluteYaw()->rawValue().toFloat(), false);
-        } else {
-            sendPitchBodyYaw(tiltDesired, panDesired, false);
-        }
+    QGCCameraManager* const cameraManager = _vehicle->cameraManager();
+    MavlinkCameraControlInterface* const camera = cameraManager ? cameraManager->currentCameraInstance() : nullptr;
+    if (camera && !stream) {
+        stream = camera->currentStreamInstance();
     }
+    QSizeF fov = camera ? camera->fieldOfView(stream) : QSizeF();
+    if (fov.isEmpty()) {
+        GimbalControllerSettings* const settings = SettingsManager::instance()->gimbalControllerSettings();
+        fov = QSizeF(qBound(1.0, settings->cameraHFov()->rawValue().toDouble(), 179.0), qBound(1.0, settings->cameraVFov()->rawValue().toDouble(), 179.0));
+    } else if (pictureOnSide) {
+        fov.transpose();
+    }
+
+    // The direction of the spot seen from the camera, then turned by the camera's pitch: when the camera looks down,
+    // a spot beside the centre is mostly a matter of yaw.
+    const double right = x * std::tan(qDegreesToRadians(fov.width() / 2.0));
+    const double up = y * std::tan(qDegreesToRadians(fov.height() / 2.0));
+    const double pitch = qDegreesToRadians(_activeGimbal->absolutePitch()->rawValue().toDouble());
+    const double levelForward = std::cos(pitch) - up * std::sin(pitch);
+    const double levelUp = std::sin(pitch) + up * std::cos(pitch);
+    const float targetPitch = static_cast<float>(qRadiansToDegrees(std::atan2(levelUp, std::hypot(levelForward, right))));
+    const float yawIncrement = static_cast<float>(qRadiansToDegrees(std::atan2(right, levelForward)));
+    if (_activeGimbal->yawLock()) {
+        sendPitchAbsoluteYaw(targetPitch, _activeGimbal->absoluteYaw()->rawValue().toFloat() + yawIncrement, false);
+    } else {
+        sendPitchBodyYaw(targetPitch, std::remainder(_activeGimbal->bodyYaw()->rawValue().toFloat() + yawIncrement, 360.0f), false);
+    }
+}
+
+void GimbalController::dragPicture(float x, float y)
+{
+    if (!_activeGimbal) {
+        qCCritical(GimbalControllerLog) << "dragPicture: active gimbal is nullptr, returning";
+        return;
+    }
+    if (!_tryGetGimbalControl()) {
+        return;
+    }
+
+    // The drag supersedes the rates of the joystick buttons
+    _endRates();
+
+    const float maxSpeed = SettingsManager::instance()->gimbalControllerSettings()->cameraSlideSpeed()->rawValue().toFloat();
+    _sendGimbalAttitudeRates(_activeGimbal, qBound(-1.0f, y, 1.0f) * maxSpeed, qBound(-1.0f, x, 1.0f) * maxSpeed);
 }
 
 void GimbalController::sendPitchBodyYaw(float pitch, float yaw, bool showError)
@@ -641,10 +769,8 @@ void GimbalController::sendPitchBodyYaw(float pitch, float yaw, bool showError)
     }
 
     // An angle target supersedes rate control. absolutePitch is left alone: it is the measured
-    // attitude, and click-and-drag builds its next target on it.
-    _rateSenderTimer.stop();
-    _activeGimbal->setPitchRate(0.0f);
-    _activeGimbal->setYawRate(0.0f);
+    // attitude, and pointAtPicture builds its target on it.
+    _endRates();
 
     // qCDebug(GimbalControllerLog) << "sendPitch: " << pitch << " BodyYaw: " << yaw;
 
@@ -661,9 +787,7 @@ void GimbalController::sendPitchAbsoluteYaw(float pitch, float yaw, bool showErr
     }
 
     // See sendPitchBodyYaw.
-    _rateSenderTimer.stop();
-    _activeGimbal->setPitchRate(0.0f);
-    _activeGimbal->setYawRate(0.0f);
+    _endRates();
 
     if (yaw > 180.0f) {
         yaw -= 360.0f;
@@ -706,7 +830,7 @@ void GimbalController::sendRate()
     // We send raw mavlink instead of using MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW because
     // when both pitch and yaw stop simultaneously, Vehicle's duplicate command detection
     // drops the second sendMavCommand call, leaving one axis spinning indefinitely.
-    _sendGimbalAttitudeRates(_activeGimbal->pitchRate(), _activeGimbal->yawRate());
+    _sendGimbalAttitudeRates(_activeGimbal, _activeGimbal->pitchRate(), _activeGimbal->yawRate());
 
     // Stop timeout if both unset.
     if ((_activeGimbal->pitchRate() == 0.f) && (_activeGimbal->yawRate() == 0.f)) {
@@ -722,7 +846,7 @@ void GimbalController::sendGimbalRate(float pitch_rate_deg_s, float yaw_rate_deg
         return;
     }
 
-    _sendGimbalAttitudeRates(pitch_rate_deg_s, yaw_rate_deg_s);
+    _sendGimbalAttitudeRates(_activeGimbal, pitch_rate_deg_s, yaw_rate_deg_s);
 
     if (pitch_rate_deg_s == 0.f && yaw_rate_deg_s == 0.f) {
         _rateSenderTimer.stop();
@@ -731,7 +855,7 @@ void GimbalController::sendGimbalRate(float pitch_rate_deg_s, float yaw_rate_deg
     }
 }
 
-void GimbalController::_sendGimbalAttitudeRates(float pitch_rate_deg_s, float yaw_rate_deg_s)
+void GimbalController::_sendGimbalAttitudeRates(Gimbal* gimbal, float pitch_rate_deg_s, float yaw_rate_deg_s)
 {
     auto sharedLink = _vehicle->vehicleLinkManager()->primaryLink().lock();
     if (!sharedLink) {
@@ -742,19 +866,32 @@ void GimbalController::_sendGimbalAttitudeRates(float pitch_rate_deg_s, float ya
     uint32_t flags = GIMBAL_MANAGER_FLAGS_ROLL_LOCK | GIMBAL_MANAGER_FLAGS_PITCH_LOCK | GIMBAL_MANAGER_FLAGS_YAW_IN_VEHICLE_FRAME;  // use vehicle/body frame
 
     // Preserve current yaw-lock state instead of changing it:
-    if (_activeGimbal->yawLock()) {
+    if (gimbal->yawLock()) {
         flags |= GIMBAL_MANAGER_FLAGS_YAW_LOCK;
     }
 
+    // Only the attitude is left out: ArduPilot takes a roll rate of NAN for an internal error, which keeps it from
+    // arming.
     const float qnan[4] = {NAN, NAN, NAN, NAN};
     mavlink_message_t msg;
 
     mavlink_msg_gimbal_manager_set_attitude_pack_chan(
         MAVLinkProtocol::instance()->getSystemId(), MAVLinkProtocol::getComponentId(), sharedLink->mavlinkChannel(), &msg, _vehicle->id(),
-        static_cast<uint8_t>(_activeGimbal->managerCompid()->rawValue().toUInt()), flags, static_cast<uint8_t>(_activeGimbal->deviceId()->rawValue().toUInt()), qnan, NAN,
+        static_cast<uint8_t>(gimbal->managerCompid()->rawValue().toUInt()), flags, static_cast<uint8_t>(gimbal->deviceId()->rawValue().toUInt()), qnan, 0.0f,
         qDegreesToRadians(pitch_rate_deg_s), qDegreesToRadians(yaw_rate_deg_s));
 
     _vehicle->sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+    if (gimbal == _activeGimbal) {
+        _activeGimbalTurning = (pitch_rate_deg_s != 0.0f) || (yaw_rate_deg_s != 0.0f);
+    }
+}
+
+void GimbalController::_endRates()
+{
+    _rateSenderTimer.stop();
+    _activeGimbal->setPitchRate(0.0f);
+    _activeGimbal->setYawRate(0.0f);
+    _activeGimbalTurning = false;
 }
 
 void GimbalController::_rateSenderTimeout()

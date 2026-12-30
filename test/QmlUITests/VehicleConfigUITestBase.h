@@ -2,6 +2,7 @@
 
 #include "QmlUITestBase.h"
 
+class MockLink;
 class QQuickItem;
 class Vehicle;
 
@@ -9,7 +10,7 @@ class Vehicle;
 ///
 /// Adds the navigation and parameter-reset helpers shared by the vehicle
 /// config tests on top of QmlUITestBase. All helpers use QVERIFY internally —
-/// check QTest::currentTestFailed() on return to propagate failures to the
+/// wrap calls in QVERIFY_NO_FAILURE() to propagate failures to the
 /// calling test slot.
 class VehicleConfigUITestBase : public QmlUITestBase
 {
@@ -21,7 +22,7 @@ protected:
     virtual QString languageAnchorObjectName() const;
 
     /// Navigate from the Fly view to the Configure view and wait for
-    /// vehicleConfig_root to appear.
+    /// vehicleConfig_root to appear, in a window wide enough to show the sidebar.
     void navigateToConfigureView();
 
     /// Click the vehicle config sidebar button with \a objectName (component or
@@ -29,6 +30,9 @@ protected:
     /// switch. Returns the button item, or null after recording a test failure
     /// if it cannot be found.
     QQuickItem* clickSidebarButton(const QString& objectName);
+
+    /// navigateToConfigureView() followed by clickSidebarButton(). Returns null after recording a test failure.
+    QQuickItem* openComponentPage(const QString& buttonObjectName);
 
     /// Reset the MockLink parameters to the firmware defaults from the parameter
     /// metadata and refresh them so the test starts from a known state.
@@ -59,11 +63,8 @@ protected:
     /// the loader has an item. Catches blank-page regressions.
     void verifyPanelContentVisible(const QString& context);
 
-    /// Wait for _refreshParams() traffic to settle so link teardown doesn't cut
-    /// off in-flight PARAM_REQUEST_READs (which can log warnings that fail
-    /// strict mode). Fails the test if traffic is still active after 10s;
-    /// callers must check QTest::currentTestFailed() after calling.
-    void waitForParamRefreshQuiet(Vehicle* vehicle);
+    /// Wait for writes and refreshes already requested by the UI before checking results or disconnecting.
+    void waitForParameterUpdates(Vehicle* vehicle);
 
     /// Counts the items in the window whose objectName starts with \a prefix, leaving out the names in \a excluded.
     /// Returns {visible, total}, for checking a filtered page's row count.
@@ -80,10 +81,9 @@ protected:
     /// Run a complete full accelerometer calibration from the APM Sensors page
     /// by clicking Next for each of the six poses as MockLink drives the
     /// ACCELCAL_VEHICLE_POS handshake, then dismiss the post-cal dialog.
-    void runAPMFullAccelCal();
+    void runAPMFullAccelCal(MockLink& link);
 
-    /// Run a complete onboard compass calibration from the APM Sensors page as
-    /// MockLink drives the MAG_CAL_PROGRESS/MAG_CAL_REPORT protocol, then
-    /// dismiss the compass results dialog. Accel cal must already be complete.
-    void runAPMCompassCal();
+    /// Start onboard compass calibration and stop at the first nonzero progress report.
+    void startAPMCompassCal(MockLink& link);
+    void finishAPMCompassCal(MockLink& link);
 };

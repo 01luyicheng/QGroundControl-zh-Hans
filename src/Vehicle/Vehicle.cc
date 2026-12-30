@@ -2,6 +2,9 @@
 
 #include <utility>
 
+#include <QtCore/QDateTime>
+#include <QtCore/QSettings>
+
 #include "ADSBVehicleManager.h"
 #include "APM.h"
 #include "Actuators.h"
@@ -11,6 +14,7 @@
 #include "AutoPilotPlugin.h"
 #include "BatteryFactGroupListModel.h"
 #include "ComponentInformationManager.h"
+#include "CoordinateUnits.h"
 #include "EscStatusFactGroupListModel.h"
 #include "FTPManager.h"
 #include "FirmwarePlugin.h"
@@ -29,7 +33,6 @@
 #include "MAVLinkLogManager.h"
 #include "MAVLinkMessageInfo.h"
 #include "MAVLinkProtocol.h"
-#include "MAVLinkStreamConfig.h"
 #include "MavCommandQueue.h"
 #include "MavlinkSettings.h"
 #include "MessageIntervalManager.h"
@@ -83,13 +86,6 @@
 #include "VehicleWindFactGroup.h"
 #include "VideoSettings.h"
 
-#ifdef QT_DEBUG
-#include "MockLink.h"
-#endif
-
-#include <QtCore/QDateTime>
-#include <QtCore/QSettings>
-
 QGC_LOGGING_CATEGORY(VehicleLog, "Vehicle.Vehicle")
 
 #define UPDATE_TIMER 50
@@ -115,7 +111,6 @@ Vehicle::Vehicle(LinkInterface* link, quint32 vehicleId, int defaultComponentId,
     , _trajectoryPoints(new TrajectoryPoints(this, this))
     , _cameraTriggerPoints(std::make_unique<QmlObjectListModel>(this))
     , _orbitMapCircle(std::make_unique<QGCMapCircle>(this))
-    , _mavlinkStreamConfig(std::make_unique<MAVLinkStreamConfig>(std::bind(&Vehicle::_setMessageInterval, this, std::placeholders::_1, std::placeholders::_2)))
     , _vehicleFactGroup(this)
 {
     connect(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged, this, &Vehicle::_activeVehicleChanged);
@@ -193,7 +188,6 @@ Vehicle::Vehicle(MAV_AUTOPILOT firmwareType, MAV_TYPE vehicleType, QObject* pare
     , _trajectoryPoints(new TrajectoryPoints(this, this))
     , _cameraTriggerPoints(std::make_unique<QmlObjectListModel>(this))
     , _orbitMapCircle(std::make_unique<QGCMapCircle>(this))
-    , _mavlinkStreamConfig(std::make_unique<MAVLinkStreamConfig>(std::bind(&Vehicle::_setMessageInterval, this, std::placeholders::_1, std::placeholders::_2)))
     , _vehicleFactGroup(this)
 {
     // This will also set the settings based firmware/vehicle types. So it needs to happen first.
@@ -888,13 +882,14 @@ void Vehicle::_handleGpsRawInt(mavlink_message_t& message)
 
     if (gpsRawInt.fix_type >= GPS_FIX_TYPE_3D_FIX) {
         if (!_globalPositionIntMessageAvailable) {
-            QGeoCoordinate newPosition(gpsRawInt.lat / (double) 1E7, gpsRawInt.lon / (double) 1E7, gpsRawInt.alt / 1000.0);
+            QGeoCoordinate newPosition(
+                CoordinateUnits::degreesFromE7(gpsRawInt.lat), CoordinateUnits::degreesFromE7(gpsRawInt.lon), CoordinateUnits::metersFromMillimeters(gpsRawInt.alt));
             if (newPosition != _coordinate) {
                 _coordinate = newPosition;
                 emit coordinateChanged(_coordinate);
             }
             if (!_altitudeMessageAvailable) {
-                _altitudeAMSLFact.setRawValue(gpsRawInt.alt / 1000.0);
+                _altitudeAMSLFact.setRawValue(CoordinateUnits::metersFromMillimeters(gpsRawInt.alt));
             }
         }
     }
@@ -911,8 +906,8 @@ void Vehicle::_handleGlobalPositionInt(mavlink_message_t& message)
     mavlink_msg_global_position_int_decode(&message, &globalPositionInt);
 
     if (!_altitudeMessageAvailable) {
-        _altitudeRelativeFact.setRawValue(globalPositionInt.relative_alt / 1000.0);
-        _altitudeAMSLFact.setRawValue(globalPositionInt.alt / 1000.0);
+        _altitudeRelativeFact.setRawValue(CoordinateUnits::metersFromMillimeters(globalPositionInt.relative_alt));
+        _altitudeAMSLFact.setRawValue(CoordinateUnits::metersFromMillimeters(globalPositionInt.alt));
     }
 
     // ArduPilot sends bogus GLOBAL_POSITION_INT messages with lat/lat 0/0 even when it has no gps signal
@@ -922,7 +917,8 @@ void Vehicle::_handleGlobalPositionInt(mavlink_message_t& message)
     }
 
     _globalPositionIntMessageAvailable = true;
-    QGeoCoordinate newPosition(globalPositionInt.lat / (double) 1E7, globalPositionInt.lon / (double) 1E7, globalPositionInt.alt / 1000.0);
+    QGeoCoordinate newPosition(CoordinateUnits::degreesFromE7(globalPositionInt.lat), CoordinateUnits::degreesFromE7(globalPositionInt.lon),
+                               CoordinateUnits::metersFromMillimeters(globalPositionInt.alt));
     if (newPosition != _coordinate) {
         _coordinate = newPosition;
         emit coordinateChanged(_coordinate);
@@ -962,7 +958,7 @@ void Vehicle::_handleHighLatency(mavlink_message_t& message)
         const double latitude;
         const double longitude;
         const double altitude;
-    } coordinate{highLatency.latitude / (double) 1E7, highLatency.longitude / (double) 1E7, static_cast<double>(highLatency.altitude_amsl)};
+    } coordinate{CoordinateUnits::degreesFromE7(highLatency.latitude), CoordinateUnits::degreesFromE7(highLatency.longitude), static_cast<double>(highLatency.altitude_amsl)};
 
     _coordinate.setLatitude(coordinate.latitude);
     _coordinate.setLongitude(coordinate.longitude);
@@ -1020,8 +1016,8 @@ void Vehicle::_handleHighLatency2(mavlink_message_t& message)
         }
     }
 
-    _coordinate.setLatitude(highLatency2.latitude / (double) 1E7);
-    _coordinate.setLongitude(highLatency2.longitude / (double) 1E7);
+    _coordinate.setLatitude(CoordinateUnits::degreesFromE7(highLatency2.latitude));
+    _coordinate.setLongitude(CoordinateUnits::degreesFromE7(highLatency2.longitude));
     _coordinate.setAltitude(highLatency2.altitude);
     emit coordinateChanged(_coordinate);
 
@@ -1258,7 +1254,8 @@ void Vehicle::_handleHomePosition(mavlink_message_t& message)
 
     mavlink_msg_home_position_decode(&message, &homePos);
 
-    QGeoCoordinate newHomePosition(homePos.latitude / 10000000.0, homePos.longitude / 10000000.0, homePos.altitude / 1000.0);
+    QGeoCoordinate newHomePosition(
+        CoordinateUnits::degreesFromE7(homePos.latitude), CoordinateUnits::degreesFromE7(homePos.longitude), CoordinateUnits::metersFromMillimeters(homePos.altitude));
     _setHomePosition(newHomePosition);
 }
 
@@ -2007,6 +2004,9 @@ bool Vehicle::guidedModeROI(const QGeoCoordinate& centerCoord, double relativeAl
         relativeAltitudeMeters = 0;
     }
 
+    if (_cameraManager) {
+        _cameraManager->stopTracking();
+    }
     if (!_firmwarePlugin->guidedModeROI(this, centerCoord, relativeAltitudeMeters)) {
         return false;
     }
@@ -2191,6 +2191,11 @@ void Vehicle::sendMavCommandIntWithLambdaFallback(std::function<void()> lambda, 
     _mavCmdQueue->sendCommandIntWithLambdaFallback(std::move(lambda), compId, command, frame, showError, param1, param2, param3, param4, param5, param6, param7);
 }
 
+QStringList Vehicle::pendingMavCommands() const
+{
+    return _mavCmdQueue->pendingCommands();
+}
+
 bool Vehicle::isMavCommandPending(int targetCompId, MAV_CMD command)
 {
     return _mavCmdQueue->isPending(targetCompId, command);
@@ -2244,11 +2249,6 @@ void Vehicle::_handleCommandAck(mavlink_message_t& message)
 
     // Delegate queue-matching + user callbacks to MavCommandQueue.
     _mavCmdQueue->handleCommandAck(message, ack);
-
-    // Advance PID tuning setup/teardown.
-    if (ack.command == MAV_CMD_SET_MESSAGE_INTERVAL) {
-        _mavlinkStreamConfig->gotSetMessageIntervalAck();
-    }
 }
 
 void Vehicle::requestMessage(RequestMessageResultHandler resultHandler, void* resultHandlerData, int compId, int messageId, float param1, float param2, float param3, float param4,
@@ -2841,18 +2841,18 @@ void Vehicle::setPIDTuningTelemetryMode(PIDTuningTelemetryMode mode)
     _localPositionFactGroup->setLiveUpdates(liveUpdate);
     _localPositionSetpointFactGroup->setLiveUpdates(liveUpdate);
 
+    QList<uint16_t> messageIds;
     switch (mode) {
     case ModeDisabled:
-        _mavlinkStreamConfig->restoreDefaults();
         break;
     case ModeRateAndAttitude:
-        _mavlinkStreamConfig->setHighRateRateAndAttitude();
+        messageIds = {MAVLINK_MSG_ID_ATTITUDE_QUATERNION, MAVLINK_MSG_ID_ATTITUDE_TARGET};
         break;
     case ModeVelocityAndPosition:
-        _mavlinkStreamConfig->setHighRateVelAndPos();
+        messageIds = {MAVLINK_MSG_ID_LOCAL_POSITION_NED, MAVLINK_MSG_ID_POSITION_TARGET_LOCAL_NED};
         break;
     case ModeAltitudeAndAirspeed:
-        _mavlinkStreamConfig->setHighRateAltAirspeed();
+        messageIds = {MAVLINK_MSG_ID_NAV_CONTROLLER_OUTPUT, MAVLINK_MSG_ID_VFR_HUD};
         // reset the altitude offset to the current value, so the plotted value is around 0
         if (!qIsNaN(_altitudeTuningOffset)) {
             _altitudeTuningOffset += _altitudeTuningFact.rawValue().toDouble();
@@ -2861,13 +2861,18 @@ void Vehicle::setPIDTuningTelemetryMode(PIDTuningTelemetryMode mode)
         }
         break;
     }
-}
 
-void Vehicle::_setMessageInterval(int messageId, int rate)
-{
-    sendMavCommand(defaultComponentId(), MAV_CMD_SET_MESSAGE_INTERVAL,
-                   true,  // show error
-                   messageId, rate);
+    static constexpr int32_t kDefaultRate = 0;
+    // A bit higher than needed, to give these messages priority if the link's bandwidth is exceeded
+    static constexpr int32_t kTuningRateHz = 100;
+
+    const QList<uint16_t> previousMessageIds = std::exchange(_pidTuningMessageIds, messageIds);
+    for (const uint16_t messageId : previousMessageIds) {
+        setMessageRate(defaultComponentId(), messageId, kDefaultRate, true /* retryRefused */);
+    }
+    for (const uint16_t messageId : std::as_const(messageIds)) {
+        setMessageRate(defaultComponentId(), messageId, kTuningRateHz, true /* retryRefused */);
+    }
 }
 
 QString Vehicle::_formatMavCommand(MAV_CMD command, float param1)

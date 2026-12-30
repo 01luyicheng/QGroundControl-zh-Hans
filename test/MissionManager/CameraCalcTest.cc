@@ -1,7 +1,6 @@
 #include "CameraCalcTest.h"
 
 #include "CameraCalc.h"
-#include "MultiSignalSpy.h"
 
 void CameraCalcTest::init()
 {
@@ -98,4 +97,4 @@ void CameraCalcTest::_testAltDensityRecalc()
     QVERIFY(distanceToSurface != _cameraCalc->distanceToSurface()->rawValue().toDouble());
 }
 
-UT_REGISTER_TEST(CameraCalcTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(CameraCalcTest)

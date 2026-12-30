@@ -7,10 +7,12 @@
 #include <functional>
 #include <iterator>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -29,6 +31,7 @@
 #include "Protocols/Support/ScriptedReceiver.h"
 #include "Protocols/Support/UBXReceiverModel.h"
 #include "Protocols/fixtures/GPSFixtureExpectations.h"
+#include "Protocols/fixtures/UBXConfigKeyExpectations.h"
 #include "RTCMFramer.h"
 #include "UBX/UBXConfigKeys.h"
 #include "UBX/UBXFrame.h"
@@ -251,6 +254,25 @@ void integrityReceipts(GPSTestClock& clock)
     QVERIFY(f.receiver.log.latest<GPSIntegrityReport>().jamming.timestampUs > sec_stamp);
 }
 
+void correctionConstellations(GPSTestClock&)
+{
+    namespace Plan = UBX::Plan;
+    for (bool compact : {false, true}) {
+        for (int mask = 0; mask < 8; ++mask) {
+            const GPSBaseStationConfig base{.compactObservations = compact, .correctionConstellations = GPSCorrectionConstellations::fromInt(mask)};
+            const auto modern = Plan::rtcmOutput(base);
+            const auto legacy = Plan::legacyRTCMOutput(base);
+            // GPS, GLONASS, GLONASS biases, Galileo and BeiDou.
+            const std::array enabled{true, bool(mask & 1), bool(mask & 1), bool(mask & 2), bool(mask & 4)};
+            for (size_t i = 0; i < enabled.size(); ++i) {
+                QCOMPARE(modern.items[i + 2].value, enabled[i] ? 1u : 0u);
+                QCOMPARE(legacy[i + 1].rate.rate, enabled[i] ? 1 : 0);
+                QCOMPARE(legacy[i + 1].content == Plan::RTCMContent::Observations, enabled[i] && i != 2);
+            }
+        }
+    }
+}
+
 /// The decoder handles every message the configuration plan enables; it drops any other.
 void planOutputDecoded(GPSTestClock&)
 {
@@ -275,7 +297,7 @@ void planOutputDecoded(GPSTestClock&)
     const std::array rtcmOutputs{
         Cfg::MSGOUT_RTCM_3X_TYPE1005, Cfg::MSGOUT_RTCM_3X_TYPE1074, Cfg::MSGOUT_RTCM_3X_TYPE1077, Cfg::MSGOUT_RTCM_3X_TYPE1084, Cfg::MSGOUT_RTCM_3X_TYPE1087,
         Cfg::MSGOUT_RTCM_3X_TYPE1094, Cfg::MSGOUT_RTCM_3X_TYPE1097, Cfg::MSGOUT_RTCM_3X_TYPE1124, Cfg::MSGOUT_RTCM_3X_TYPE1127, Cfg::MSGOUT_RTCM_3X_TYPE1230};
-    std::vector<Plan::ValsetBatch> batches{Plan::surveyIn({.accuracyMeters = 1, .duration = 60s}), Plan::rtcmOutput(false), Plan::rtcmOutput(true)};
+    std::vector<Plan::ValsetBatch> batches{Plan::surveyIn({.accuracyMeters = 1, .duration = 60s}), Plan::rtcmOutput({}), Plan::rtcmOutput({.compactObservations = true})};
     for (const auto& profile : UBX::RECEIVER_PROFILES) {
         std::ranges::move(Plan::messageOutput({profile}), std::back_inserter(batches));
     }
@@ -293,7 +315,7 @@ void planOutputDecoded(GPSTestClock&)
     std::ranges::copy(Plan::legacyMessageOutput(), std::back_inserter(legacy));
     std::ranges::copy(Plan::legacyBaseStatus(), std::back_inserter(legacy));
     for (const bool compact : {false, true}) {
-        for (const auto& output : Plan::legacyRTCMOutput(compact)) {
+        for (const auto& output : Plan::legacyRTCMOutput({.compactObservations = compact})) {
             legacy.push_back(output.rate);
         }
     }
@@ -494,7 +516,7 @@ void navigationFixFlags(GPSTestClock& clock)
     using Fix = GPSPositionReport::FixType;
     constexpr std::array<Fix, 8> FIX_3D{Fix::Fix3D, Fix::Differential, Fix::RTKFloat, Fix::RTKFloat, Fix::RTKFixed, Fix::RTKFixed, Fix::Fix3D, Fix::Differential};
     // A time-only fix (5) is the held position of a base station in time mode.
-    constexpr std::array<Fix, 6> UNCORRECTED{Fix::NoFix, Fix::Extrapolated, Fix::Fix2D, Fix::Fix3D, Fix::Fix3D, Fix::Fix3D};
+    constexpr std::array<Fix, 6> UNCORRECTED{Fix::NoFix, Fix::Extrapolated, Fix::Fix2D, Fix::Fix3D, Fix::Fix3D, Fix::Static};
     for (const unsigned rawFix : {0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 255U}) {
         for (unsigned flags = 0; flags <= UINT8_MAX; ++flags) {
             Fix expected = rawFix < UNCORRECTED.size() ? UNCORRECTED[rawFix] : Fix::Unknown;
@@ -513,7 +535,9 @@ void navigationFixFlags(GPSTestClock& clock)
             pvt[21] = static_cast<uint8_t>(flags);
             (void) LittleEndian::write<int32_t>(pvt, 24, 80000000);
             (void) LittleEndian::write<int32_t>(pvt, 28, 470000000);
+            (void) LittleEndian::write<int32_t>(pvt, 56, -1500);
             (void) LittleEndian::write<int32_t>(pvt, 60, 12000);
+            (void) LittleEndian::write<uint32_t>(pvt, 72, 4500000);
             QVERIFY(driver.decode(ubxFrame(Msg::NAV_PVT.value(), pvt)).events.empty());
             Bytes end(4);
             (void) LittleEndian::write<uint32_t>(end, 0, 1000);
@@ -524,6 +548,8 @@ void navigationFixFlags(GPSTestClock& clock)
             QCOMPARE(fix.velocityValid, (expected != Fix::NoFix && expected != Fix::Unknown));
             QVERIFY(fix.navigation.latitudeDegrees == 47 && fix.navigation.longitudeDegrees == 8);
             QVERIFY(std::abs(fix.navigation.speedMetersPerSecond - 12) < 1e-5f);
+            QVERIFY(std::abs(fix.navigation.velocityDownMetersPerSecond + 1.5f) < 1e-5f);
+            QVERIFY(std::abs(fix.navigation.courseAccuracyRadians - (std::numbers::pi_v<float> / 4)) < 1e-5f);
         }
     }
 }
@@ -709,15 +735,60 @@ void identificationWriteBudget(GPSTestClock& clock)
     GPSProtocolRuntime driver(UBX::FAMILY, std::move(io), std::move(observer));
     unsigned baud = 115200;
     QVERIFY(!driver.configure({.base = surveyInBase(1, 60s)}, baud));
-    QCOMPARE(completions.size(), 1);
+    QCOMPARE(completions.size(), 2);
     const auto& evidence = completions.front();
     QCOMPARE(evidence.command, UBX::messageName(Msg::MON_VER));
     QCOMPARE(evidence.startedAtUs, 1020000);
-    // The frame is written under the configuration cap, while its reply has the identity timeout.
-    QCOMPARE(writeDeadlines, std::vector<uint64_t>{evidence.startedAtUs + 250000});
-    QVERIFY(evidence.acceptedBytes == 8 && evidence.writtenBytes == 8);
-    QCOMPARE(evidence.outcome, GPSCommandOutcome::TimedOut);
+    // Both writes keep the shorter configuration cap and share the original identity deadline.
+    QCOMPARE(completions.back().startedAtUs, evidence.startedAtUs + 1500000);
+    QCOMPARE(writeDeadlines, (std::vector<uint64_t>{evidence.startedAtUs + 250000, completions.back().startedAtUs + 250000}));
+    for (const auto& command : completions) {
+        QCOMPARE(command.command, UBX::messageName(Msg::MON_VER));
+        QVERIFY(command.acceptedBytes == 8 && command.writtenBytes == 8);
+        QCOMPARE(command.outcome, GPSCommandOutcome::TimedOut);
+    }
     QCOMPARE(replyDeadline, evidence.startedAtUs + 2000000);
+}
+
+void identificationRetry(GPSTestClock& clock)
+{
+    const QByteArray poll = ubxBytes(Msg::MON_VER.value(), {});
+    {
+        Fixture f(clock);
+        f.receiver.model.retainSurvey(600, 60, 12500);
+        f.receiver.faults.rules.push_back(reply(startsWith(poll), {}, 1, 1));
+        QVERIFY(!f.configure());
+        QCOMPARE(f.driver.error(), GPSProtocolError::ConsentRequired);
+        QVERIFY(f.evidence().size() >= 3);
+        QCOMPARE(f.evidence()[0].outcome, GPSCommandOutcome::TimedOut);
+        QCOMPARE(f.evidence()[1].outcome, GPSCommandOutcome::Acknowledged);
+        QCOMPARE(f.evidence()[1].command, UBX::messageName(Msg::MON_VER));
+        QCOMPARE(f.receiver.model.surveyProbes, 1u);
+        QCOMPARE(f.receiver.model.configurationWrites, 0);
+    }
+    {
+        Fixture f(clock);
+        f.receiver.faults.rules.push_back(silence(poll));
+        const auto start = clock.nowUs();
+        QVERIFY(!f.driver.probe(800ms));
+        QCOMPARE(f.evidence().size(), 1);
+        QCOMPARE(f.evidence().front().outcome, GPSCommandOutcome::TimedOut);
+        QCOMPARE_LE(clock.nowUs() - start, 800001u);
+    }
+    {
+        Fixture f(clock);
+        f.receiver.faults.rules.push_back(reply(startsWith(poll), ubxBytes(Msg::ACK_NAK.value(), {0x0a, 0x04})));
+        QVERIFY(!f.driver.probe(5s));
+        QCOMPARE(f.evidence().size(), 1);
+        QCOMPARE(f.evidence().front().outcome, GPSCommandOutcome::Rejected);
+    }
+    {
+        Fixture f(clock);
+        f.receiver.faults.rules.push_back(writeFails(poll, [](const QByteArray&) { return GPSWriteResult{GPSWriteStatus::TimedOut}; }));
+        QVERIFY(!f.driver.probe(5s));
+        QCOMPARE(f.evidence().size(), 1);
+        QCOMPARE(f.evidence().front().acceptedBytes, 0);
+    }
 }
 
 void reentrantPayload(GPSTestClock& clock)
@@ -971,6 +1042,7 @@ void legacyRTCMActivation(GPSTestClock& clock)
 {
     const std::vector<uint16_t> msm7{Msg::RTCM3_1077.value(), Msg::RTCM3_1087.value(), Msg::RTCM3_1097.value(), Msg::RTCM3_1127.value()};
     const std::vector<uint16_t> withoutStation{Msg::RTCM3_1005.value()};
+    const std::vector<uint16_t> withoutGps{Msg::RTCM3_1077.value()};
     const std::vector<uint16_t> withoutBiases{Msg::RTCM3_1230.value()};
     const std::vector<uint16_t> withoutGalileoAndBeiDou{Msg::RTCM3_1097.value(), Msg::RTCM3_1127.value()};
     std::vector<uint16_t> withoutRTCM = msm7;
@@ -980,8 +1052,16 @@ void legacyRTCMActivation(GPSTestClock& clock)
     {
         const std::vector<uint16_t>& unsupported;
         bool active;
+        GPSCorrectionConstellations constellations = GPS_ALL_CORRECTION_CONSTELLATIONS;
     } cases[] = {
-        {withoutBiases, true}, {withoutGalileoAndBeiDou, true}, {withoutStation, false}, {msm7, false}, {withoutRTCM, false},
+        {withoutBiases, true},
+        {withoutGalileoAndBeiDou, true},
+        {withoutStation, false},
+        {msm7, false},
+        {withoutRTCM, false},
+        // Acknowledging a zero rate does not enable any observations when the only requested system is rejected.
+        {withoutGps, true},
+        {withoutGps, false, {}},
     };
 
     const QStringList rejected{QStringLiteral("Receiver rejected the RTCM station position or every observation message")};
@@ -993,6 +1073,9 @@ void legacyRTCMActivation(GPSTestClock& clock)
             f.receiver.model.unsupportedMessages = scenario.unsupported;
             if (fixed) {
                 f.base = fixedBaseAt(47, 8, 500, 1);
+            }
+            f.base.correctionConstellations = scenario.constellations;
+            if (fixed) {
                 QCOMPARE(f.configure(), scenario.active);
                 QCOMPARE(f.driver.receiverReady(), scenario.active);
             } else {
@@ -1026,10 +1109,10 @@ struct ProfileBench
         , runtime(UBX::FAMILY, receiver.io(), receiver.observer())
     {}
 
-    bool configure()
+    bool configure(GPSSurveyAction action = GPSSurveyAction::Protect)
     {
         unsigned baud = 115200;
-        return runtime.configure({.base = surveyInBase(2, 180s)}, baud);
+        return runtime.configure({.base = surveyInBase(2, 180s), .surveyAction = action}, baud);
     }
 
     bool wroteKey(uint32_t key) const
@@ -1114,6 +1197,18 @@ void lateOptionalValsetReply(GPSTestClock& clock)
         QVERIFY(evidence.back().command == valset && evidence.back().required);
         QCOMPARE(evidence.back().outcome, GPSCommandOutcome::TimedOut);
         QVERIFY(std::ranges::none_of(evidence, [&](const auto& command) { return command.command == readback; }));
+    }
+}
+
+/// Setup rides out replies that take much longer than usual, as while the receiver computes a navigation update.
+void slowReplies(GPSTestClock& clock)
+{
+    for (const auto preset : {UBXReceiverModel::Receiver::F9P, UBXReceiverModel::Receiver::M8PBase}) {
+        ProfileBench bench(clock, preset);
+        bench.receiver.model.replyDelay = 800ms;
+        QVERIFY2(bench.configure(), qPrintable(bench.runtime.errorDetail()));
+        QVERIFY(bench.runtime.receiverReady());
+        QVERIFY(bench.log.warnings().empty());
     }
 }
 
@@ -1382,7 +1477,7 @@ void slowLegacyRTCMActivation(GPSTestClock& clock)
         QCOMPARE(f.receiver.model.configurationWrites, writes);
         QVERIFY(!failed(f.driver));
         QCOMPARE(f.receiver.model.modes, modes);
-        for (const auto& output : UBX::Plan::legacyRTCMOutput(false)) {
+        for (const auto& output : UBX::Plan::legacyRTCMOutput({})) {
             QCOMPARE(f.receiver.model.messageRates.at(output.rate.message.value()), output.rate.rate);
         }
         QVERIFY(f.log.warnings().isEmpty());
@@ -1446,8 +1541,11 @@ void surveyStopPollFailures(GPSTestClock& clock)
 {
     const QByteArray restart("\xb5\x62\x06\x04", 4);
     const QByteArray poll("\xb5\x62\x01\x3b", 4);
-    for (const auto& prefix : {restart, poll}) {
-        const QByteArray command = prefix == restart ? "UBX-CFG-RST GNSS hot start" : "UBX-NAV-SVIN stopped";
+    for (const auto& [prefix, occurrence, command] : {
+             std::tuple{poll, 1, QByteArray("UBX-NAV-SVIN before configuration")},
+             std::tuple{restart, 1, QByteArray("UBX-CFG-RST GNSS hot start")},
+             std::tuple{poll, 2, QByteArray("UBX-NAV-SVIN stopped")},
+         }) {
         for (const bool failWrite : {true, false}) {
             clock.reset();
             ProfileBench bench(clock);
@@ -1456,7 +1554,12 @@ void surveyStopPollFailures(GPSTestClock& clock)
             } else {
                 bench.receiver.faults.rules.push_back(afterCommand(prefix, [](ScriptedReceiver& link) { link.cancel(); }));
             }
+            bench.receiver.faults.rules.back().first = occurrence;
             QVERIFY(!bench.configure());
+            if (prefix == poll && occurrence == 1) {
+                QVERIFY(bench.receiver.model.modes.empty());
+                QVERIFY(bench.receiver.model.currentSettings.empty());
+            }
             QCOMPARE(bench.runtime.error(), failWrite ? GPSProtocolError::Transport : GPSProtocolError::Cancelled);
             QCOMPARE(bench.receiver.model.starts, 0u);
             if (prefix == restart) {
@@ -1580,6 +1683,7 @@ void independentIntegrity(GPSTestClock& clock)
         for (const auto& expected : GPSFixture::integrity) {
             auto remaining = std::span(integrityBytes).subspan(expected.offset, expected.size);
             auto corrupt = std::vector<uint8_t>(remaining.begin(), remaining.end());
+            QVERIFY(!corrupt.empty());
             corrupt.back() ^= 1;
             QVERIFY(ubx.decode(corrupt).events.empty());
             while (!remaining.empty()) {
@@ -1594,11 +1698,97 @@ void independentIntegrity(GPSTestClock& clock)
                 const auto& actual = std::get<GPSIntegrityReport>(decoded.events.front());
                 QCOMPARE(static_cast<unsigned>(actual.spoofing.state), expected.spoofing);
                 QCOMPARE(static_cast<unsigned>(actual.jamming.state), expected.jamming);
+                QCOMPARE(static_cast<unsigned>(actual.antenna.state), expected.antenna);
                 QCOMPARE_NE(actual.spoofing.timestampUs, 0);
                 QCOMPARE(actual.jamming.timestampUs != 0, expected.jamming != 0);
             }
         }
     }
+}
+
+void independentNavigation(GPSTestClock& clock)
+{
+    for (const auto& expected : GPSFixture::navigation) {
+        const auto epoch = fixtureBytes(FixtureSlice{expected.file, expected.offset, expected.size});
+        QVERIFY(epoch);
+        NavigationDecoder decoder(clock);
+        for (const auto byte : *epoch) {
+            decoder->consume({&byte, 1});
+        }
+        QCOMPARE(decoder.count<GPSDecodedPosition>(), 1);
+        const auto& actual = decoder.position.navigation;
+        QCOMPARE(static_cast<unsigned>(actual.fixType), expected.fix);
+        // The two round the receiver's nanoseconds differently.
+        QVERIFY(matches(static_cast<double>(actual.utcTimeUs), static_cast<double>(expected.utc), 1.5));
+        QCOMPARE(actual.satellitesUsed, expected.satellites);
+        QVERIFY(matches(actual.latitudeDegrees, expected.latitude, 1e-10));
+        QVERIFY(matches(actual.longitudeDegrees, expected.longitude, 1e-10));
+        QVERIFY(matches(actual.altitudeMslMeters, expected.msl));
+        QVERIFY(matches(actual.altitudeEllipsoidMeters, expected.ellipsoid));
+        QVERIFY(matches(actual.horizontalAccuracyMeters, expected.horizontalAccuracy));
+        QVERIFY(matches(actual.verticalAccuracyMeters, expected.verticalAccuracy));
+        QVERIFY(matches(actual.horizontalDop, expected.hdop));
+        QVERIFY(matches(actual.verticalDop, expected.vdop));
+        QVERIFY(matches(actual.speedMetersPerSecond, expected.speed));
+        QVERIFY(matches(actual.courseRadians, expected.course));
+        QVERIFY(matches(actual.courseAccuracyRadians, expected.courseAccuracy));
+        QVERIFY(matches(actual.velocityDownMetersPerSecond, expected.velocityDown));
+    }
+}
+
+void invalidPosition(GPSTestClock& clock)
+{
+    for (const bool invalid : {false, true}) {
+        NavigationDecoder decoder(clock);
+        auto pvt = ubxFix3D();
+        pvt[78] = invalid ? 0x01 : 0;
+        decoder->consume(ubxFrame(Msg::NAV_PVT.value(), pvt));
+        decoder->consume(endEpoch(0));
+        QCOMPARE(decoder.count<GPSDecodedPosition>(), 1);
+        QCOMPARE(std::isnan(decoder.position.navigation.latitudeDegrees), invalid);
+        QCOMPARE(std::isnan(decoder.position.navigation.horizontalAccuracyMeters), invalid);
+    }
+}
+
+void independentSurvey(GPSTestClock& clock)
+{
+    NavigationDecoder decoder(clock);
+    for (const auto& expected : GPSFixture::surveys) {
+        const auto status = fixtureBytes(FixtureSlice{"synthetic-survey.ubx", expected.offset, expected.size});
+        QVERIFY(status);
+        decoder->consume(*status);
+        const auto actual = decoder.latest<GPSSurveyReport>();
+        QCOMPARE(actual.duration.count(), expected.duration);
+        QCOMPARE(actual.valid, expected.valid);
+        QCOMPARE(actual.active, expected.active);
+        QVERIFY(actual.meanAccuracyMeters && matches(*actual.meanAccuracyMeters, expected.accuracy));
+        QVERIFY(matches(actual.position.latitudeDegrees, expected.latitude, 1e-10));
+        QVERIFY(matches(actual.position.longitudeDegrees, expected.longitude, 1e-10));
+        QVERIFY(matches(actual.position.altitudeMeters, expected.height));
+    }
+}
+
+/// The time mode commands match the same settings serialized by pyubx2.
+void independentBaseCommands(GPSTestClock&)
+{
+    namespace Plan = UBX::Plan;
+    const GPSBaseStationConfig::SurveyIn survey{.accuracyMeters = GPSFixture::surveyInAccuracy, .duration = std::chrono::seconds(GPSFixture::surveyInSeconds)};
+    const GPSBaseStationConfig::Fixed fixed{
+        .position = {GPSFixture::fixedBaseLatitude, GPSFixture::fixedBaseLongitude, GPSFixture::fixedBaseHeight},
+        .accuracyMeters = static_cast<float>(GPSFixture::fixedBaseAccuracy),
+    };
+    UBX::CheckedValsetBatch<Plan::VALSET_CAPACITY> valset;
+    for (const auto& item : Plan::fixedBase(fixed).items) {
+        QVERIFY(valset.append(item.key, item.value));
+    }
+    Bytes commands;
+    for (const auto& frame : {ubxFrame(Msg::CFG_TMODE3.value(), Wire::encode(Plan::legacySurveyIn(survey))),
+                              ubxFrame(Msg::CFG_TMODE3.value(), Wire::encode(Plan::legacyFixedBase(fixed))), ubxFrame(Msg::CFG_VALSET.value(), valset.payload())}) {
+        std::ranges::copy(frame, std::back_inserter(commands));
+    }
+    const auto expected = fixtureBytes("synthetic-base-commands.ubx");
+    QVERIFY(expected);
+    QCOMPARE(toByteArray(commands).toHex(), toByteArray(*expected).toHex());
 }
 
 void navigationEpochs(GPSTestClock& clock)
@@ -1656,6 +1846,30 @@ void navigationEpochs(GPSTestClock& clock)
         QCOMPARE(observations().size(), 5);
         QCOMPARE(observations().back().navigation.fixType, GPSPositionReport::FixType::RTKFixed);
         QVERIFY(std::abs(observations().back().navigation.latitudeDegrees - 53.4507228) < 1e-8);
+        // More than half a week ahead looks like an old epoch, until the previous timeline has gone silent.
+        constexpr uint32_t JUMPED_TOW = 400'000'000;
+        ubx.consume(timed(pvt, JUMPED_TOW));
+        ubx.consume(endEpoch(JUMPED_TOW));
+        QCOMPARE(observations().size(), 5);
+        clock.advanceBy(UBX::EpochAssembler::TIMELINE_TIMEOUT);
+        for (const uint32_t tow : {JUMPED_TOW + 1000, JUMPED_TOW + 2000}) {
+            ubx.consume(timed(pvt, tow));
+            ubx.consume(endEpoch(tow));
+        }
+        QCOMPARE(observations().size(), 7);
+        // A third epoch publishes the oldest of the two in progress, whichever arrived first; one older than both is left out.
+        constexpr uint32_t OLDEST_TOW = JUMPED_TOW + 3000;
+        ubx.consume(timed(pvt, OLDEST_TOW + 1000));
+        ubx.consume(timed(pvt, OLDEST_TOW));
+        ubx.consume(timed(dop, OLDEST_TOW));
+        QCOMPARE(observations().size(), 7);
+        ubx.consume(timed(pvt, OLDEST_TOW + 2000));
+        QCOMPARE(observations().size(), 8);
+        QVERIFY(std::abs(observations().back().navigation.horizontalDop - 0.58) < 1e-6);
+        ubx.consume(timed(pvt, OLDEST_TOW + 500));
+        QCOMPARE(observations().size(), 8);
+        ubx.consume(endEpoch(OLDEST_TOW + 2000));
+        QCOMPARE(observations().size(), 10);
     }
 }
 
@@ -1666,14 +1880,9 @@ void independentSequences(GPSTestClock& clock)
     const auto& position = decoder.position;
     const auto navigation = fixtureBytes("navigation.ubx");
     QVERIFY(navigation);
-    // Byte by byte; the recording's NAV-EOE publishes the epoch of its NAV-PVT.
     for (const auto byte : *navigation) {
         ubx.consume({&byte, 1});
     }
-    const auto& expectedPosition = GPSFixture::positions[0];
-    QVERIFY(std::abs(position.navigation.latitudeDegrees - expectedPosition.latitude) < 1e-8);
-    QVERIFY(std::abs(position.navigation.longitudeDegrees - expectedPosition.longitude) < 1e-8);
-    QVERIFY(std::abs(position.navigation.altitudeMslMeters - expectedPosition.altitude) < 1e-6);
     const auto satellites = decoder.latest<GPSDecodedSatellites>();
     size_t satelliteCount = 0;
     constexpr GPSConstellation systems[] = {GPSConstellation::GPS,     GPSConstellation::SBAS, GPSConstellation::Galileo, GPSConstellation::BeiDou,
@@ -1707,6 +1916,7 @@ void independentSequences(GPSTestClock& clock)
         QVERIFY(frame.valid() && frame.messageId() == expected.id);
         QCOMPARE(frame.frame().size(), expected.size);
         std::vector<uint8_t> corrupt(frame.frame().begin(), frame.frame().end());
+        QVERIFY(!corrupt.empty());
         corrupt.back() ^= 1;
         QVERIFY(!RTCMFramer::isValidFrame(std::span<const uint8_t>(corrupt)));
     }
@@ -1771,6 +1981,171 @@ void recordedNavigation(GPSTestClock& clock)
     QCOMPARE(position.navigation.timestampUs, timestamp);
 }
 
+void delayedSurveyProbe(GPSTestClock& clock)
+{
+    for (const auto& [delay, retained, expected] : {
+             std::tuple{535ms, false, GPSProtocolError::None},
+             std::tuple{916ms, true, GPSProtocolError::ConsentRequired},
+             std::tuple{1100ms, false, GPSProtocolError::None},
+             std::tuple{1600ms, false, GPSProtocolError::Protocol},
+         }) {
+        Fixture f(clock);
+        auto& model = f.receiver.model;
+        model.module = "NEO-F9P";
+        model.firmwareVersion = "HPGL1L5 1.40";
+        if (retained) {
+            model.retainSurvey(600, 60, 12500);
+        }
+        f.receiver.faults.rules.push_back(afterCommand(ubxBytes(Msg::MON_VER.value(), {}), [&](ScriptedReceiver&) { model.replyDelay = delay; }));
+        f.receiver.faults.rules.push_back(afterCommand(ubxBytes(Msg::NAV_SVIN.value(), {}), [&](ScriptedReceiver&) { model.replyDelay = 0ms; }));
+        QCOMPARE(f.configure(), expected == GPSProtocolError::None);
+        QCOMPARE(f.driver.error(), expected);
+        QCOMPARE(model.surveyProbes, 1u);
+        if (expected != GPSProtocolError::None) {
+            QCOMPARE(model.configurationWrites, 0);
+        }
+    }
+}
+
+void silentIdleZed(GPSTestClock& clock)
+{
+    using Readback = UBXReceiverModel::ReadbackReply;
+    for (const auto& [mode, reply] : {std::pair{0u, Readback::Value}, {1u, Readback::Value}, {2u, Readback::Value}, {0u, Readback::Timeout}, {0u, Readback::WrongLayer}}) {
+        Fixture f(clock);
+        auto& model = f.receiver.model;
+        model.protocol = "27.12";
+        model.firmwareVersion = "HPG 1.13";
+        model.initialSurveyReply = SurveyReply::Silent;
+        model.timeMode = mode;
+        model.readbackReply = reply;
+        GPSSurveyInspection inspection;
+        unsigned baud = 115200;
+        const bool idle = mode == 0 && reply == Readback::Value;
+        QCOMPARE(f.driver.configure({.inspection = &inspection}, baud), idle);
+        QCOMPARE(model.configurationWrites, 0);
+        QCOMPARE(model.surveyProbes, 1u);
+        QVERIFY(!inspection.duration && !inspection.meanAccuracyMeters && !inspection.limits);
+        QVERIFY(!f.driver.receiverReady());
+        if (idle) {
+            // It stays silent once the time mode is off, before the survey starts.
+            model.surveyReplies = {SurveyReply::Silent};
+            QVERIFY(f.configure());
+            QCOMPARE(model.starts, 1);
+        } else {
+            QVERIFY(!f.configure());
+            QCOMPARE(model.configurationWrites, 0);
+        }
+    }
+}
+
+void surveyPreflight(GPSTestClock& clock)
+{
+    for (auto reply : {SurveyReply::Valid, SurveyReply::Active, SurveyReply::Silent, SurveyReply::BadChecksum, SurveyReply::BadLength}) {
+        ProfileBench bench(clock);
+        bench.receiver.model.initialSurveyReply = reply;
+        const bool retained = reply == SurveyReply::Valid || reply == SurveyReply::Active;
+        // Even permission to restart is insufficient when there is no usable status.
+        QVERIFY(!bench.configure(retained ? GPSSurveyAction::Protect : GPSSurveyAction::Replace));
+        QCOMPARE(bench.runtime.error(), retained ? GPSProtocolError::ConsentRequired : GPSProtocolError::Protocol);
+        QCOMPARE(bench.receiver.model.surveyProbes, 1u);
+        QCOMPARE(bench.receiver.commands().size(), retained ? 3 : 2);
+        QCOMPARE(bench.receiver.model.configurationWrites, 0);
+        QCOMPARE(bench.receiver.log.count<GPSSurveyReport>(), 0);
+        QVERIFY(!bench.runtime.receiverReady());
+    }
+}
+
+void continueSurvey(GPSTestClock& clock)
+{
+    using Receiver = UBXReceiverModel::Receiver;
+    for (auto preset : {Receiver::F9P, Receiver::M8PBase}) {
+        for (bool completed : {false, true}) {
+            ProfileBench bench(clock, preset);
+            auto& model = bench.receiver.model;
+            model.retainSurvey(329000, 180, 20000, completed);
+            QVERIFY(bench.configure(GPSSurveyAction::Continue));
+            QVERIFY(bench.runtime.receiverReady());
+            QCOMPARE(bench.receiver.log.count<GPSSurveyReport>(), 1);
+            const auto& status = bench.receiver.log.latest<GPSSurveyReport>();
+            QCOMPARE(status.active, !completed);
+            QCOMPARE(status.isComplete(), completed);
+            if (!completed) {
+                QCOMPARE(status.duration, 329000s);
+                QCOMPARE(model.rtcmEnables, 0);
+                model.queueSurveyReply(SurveyReply::Valid);
+            }
+            (void) bench.runtime.receive(100ms);
+            QVERIFY(model.rtcmEnables > 0);
+            QVERIFY(model.modes.empty());
+            QVERIFY(!model.gnssRestartedAt);
+            QCOMPARE(model.starts, 0);
+            QCOMPARE(model.surveyProbes, 1u);
+            QVERIFY(model.wireValid);
+        }
+    }
+}
+
+void cannotContinueSurvey(GPSTestClock& clock)
+{
+    using Receiver = UBXReceiverModel::Receiver;
+    for (auto preset : {Receiver::F9P, Receiver::M8PBase}) {
+        for (const auto& [mode, duration, accuracy] : {std::tuple{0u, 180u, 20000u}, {1u, 181u, 20000u}, {1u, 180u, 20001u}, {2u, 180u, 20000u}}) {
+            ProfileBench bench(clock, preset);
+            auto& model = bench.receiver.model;
+            model.retainSurvey(600, duration, accuracy);
+            model.timeMode = mode;
+            if (mode == 2) {
+                model.initialSurveyReply = SurveyReply::Valid;
+            }
+            QVERIFY(!bench.configure(GPSSurveyAction::Continue));
+            QCOMPARE(bench.receiver.commands().size(), mode ? 3 : 2);
+            if (mode == 1) {
+                const auto detail = bench.runtime.errorDetail();
+                QVERIFY(detail.contains(QStringLiteral("QGroundControl requests 180 s and 2.0000 m")));
+                QVERIFY(detail.contains(duration == 181 ? QStringLiteral("Receiver requires 181 s and 2.0000 m") : QStringLiteral("Receiver requires 180 s and 2.0001 m")));
+            }
+            QVERIFY(model.modes.empty());
+            QVERIFY(!model.gnssRestartedAt);
+            QCOMPARE(bench.receiver.log.count<GPSSurveyReport>(), 0);
+            QVERIFY(!bench.runtime.receiverReady());
+        }
+    }
+}
+
+void surveyLimitReadbackFailure(GPSTestClock& clock)
+{
+    using Receiver = UBXReceiverModel::Receiver;
+    for (auto preset : {Receiver::F9P, Receiver::M8PBase}) {
+        for (auto action : {GPSSurveyAction::Protect, GPSSurveyAction::Continue}) {
+            ProfileBench bench(clock, preset);
+            auto& model = bench.receiver.model;
+            model.retainSurvey(600, 180, 20000);
+            model.readbackReply = UBXReceiverModel::ReadbackReply::Timeout;
+            QVERIFY(!bench.configure(action));
+            QCOMPARE(bench.runtime.error(), GPSProtocolError::ConsentRequired);
+            QVERIFY(bench.runtime.errorDetail().contains(QStringLiteral("600 s")));
+            QVERIFY(bench.runtime.errorDetail().contains(QStringLiteral("could not be verified")));
+            QCOMPARE(model.configurationWrites, 0);
+            QCOMPARE(bench.receiver.commands().size(), 3);
+            QCOMPARE(bench.receiver.log.count<GPSSurveyReport>(), 0);
+        }
+    }
+}
+
+void lostSurvey(GPSTestClock& clock)
+{
+    ProfileBench bench(clock);
+    QVERIFY(bench.configure());
+    bench.receiver.model.queueSurveyReply(SurveyReply::Active);
+    (void) bench.runtime.receive(100ms);
+    QVERIFY(bench.receiver.log.latest<GPSSurveyReport>().active);
+    bench.receiver.model.queueSurveyReply(SurveyReply::Stopped);
+    (void) bench.runtime.receive(100ms);
+    QCOMPARE(bench.runtime.error(), GPSProtocolError::Protocol);
+    QCOMPARE(bench.receiver.model.starts, 1);
+    QCOMPARE(bench.receiver.model.rtcmEnables, 0);
+}
+
 void reconfigureDoesNotReuseStopConfirmation(GPSTestClock& clock)
 {
     Fixture f(clock);
@@ -1788,6 +2163,7 @@ constexpr GPSTest::ProtocolScenario SCENARIOS[] = {
     {"optional-command-write-evidence", optionalCommandWriteEvidence},
     {"legacy-rtcm-activation", legacyRTCMActivation},
     {"late-optional-valset-reply", lateOptionalValsetReply},
+    {"slow-replies", slowReplies},
     {"acknowledged-and-rejected-in-one-read", acknowledgedAndRejectedInOneRead},
     {"rejected-optional-batch", rejectedOptionalBatch},
     {"legacy-rtcm-rate-polls", legacyRTCMRatePolls},
@@ -1799,11 +2175,13 @@ constexpr GPSTest::ProtocolScenario SCENARIOS[] = {
     {"stalled-legacy-rtcm-activation", stalledLegacyRTCMActivation},
     {"intermittent-legacy-rtcm-activation", intermittentLegacyRTCMActivation},
     {"integrity-original-receipts", integrityReceipts},
+    {"correction-constellations", correctionConstellations},
     {"plan-output-decoded", planOutputDecoded},
     {"antenna-states", antennaStates},
     {"output-overflow", outputOverflow},
     {"control-deadline", controlDeadline},
     {"identification-write-budget", identificationWriteBudget},
+    {"identification-retry", identificationRetry},
     {"out-of-range-coordinates", outOfRangeCoordinates},
     {"largest-fixed-accuracy", largestFixedAccuracy},
     {"navigation-fix-flags", navigationFixFlags},
@@ -1811,11 +2189,22 @@ constexpr GPSTest::ProtocolScenario SCENARIOS[] = {
     {"transactional-frames", transactionalFrames},
     {"reentrant-payload", reentrantPayload},
     {"reconfigure-does-not-reuse-stop-confirmation", reconfigureDoesNotReuseStopConfirmation},
+    {"survey-preflight", surveyPreflight},
+    {"delayed-survey-probe", delayedSurveyProbe},
+    {"silent-idle-zed", silentIdleZed},
+    {"continue-survey", continueSurvey},
+    {"cannot-continue-survey", cannotContinueSurvey},
+    {"survey-limit-readback-failure", surveyLimitReadbackFailure},
+    {"lost-survey", lostSurvey},
     {"survey-stop-poll-failures", surveyStopPollFailures},
     {"receivers-without-base", receiversWithoutBase},
     {"gps-l5-signal", gpsL5Signal},
     {"fixture-sequences", independentSequences},
     {"fixture-integrity", independentIntegrity},
+    {"fixture-navigation", independentNavigation},
+    {"invalid-position", invalidPosition},
+    {"fixture-survey", independentSurvey},
+    {"fixture-base-commands", independentBaseCommands},
     {"fixture-navigation-epochs", navigationEpochs},
     {"fixture-recorded-navigation", recordedNavigation},
 };
@@ -1912,12 +2301,15 @@ void UBXProtocolTest::_fixedBaseCheck()
     QVERIFY(wait != f.evidence().end() && !wait->required);
     const auto elapsed = std::chrono::microseconds(clock.nowUs() - started);
     const double apart = statuses[1].fixedCheck->distanceMeters;
+    const double accuracy = statuses[1].fixedCheck->measuredAccuracyMeters;
     if (result == Result::Unchecked) {
         QCOMPARE(wait->outcome, GPSCommandOutcome::TimedOut);
         QVERIFY(elapsed >= GPSFixedBaseCheck::WAIT && elapsed < GPSFixedBaseCheck::WAIT + 2s);
         QVERIFY(std::isnan(apart));
+        QVERIFY(std::isnan(accuracy));
     } else {
         QCOMPARE(wait->outcome, GPSCommandOutcome::ReadbackVerified);
+        QCOMPARE(accuracy, std::hypot(positions.last().horizontalAccuracyMm / 1000., positions.last().verticalAccuracyMm / 1000.));
         QVERIFY(elapsed < GPSFixedBaseCheck::WAIT);
         QVERIFY(result == Result::Plausible ? std::abs(apart - 20) < 0.001 : apart > 1000000);
     }
@@ -1954,7 +2346,7 @@ void UBXProtocolTest::_fixedBaseReadback()
     const uint64_t started = clock.nowUs();
     QCOMPARE(f.configure(), !transportFailure);
     QVERIFY(!model.gnssRestartedAt);
-    QVERIFY(std::chrono::microseconds(clock.nowUs() - started) < 1s);
+    QVERIFY(std::chrono::microseconds(clock.nowUs() - started) < UBX::Plan::REPLY_TIMEOUT + 1s);
     QVERIFY(std::ranges::find(f.evidence(), QByteArray("UBX-NAV-PVT own position"), &GPSConfigurationEvidence::command) == f.evidence().end());
     const auto status = f.receiver.log.latest<GPSSurveyReport>();
     QCOMPARE(status.isComplete(), !transportFailure);
@@ -2071,4 +2463,4 @@ void UBXProtocolTest::_replyFaults()
     }
 }
 
-UT_REGISTER_TEST_LIGHTWEIGHT(UBXProtocolTest, TestLabel::Unit)
+UT_REGISTER_TEST(UBXProtocolTest)

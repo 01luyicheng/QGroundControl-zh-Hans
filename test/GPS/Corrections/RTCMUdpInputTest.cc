@@ -12,6 +12,7 @@
 
 #include "Protocols/Support/ProtocolTestPackets.h"
 #include "RTCMUdpInput.h"
+#include "Transport/Support/UnreachableProxy.h"
 
 namespace {
 
@@ -137,6 +138,13 @@ void RTCMUdpInputTest::_testSenderInstanceNaming()
     QCOMPARE(spy.at(0).at(0).toString(), sender.toString());
 }
 
+void RTCMUdpInputTest::_testListensDespiteProxy()
+{
+    const GPSTest::UnreachableProxy proxy;
+    RTCMUdpInput input;
+    QVERIFY(input.start(0));
+}
+
 void RTCMUdpInputTest::_testEmitsOneSignalPerFrame()
 {
     RTCMUdpInput input;
@@ -223,4 +231,4 @@ void RTCMUdpInputTest::_testBurstYieldsBetweenDrains()
     }
 }
 
-UT_REGISTER_TEST(RTCMUdpInputTest, TestLabel::Unit)
+UT_REGISTER_TEST(RTCMUdpInputTest)

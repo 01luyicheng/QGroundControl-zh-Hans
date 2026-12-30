@@ -1,25 +1,66 @@
 #include "VehicleTest.h"
 
-#include <QtCore/QCoreApplication>
+#include <QtCore/QHash>
 #include <QtCore/QStringList>
-#include <QtTest/QSignalSpy>
+#include <QtCore/QVariant>
+#include <QtPositioning/QGeoCoordinate>
 #include <QtTest/QTest>
 
-#include "LinkManager.h"
-#include "MAVLinkProtocol.h"
+#include "Fact.h"
+#include "Fixtures/VehicleTime.h"
 #include "MissionItem.h"
 #include "MockLink.h"
 #include "MultiVehicleManager.h"
 #include "ParameterManager.h"
-#include "QGCLoggingCategory.h"
+#include "QGCCameraManager.h"
 #include "QGCMath.h"
+#include "QmlObjectListModel.h"
 #include "Vehicle.h"
+#include "VehicleLinkManager.h"
 
-QGC_LOGGING_CATEGORY(VehicleTestLog, "Test.VehicleTest")
+namespace {
+
+MockLink* startMockLink(MAV_AUTOPILOT autopilot, MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone,
+                        MockConfiguration::Options options = MockConfiguration::OptionNone)
+{
+    switch (autopilot) {
+    case MAV_AUTOPILOT_PX4:
+        return MockLink::startPX4MockLink(options, failureMode);
+    case MAV_AUTOPILOT_ARDUPILOTMEGA:
+        return MockLink::startAPMArduCopterMockLink(options, failureMode);
+    case MAV_AUTOPILOT_BETAFLIGHT:
+        return MockLink::startBetaflightMockLink(options, failureMode);
+    case MAV_AUTOPILOT_GENERIC:
+        return MockLink::startGenericMockLink(options, failureMode);
+    default:
+        return nullptr;
+    }
+}
+
+}  // namespace
+
+/// The vehicle of setShareVehicle(), and its state after connecting
+struct VehicleTest::SharedVehicle
+{
+    QPointer<MockLink> link;
+    QPointer<Vehicle> vehicle;
+    MockLink::TestState linkState;
+    QHash<Fact*, QVariant> parameters;
+    QGeoCoordinate home;
+    QString flightMode;
+    bool rebootRequired = false;
+};
 
 VehicleTest::VehicleTest(QObject* parent)
     : UnitTest(parent)
 {}
+
+VehicleTest::~VehicleTest() = default;
+
+const MockLink* VehicleTest::keptMockLink() const
+{
+    return _shared ? _shared->link.data() : nullptr;
+}
 
 void VehicleTest::init()
 {
@@ -35,89 +76,139 @@ void VehicleTest::init()
     // Initialize vehicle management systems
     MultiVehicleManager::instance()->init();
 
-    _connectMockLink(_autopilotType, _failureMode);
-
-    if (!_vehicle) {
-        QFAIL("VehicleTest::init - Vehicle connection failed");
-        return;
-    }
-
-    if (_waitForInitialConnect) {
-        if (!waitForInitialConnect()) {
-            QFAIL("VehicleTest::init - Timeout waiting for initial connect");
-            return;
-        }
-    }
-
-    if (_waitForParameters) {
-        if (!waitForParametersReady()) {
-            QFAIL("VehicleTest::init - Timeout waiting for parameters");
-            return;
-        }
+    if (_shareVehicle) {
+        _connectSharedMockLink();
+    } else if (_skipInitialConnect) {
+        _connectMockLinkNoInitialConnectSequence();
+    } else {
+        _connectMockLink([this] { return startMockLink(_autopilotType); }, _waitFor);
     }
 }
 
 void VehicleTest::cleanup()
 {
     dumpFailureContextIfTestFailed(QStringLiteral("before VehicleTest teardown"));
-    _disconnectMockLink();
+    // Controllers bound to a manual clock must not carry its paused deadlines into another test.
+    const bool keep = !_manualClock && !QTest::currentTestFailed() && _sharedVehicleUsable();
+    if (!keep) {
+        _disconnectMockLink();
+    }
     UnitTest::cleanup();
+    // After UnitTest has put the settings back and checked the log
+    if (keep && (QTest::currentTestFailed() || !_restoreSharedVehicle())) {
+        _disconnectMockLink();
+    }
 }
 
-bool VehicleTest::waitForParametersReady(int timeoutMs)
+void VehicleTest::cleanupTestCase()
 {
-    if (!_vehicle || !_vehicle->parameterManager()) {
-        qCWarning(VehicleTestLog) << "waitForParametersReady: no vehicle or parameter manager";
-        return false;
-    }
-
-    if (timeoutMs <= 0) {
-        timeoutMs = TestTimeout::longMs();
-    }
-
-    if (_vehicle->parameterManager()->parametersReady()) {
-        return true;
-    }
-
-    QSignalSpy spy(_vehicle->parameterManager(), &ParameterManager::parametersReadyChanged);
-    if (!spy.isValid()) {
-        qCWarning(VehicleTestLog) << "waitForParametersReady: Failed to create signal spy";
-        return false;
-    }
-
-    if (_vehicle->parameterManager()->parametersReady()) {
-        return true;
-    }
-
-    return UnitTest::waitForSignal(spy, timeoutMs, QStringLiteral("ParameterManager::parametersReadyChanged"));
+    _disconnectMockLink();
+    UnitTest::cleanupTestCase();
 }
 
-bool VehicleTest::waitForInitialConnect(int timeoutMs)
+ManualScheduler& VehicleTest::useManualClock(ClockTarget target)
 {
-    if (!_vehicle) {
-        qCWarning(VehicleTestLog) << "waitForInitialConnect: no vehicle";
+    if (!_manualClock) {
+        _manualClock = new ManualScheduler(this);
+    }
+    const auto attach = [clock = _manualClock.data(), target](Vehicle* vehicle) {
+        QVERIFY(vehicle);
+        clock->setParent(vehicle);
+        switch (target) {
+        case ClockTarget::Parameters:
+            vehicle->parameterManager()->setScheduler(clock);
+            break;
+        case ClockTarget::Commands:
+            vehicle->_mavCmdQueue->setScheduler(*clock);
+            break;
+        case ClockTarget::CameraSteps:
+            QVERIFY(vehicle->cameraManager());
+            vehicle->cameraManager()->setStepScheduler(*clock);
+            break;
+        }
+    };
+    if (_vehicle) {
+        attach(_vehicle);
+    } else {
+        connect(MultiVehicleManager::instance(), &MultiVehicleManager::vehicleAdded, _manualClock, attach, Qt::SingleShotConnection);
+    }
+    return *_manualClock;
+}
+
+void VehicleTest::_connectSharedMockLink()
+{
+    if (_sharedVehicleUsable()) {
+        return;
+    }
+    _disconnectMockLink();
+    QVERIFY_NO_FAILURE(_connectMockLink([this] { return startMockLink(_autopilotType); }, WaitFor::Parameters));
+    // Home arrives with the first 1 Hz telemetry, so take it into what later functions get back
+    QVERIFY2(
+        waitForCondition([this] { return _vehicle && _vehicle->homePosition().isValid(); }, TestTimeout::mediumMs(), u"home position"), "Timeout waiting for the home position");
+
+    _shared = std::make_unique<SharedVehicle>(SharedVehicle{
+        .link = _mockLink,
+        .vehicle = _vehicle,
+        .linkState = _mockLink->testState(),
+        .parameters = {},
+        .home = _vehicle->homePosition(),
+        .flightMode = _vehicle->flightMode(),
+        .rebootRequired = _vehicle->rebootRequired(),
+    });
+    const QList<Fact*> facts = _parameterFacts();
+    for (Fact* const fact : facts) {
+        _shared->parameters.insert(fact, fact->rawValue());
+    }
+}
+
+QList<Fact*> VehicleTest::_parameterFacts() const
+{
+    QList<Fact*> facts;
+    ParameterManager* const parameters = _vehicle->parameterManager();
+    const QList<int> componentIds = parameters->componentIds();
+    for (const int componentId : componentIds) {
+        const QStringList names = parameters->parameterNames(componentId);
+        for (const QString& name : names) {
+            facts.append(parameters->getParameter(componentId, name));
+        }
+    }
+    return facts;
+}
+
+bool VehicleTest::_sharedVehicleUsable() const
+{
+    return _shared && _shared->link && (_shared->link == _mockLink) && _mockLink->isConnected() && _shared->vehicle && (_shared->vehicle == _vehicle) &&
+        (MultiVehicleManager::instance()->activeVehicle() == _vehicle) && (MultiVehicleManager::instance()->vehicles()->count() == 1) &&
+        !_vehicle->vehicleLinkManager()->communicationLost();
+}
+
+bool VehicleTest::_restoreSharedVehicle()
+{
+    // Only a new connection forgets a parameter read since connecting, or that a reboot is required
+    if ((_parameterFacts().size() != _shared->parameters.size()) || (_vehicle->rebootRequired() != _shared->rebootRequired)) {
         return false;
     }
 
-    if (timeoutMs <= 0) {
-        timeoutMs = TestTimeout::longMs();
-    }
+    _mockLink->restoreTestState(_shared->linkState);
 
-    if (_vehicle->isInitialConnectComplete()) {
-        return true;
-    }
-
-    QSignalSpy spy(_vehicle, &Vehicle::initialConnectComplete);
-    if (!spy.isValid()) {
-        qCWarning(VehicleTestLog) << "waitForInitialConnect: Failed to create signal spy";
+    // Nothing of the last function is still under way, and the heartbeat shows the restored mode
+    const auto settled = [this] {
+        return _sharedVehicleUsable() && _vehicle->pendingMavCommands().isEmpty() && !_vehicle->parameterManager()->pendingWrites() && (_vehicle->armed() == _mockLink->armed()) &&
+            (_vehicle->flightMode() == _shared->flightMode);
+    };
+    if (!waitForCondition(settled, TestTimeout::mediumMs(), u"shared vehicle restored")) {
         return false;
     }
 
-    if (_vehicle->isInitialConnectComplete()) {
-        return true;
+    // MockLink has the old values again, so the facts take them without writing to it
+    for (auto parameter = _shared->parameters.cbegin(); parameter != _shared->parameters.cend(); ++parameter) {
+        if (parameter.key()->rawValue() != parameter.value()) {
+            parameter.key()->containerSetRawValue(parameter.value());
+        }
     }
-
-    return UnitTest::waitForSignal(spy, timeoutMs, QStringLiteral("Vehicle::initialConnectComplete"));
+    _vehicle->_setHomePosition(_shared->home);
+    settleEventLoopForCleanup(1, 0);
+    return _sharedVehicleUsable();
 }
 
 void VehicleTest::simulateCommLoss(bool lost)
@@ -125,11 +216,10 @@ void VehicleTest::simulateCommLoss(bool lost)
     if (!_mockLink) {
         return;
     }
-    _mockLink->setCommLost(lost);
     if (lost) {
-        // Deliver what the worker sent before the flag took effect, so no heartbeat arrives after this returns
-        _mockLink->waitForWorkerIdle();
-        QCoreApplication::sendPostedEvents();
+        TestFixtures::silenceLink(*_mockLink);
+    } else {
+        _mockLink->setCommLost(false);
     }
 }
 
@@ -142,77 +232,55 @@ void VehicleTest::simulateConnectionRemoved()
 
 void VehicleTest::_connectMockLink(MAV_AUTOPILOT autopilot, MockConfiguration::FailureMode_t failureMode, MockConfiguration::Options options)
 {
-    QVERIFY2(!_mockLink, "MockLink already connected");
+    _connectMockLink([&] { return startMockLink(autopilot, failureMode, options); });
+}
 
-    QSignalSpy spyVehicle(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged);
-    QVERIFY2(spyVehicle.isValid(), "Failed to create spy for activeVehicleChanged");
+void VehicleTest::_connectMockLinkNoInitialConnectSequence(MockConfiguration::Options options)
+{
+    _connectMockLink([options] { return MockLink::startNoInitialConnectMockLink(options); }, WaitFor::Vehicle);
+}
 
-    switch (autopilot) {
-    case MAV_AUTOPILOT_PX4:
-        _mockLink = MockLink::startPX4MockLink(options, failureMode);
-        break;
-    case MAV_AUTOPILOT_ARDUPILOTMEGA:
-        _mockLink = MockLink::startAPMArduCopterMockLink(options, failureMode);
-        break;
-    case MAV_AUTOPILOT_BETAFLIGHT:
-        _mockLink = MockLink::startBetaflightMockLink(options, failureMode);
-        break;
-    case MAV_AUTOPILOT_GENERIC:
-        _mockLink = MockLink::startGenericMockLink(options, failureMode);
-        break;
-    case MAV_AUTOPILOT_INVALID:
-        _mockLink = MockLink::startNoInitialConnectMockLink(options);
-        break;
-    default:
-        QFAIL(qPrintable(QStringLiteral("Unsupported autopilot type: %1").arg(autopilot)));
-        return;
+void VehicleTest::_connectMockLink(const MockVehicleFixture::Start& start, WaitFor waitFor)
+{
+    if (_shared && _shared->link && (_mockLink == _shared->link)) {
+        // The test asks for a link of its own
+        QVERIFY_NO_FAILURE(_disconnectMockLink());
     }
 
-    // Connect to destroyed signal to prevent dangling pointer
+    const bool connected = mockVehicles().connect(start, WaitFor::Vehicle);
+    _mockLink = mockVehicles().link();
+    _vehicle = mockVehicles().vehicle();
+    // A test can close either itself (e.g. an accepted reboot), which destroys them without _disconnectMockLink
     if (_mockLink) {
-        (void) connect(_mockLink, &QObject::destroyed, this, [this]() { _mockLink = nullptr; });
+        (void) connect(_mockLink, &QObject::destroyed, this, [this, link = _mockLink]() {
+            if (_mockLink == link) {
+                _mockLink = nullptr;
+            }
+        });
     }
-
-    QVERIFY2(UnitTest::waitForSignal(spyVehicle, TestTimeout::longMs(), QStringLiteral("activeVehicleChanged")), "Timeout waiting for vehicle connection");
-    _vehicle = MultiVehicleManager::instance()->activeVehicle();
-    QVERIFY2(_vehicle != nullptr, "Vehicle should not be null after connection");
-    // A test can close the vehicle itself (e.g. an accepted reboot), which destroys it without _disconnectMockLink
-    (void) connect(_vehicle, &QObject::destroyed, this, [this, vehicle = _vehicle]() {
-        if (_vehicle == vehicle) {
-            _vehicle = nullptr;
-        }
-    });
-
-    if (autopilot != MAV_AUTOPILOT_INVALID) {
-        QVERIFY2(waitForInitialConnect(), "Timeout waiting for initial connect");
+    if (_vehicle) {
+        (void) connect(_vehicle, &QObject::destroyed, this, [this, vehicle = _vehicle]() {
+            if (_vehicle == vehicle) {
+                _vehicle = nullptr;
+            }
+        });
+    }
+    if (connected) {
+        (void) mockVehicles().wait(waitFor);
     }
 }
 
 void VehicleTest::_disconnectMockLink()
 {
-    if (_mockLink) {
-        _mockLink->disconnect();
-        _mockLink = nullptr;
-
-        // QSignalSpy::wait returns immediately once the test has failed; poll so a failed test still removes its
-        // vehicle before the next one starts.
-        MultiVehicleManager* const vehicleMgr = MultiVehicleManager::instance();
-        const bool vehicleRemoved = QTest::qWaitFor([vehicleMgr] { return !vehicleMgr->activeVehicle(); }, TestTimeout::longMs());
-        _vehicle = vehicleMgr->activeVehicle();
-
-        // Ensure old vehicle/MockLink cleanup fully settles before subsequent tests.
-        UnitTest::settleEventLoopForCleanup();
-
-        QVERIFY2(vehicleRemoved, "Timeout waiting for vehicle disconnection");
-        QVERIFY2(!_vehicle, "Vehicle should be null after disconnection");
+    if (_manualClock && (_manualClock->parent() == this)) {
+        // No vehicle arrived. Cancel the pending vehicleAdded connection.
+        delete _manualClock;
     }
-}
-
-void VehicleTest::_linkDeleted(const LinkInterface* link)
-{
-    if (link == _mockLink) {
-        _mockLink = nullptr;
-    }
+    _manualClock.clear();
+    _shared.reset();
+    mockVehicles().disconnect();
+    _mockLink = nullptr;
+    _vehicle = nullptr;
 }
 
 QString VehicleTest::failureContextSummary() const
@@ -227,17 +295,6 @@ QString VehicleTest::failureContextSummary() const
     lines.append(QStringLiteral("VehicleTest: vehicle=%1 mockLink=%2")
                      .arg(_vehicle ? QStringLiteral("present") : QStringLiteral("null"))
                      .arg(_mockLink ? QStringLiteral("present") : QStringLiteral("null")));
-
-    if (_vehicle) {
-        lines.append(QStringLiteral("VehicleTest: vehicle.id=%1 initialConnectComplete=%2").arg(_vehicle->id()).arg(_vehicle->isInitialConnectComplete()));
-        if (_vehicle->parameterManager()) {
-            lines.append(QStringLiteral("VehicleTest: parametersReady=%1").arg(_vehicle->parameterManager()->parametersReady()));
-        }
-    }
-
-    if (_mockLink) {
-        lines.append(QStringLiteral("VehicleTest: mockLink.connected=%1").arg(_mockLink->isConnected()));
-    }
 
     return lines.join('\n');
 }

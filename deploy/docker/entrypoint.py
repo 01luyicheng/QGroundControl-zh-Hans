@@ -77,8 +77,38 @@ def initialize_caches(source: Path) -> None:
     )
 
 
+def check_result_args(source: Path) -> list[str]:
+    """Let CI's configure reuse saved check results, told apart by this image's packages."""
+    if not os.environ.get("QGC_CHECK_RESULT_CACHE_DIR"):
+        return []
+    sys.path.insert(0, str(source / "tools"))
+    from qgc_tools.configure_inputs import planned_check_result_cache_args
+
+    return planned_check_result_cache_args(source)
+
+
+def evict_unused_objects() -> None:
+    """Drop the objects this CI job did not use; a local build sets no start and keeps them all."""
+    start = os.environ.get("QGC_CACHE_USE_START")
+    if start and shutil.which("ccache"):
+        age = max(0, int(time.time()) - int(start))
+        subprocess.run(["ccache", "--evict-older-than", f"{age}s"], check=False)
+
+
+def capture_stats(command: list[str]) -> str:
+    try:
+        result = subprocess.run(command, check=False, capture_output=True, text=True)
+        return result.stdout + result.stderr
+    except OSError as error:
+        return str(error)
+
+
 def write_performance_report(
-    source: Path, output: Path, timings: dict[str, float], success: bool
+    source: Path,
+    output: Path,
+    timings: dict[str, float],
+    cache_stats: dict[str, str],
+    success: bool,
 ) -> None:
     # Installation starts only after compilation succeeds; its failure must not
     # discard the compiler caches along with the failed package.
@@ -86,25 +116,9 @@ def write_performance_report(
         "success": success,
         "build_success": "build" in timings and (success or "install" in timings),
         "seconds": timings,
+        "ccache": capture_stats(["ccache", "--show-stats"]),
+        **cache_stats,
     }
-    for name, command in (
-        ("ccache", ["ccache", "--show-stats"]),
-        (
-            "moccache",
-            [
-                sys.executable,
-                str(source / "tools/moccache_launcher.py"),
-                "--show-stats",
-                "--build-dir",
-                str(output),
-            ],
-        ),
-    ):
-        try:
-            result = subprocess.run(command, check=False, capture_output=True, text=True)
-            report[name] = result.stdout + result.stderr
-        except OSError as error:
-            report[name] = str(error)
     report["cpm_bytes"] = sum(
         path.stat().st_size
         for path in (source / ".cache/CPM").rglob("*")
@@ -114,14 +128,27 @@ def write_performance_report(
     (output / "docker-build-report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
-def build(build_type: str, timings: dict[str, float] | None = None) -> None:
+def build(
+    build_type: str,
+    timings: dict[str, float] | None = None,
+    cache_stats: dict[str, str] | None = None,
+) -> None:
     if timings is None:
         timings = {}
+    if cache_stats is None:
+        cache_stats = {}
     os.environ["APPIMAGE_EXTRACT_AND_RUN"] = "1"
     parallel = ["--parallel", os.environ["JOBS"]] if os.environ.get("JOBS") else ["--parallel"]
     source = Path("/project/source")
     output = Path("/project/build")
-    common = ["-S", str(source), "-B", str(output), "-DPython3_EXECUTABLE=/opt/qgc-venv/bin/python"]
+    common = [
+        "-S",
+        str(source),
+        "-B",
+        str(output),
+        "-DPython3_EXECUTABLE=/opt/qgc-venv/bin/python",
+        *check_result_args(source),
+    ]
     android = bool(os.environ.get("ANDROID_SDK_ROOT"))
     cross = not android and bool(os.environ.get("SYSROOT"))
     if android:
@@ -154,6 +181,8 @@ def build(build_type: str, timings: dict[str, float] | None = None) -> None:
             f"-DANDROID_SDK_ROOT={os.environ['ANDROID_SDK_ROOT']}",
             "-DQT_ANDROID_SIGN_APK=OFF",
         ]
+        if lto_cache := os.environ.get("QGC_LTO_CACHE_DIR"):
+            configure.append(f"-DQGC_LTO_CACHE_DIR:PATH={lto_cache}")
     elif cross:
         require_env("QT_HOST_PATH", "QT_ROOT_DIR", "SYSROOT")
         toolchain = source / "cmake/platform/Linux-aarch64-toolchain.cmake"
@@ -189,15 +218,28 @@ def build(build_type: str, timings: dict[str, float] | None = None) -> None:
         else:
             # preset-exception: Linux has no platform-specific MinSizeRel preset.
             configure = ["qt-cmake", *common, "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={build_type}"]
-        # As in CI's cmake-configure action: appimagelint only warns, and its Launchpad lookup
-        # holds up packaging for minutes when that host is unreachable.
-        configure.append("-DQGC_RUN_APPIMAGELINT=OFF")
+        if gstreamer := os.environ.get("GSTREAMER_ROOT_DIR"):
+            configure.append(f"-DGStreamer_ROOT_DIR={gstreamer}")
+        if create_appimage := os.environ.get("QGC_CREATE_APPIMAGE"):
+            configure.append(f"-DQGC_CREATE_APPIMAGE={create_appimage}")
     run_phase("configure", configure, timings)
-    run_phase(
-        "build",
-        ["cmake", "--build", str(output), "--target", "all", "--config", build_type, *parallel],
-        timings,
-    )
+    try:
+        run_phase(
+            "build",
+            ["cmake", "--build", str(output), "--target", "all", "--config", build_type, *parallel],
+            timings,
+        )
+    finally:
+        # moccache reports only the latest Ninja run, and packaging starts another one.
+        cache_stats["moccache"] = capture_stats(
+            [
+                sys.executable,
+                str(source / "tools/moccache_launcher.py"),
+                "--show-stats",
+                "--build-dir",
+                str(output),
+            ]
+        )
     if not android:
         run_phase("install", ["cmake", "--install", str(output), "--config", build_type], timings)
         if not cross:
@@ -221,14 +263,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     timings: dict[str, float] = {}
+    cache_stats: dict[str, str] = {}
     success = False
     try:
         if args.cache_key:
             print(compiler_fingerprint())
             return 0
         initialize_caches(Path("/project/source"))
-        build(args.build_type, timings)
+        build(args.build_type, timings, cache_stats)
         success = True
+        evict_unused_objects()
         print("Build complete!")
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
@@ -238,7 +282,11 @@ def main(argv: list[str] | None = None) -> int:
         if not args.cache_key:
             try:
                 write_performance_report(
-                    Path("/project/source"), Path("/project/build"), timings, success
+                    Path("/project/source"),
+                    Path("/project/build"),
+                    timings,
+                    cache_stats,
+                    success,
                 )
             except OSError as error:
                 print(f"Could not write Docker performance report: {error}", file=sys.stderr)

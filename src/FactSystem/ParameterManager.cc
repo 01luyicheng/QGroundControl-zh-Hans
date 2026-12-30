@@ -21,6 +21,7 @@
 #include "MAVLinkProtocol.h"
 #include "MultiVehicleManager.h"
 #include "QGCApplication.h"
+#include "QGCFileHelper.h"
 #include "QGCLoggingCategory.h"
 #include "QGCMAVLink.h"
 #include "QGCMath.h"
@@ -224,8 +225,10 @@ void ParameterManager::_handleParamValue(int componentId, const QString& paramet
     // Remove this parameter from the waiting lists
     if (_waitingReadParamIndexMap[componentId].contains(parameterIndex)) {
         _waitingReadParamIndexMap[componentId].remove(parameterIndex);
-        (void) _indexBatchQueue.removeOne(qMakePair(componentId, parameterIndex));
-        _fillIndexBatchQueue(false /* waitingParamTimeout */);
+        // Only a reply to an outstanding read frees a batch slot. A new list can still be streaming.
+        if (_indexBatchQueue.removeOne(qMakePair(componentId, parameterIndex))) {
+            _fillIndexBatchQueue(false /* waitingParamTimeout */);
+        }
     }
 
     // Track how many parameters we are still waiting for
@@ -442,11 +445,8 @@ void ParameterManager::_mavlinkParamSet(int componentId, const QString& paramNam
     userNotifyState->addThisTransition(&QGCState::advance, paramRefreshState);
     paramRefreshState->addThisTransition(&QGCState::advance, finalState);
 
-    // Every path ends in finalState and nothing else owns the machine
-    connect(stateMachine, &QGCStateMachine::finished, stateMachine, &QGCStateMachine::deleteLater);
-
     qCDebug(ParameterManagerLog) << "Starting state machine for PARAM_SET on: " << paramName << _vehicleAndComponentString(componentId);
-    stateMachine->start();
+    _startParameterRequest(stateMachine);
 }
 
 bool ParameterManager::_fillMavlinkParamUnion(FactMetaData::ValueType_t valueType, const QVariant& rawValue, mavlink_param_union_t& paramUnion) const
@@ -550,7 +550,9 @@ void ParameterManager::_ftpDownloadComplete(const QString& fileName, const QStri
 
     if (errorMsg.isEmpty()) {
         qCDebug(ParameterManagerLog) << "ParameterManager::_ftpDownloadComplete : Parameter file received:" << fileName;
-        if (_parseParamFile(fileName)) {
+        const bool parsed = _parseParamFile(fileName);
+        (void) QFile::remove(fileName);
+        if (parsed) {
             qCDebug(ParameterManagerLog) << "ParameterManager::_ftpDownloadComplete : Parsed!";
             _ftpParamsLoaded = true;
             for (const int componentId : _heartbeatComponentIds) {
@@ -711,12 +713,11 @@ void ParameterManager::_startParameterDownload(uint8_t componentId)
         if (!_anyComponentWaiting()) {
             _waitingParamTimeoutTimer.reset();
         }
-        if (ftpManager->download(MAV_COMP_ID_AUTOPILOT1, QStringLiteral("@PARAM/param.pck?withdefaults=1"), QStandardPaths::writableLocation(QStandardPaths::TempLocation),
-                                 QStringLiteral("param.pck"), false /* No filesize check */)) {
+        if (ftpManager->downloadToTempFile(MAV_COMP_ID_AUTOPILOT1, QStringLiteral("@PARAM/param.pck?withdefaults=1"), false /* No filesize check */)) {
             _ftpDownloadInProgress = true;
             (void) connect(ftpManager, &FTPManager::commandProgress, this, &ParameterManager::_ftpDownloadProgress);
         } else {
-            qCWarning(ParameterManagerLog) << "ParameterManager::_startParameterDownload FTPManager::download returned failure";
+            qCWarning(ParameterManagerLog) << "ParameterManager::_startParameterDownload FTPManager::downloadToTempFile returned failure";
             (void) disconnect(ftpManager, &FTPManager::downloadComplete, this, &ParameterManager::_ftpDownloadComplete);
             _refreshAllProgressActive = false;
         }
@@ -832,9 +833,12 @@ void ParameterManager::bulkRefresh(int componentId, const QStringList& names, bo
     }
 
     qCDebug(ParameterManagerLog) << "bulkRefresh: resolved" << resolved.count() << "params";
-    new BulkRefreshJob(
+    // Keep the batch pending even when all its reads have finished and the next round is scheduled.
+    ++_pendingUpdateCount;
+    auto* const job = new BulkRefreshJob(
         this, componentId, resolved, notifyFailure, [this, componentId](const QString& name) { _mavlinkParamRequestRead(componentId, name, -1, false /* notifyFailure */); },
         _scheduler, this);
+    connect(job, &BulkRefreshJob::finished, this, &ParameterManager::_parameterUpdateFinished);
 }
 
 bool ParameterManager::parameterExists(int componentId, const QString& paramName) const
@@ -877,10 +881,6 @@ QStringList ParameterManager::parameterNames(int componentId) const
 
 bool ParameterManager::_fillIndexBatchQueue(bool waitingParamTimeout)
 {
-    if (!_indexBatchQueueActive) {
-        return false;
-    }
-
     if (waitingParamTimeout) {
         // We timed out, clear the queue and try again
         qCDebug(ParameterManagerLog) << "Refilling index based batch queue due to timeout";
@@ -932,9 +932,6 @@ void ParameterManager::_waitingParamTimeout()
     }
 
     qCDebug(ParameterManagerLog) << _logVehiclePrefix(-1) << "_waitingParamTimeout after" << _waitingParamTimeoutMs() << "ms";
-
-    // Now that we have timed out for possibly the first time we can activate the index batch queue
-    _indexBatchQueueActive = true;
 
     _giveUpOnUnresponsiveComponents();
 
@@ -1131,11 +1128,24 @@ void ParameterManager::_mavlinkParamRequestRead(int componentId, const QString& 
     }
     userNotifyState->addThisTransition(&QGCState::advance, finalState);
 
-    // Every path ends in finalState and nothing else owns the machine
-    connect(stateMachine, &QGCStateMachine::finished, stateMachine, &QGCStateMachine::deleteLater);
-
     qCDebug(ParameterManagerLog) << "Starting state machine for PARAM_REQUEST_READ on: " << paramName << _vehicleAndComponentString(componentId);
-    stateMachine->start();
+    _startParameterRequest(stateMachine);
+}
+
+void ParameterManager::_startParameterRequest(QGCStateMachine* request)
+{
+    // start() queues entry into the first state. Count the entire request, including a failed write's follow-up read.
+    ++_pendingUpdateCount;
+    connect(request, &QGCStateMachine::finished, request, &QGCStateMachine::deleteLater);
+    connect(request, &QGCStateMachine::finished, this, &ParameterManager::_parameterUpdateFinished);
+    request->start();
+}
+
+void ParameterManager::_parameterUpdateFinished()
+{
+    if (--_pendingUpdateCount == 0) {
+        emit parameterUpdatesFinished();
+    }
 }
 
 void ParameterManager::_writeLocalParamCache(quint32 vehicleId, int componentId)
@@ -1147,13 +1157,13 @@ void ParameterManager::_writeLocalParamCache(quint32 vehicleId, int componentId)
         cacheMap[paramName] = ParamTypeVal(fact->type(), fact->rawValue());
     }
 
-    QFile cacheFile(parameterCacheFile(vehicleId, componentId));
-    if (cacheFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QDataStream ds(&cacheFile);
-        ds << cacheMap;
-        qCDebug(ParameterManagerLog) << "Parameter cache written" << cacheFile.fileName() << "paramCount:" << cacheMap.count();
-    } else {
-        qCWarning(ParameterManagerLog) << "Failed to open cache file for writing" << cacheFile.fileName();
+    QByteArray bytes;
+    QDataStream ds(&bytes, QIODevice::WriteOnly);
+    ds << cacheMap;
+
+    const QString cacheFile = parameterCacheFile(vehicleId, componentId);
+    if (QGCFileHelper::atomicWrite(cacheFile, bytes)) {
+        qCDebug(ParameterManagerLog) << "Parameter cache written" << cacheFile << "paramCount:" << cacheMap.count();
     }
 }
 
@@ -1194,6 +1204,8 @@ void ParameterManager::_tryCacheHashLoad(quint32 vehicleId, int componentId, con
     /* Deserialize the parameter cache table */
     QDataStream ds(&cacheFile);
     ds >> cacheMap;
+    // Loading the parameters below rewrites this file, and Windows can't replace an open file
+    cacheFile.close();
 
     /* compute the crc of the local cache to check against the remote */
     uint32_t crc32_value = 0;
@@ -1531,11 +1543,6 @@ void ParameterManager::_paramRequestListTimeout()
 
 QString ParameterManager::_remapParamNameToVersion(const QString& paramName) const
 {
-    static const QString noRemapPrefix = QStringLiteral("noremap.");
-    if (paramName.startsWith(noRemapPrefix)) {
-        return paramName.mid(noRemapPrefix.length());
-    }
-
     const int majorVersion = _vehicle->firmwareMajorVersion();
     const int minorVersion = _vehicle->firmwareMinorVersion();
 
@@ -1588,8 +1595,9 @@ void ParameterManager::_loadOfflineEditingParams()
             continue;
         }
 
+        // A sixth column, the firmware default, is not used offline
         const QStringList paramData = line.split("\t");
-        if (paramData.count() != 5) {
+        if ((paramData.count() != 5) && (paramData.count() != 6)) {
             qCWarning(ParameterManagerLog) << "Skipping malformed offline editing param line" << line;
             continue;
         }

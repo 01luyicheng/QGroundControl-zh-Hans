@@ -1,6 +1,5 @@
 #include "TransectStyleComplexItemTest.h"
 
-#include "MultiSignalSpy.h"
 #include "PlanMasterController.h"
 #include "QGroundControlQmlGlobal.h"
 #include "TerrainElevation.h"
@@ -337,4 +336,4 @@ void TestTransectStyleItem::adjustSurveyAreaPolygon()
     surveyAreaPolygon()->adjustVertex(0, vertex);
 }
 
-UT_REGISTER_TEST(TransectStyleComplexItemTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(TransectStyleComplexItemTest)

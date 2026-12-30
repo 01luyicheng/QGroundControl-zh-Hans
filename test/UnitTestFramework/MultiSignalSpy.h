@@ -7,8 +7,11 @@
 #include <QtCore/QHash>
 #include <QtCore/QList>
 #include <QtCore/QLoggingCategory>
+#include <QtCore/QMetaType>
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
 #include <QtCore/QStringList>
+#include <QtCore/QVariant>
 #include <QtTest/QSignalSpy>
 
 #include "UnitTest.h"
@@ -18,7 +21,8 @@ Q_DECLARE_LOGGING_CATEGORY(MultiSignalSpyLog)
 /// Multi-signal spy for unit testing.
 ///
 /// Monitors multiple signals on a QObject and provides methods to check
-/// signal counts, wait for signals, and extract arguments.
+/// signal counts, wait for signals, and extract arguments. What it recorded
+/// outlives the object.
 ///
 /// Usage (automatic discovery):
 ///     MultiSignalSpy spy;
@@ -65,10 +69,10 @@ public:
     /// Each named signal emitted at least once AND no other monitored signal fired
     bool onlyEmitted(const QList<const char*>& signalNames) const;
 
-    /// None of the named signals were emitted
+    /// None of the named signals were emitted. False if one of them is not monitored
     bool notEmitted(const QList<const char*>& signalNames) const;
 
-    /// No signals emitted
+    /// No signals emitted. False before a successful init()
     bool noneEmitted() const;
 
     template <typename... Args>
@@ -133,14 +137,11 @@ public:
     // Argument extraction
     // ------------------------------------------------------------------------
 
+    /// An argument that was not recorded, or is not a T, logs a warning, which fails the test, and returns T{}
     template <typename T>
     T argument(const char* signalName, int emission = 0, int argIndex = 0) const
     {
-        QSignalSpy* s = spy(signalName);
-        if (!s || emission >= s->count()) {
-            return T{};
-        }
-        return s->at(emission).at(argIndex).value<T>();
+        return _argument(signalName, emission, argIndex, QMetaType::fromType<T>()).template value<T>();
     }
 
     // ------------------------------------------------------------------------
@@ -150,54 +151,16 @@ public:
     QString summary() const;
     int totalEmissions() const;
     int uniqueSignalsEmitted() const;
-    void printState() const;
-
-    // ------------------------------------------------------------------------
-    // Fluent API
-    // ------------------------------------------------------------------------
-
-    class Expectation
-    {
-    public:
-        Expectation(MultiSignalSpy& spy, const char* signalName)
-            : _spy(spy)
-            , _signalName(signalName)
-        {}
-
-        bool once() const { return _spy.emittedOnce(_signalName); }
-
-        bool atLeastOnce() const { return _spy.emitted(_signalName); }
-
-        bool times(int n) const { return _spy.count(_signalName) == n; }
-
-        bool never() const { return _spy.notEmitted(_signalName); }
-
-        bool onlyOnce() const { return _spy.onlyEmittedOnce(_signalName); }
-
-        bool wait(std::chrono::milliseconds timeout) const { return _spy.waitForSignal(_signalName, timeout); }
-
-        bool wait(int msec = TestTimeout::mediumMs()) const { return _spy.waitForSignal(_signalName, msec); }
-
-        void clear() { _spy.clearSignal(_signalName); }
-
-    private:
-        MultiSignalSpy& _spy;
-        const char* _signalName;
-    };
-
-    Expectation expect(const char* signalName) { return Expectation(*this, signalName); }
-
-private slots:
-    void _onEmitterDestroyed();
 
 private:
     int _indexForSignal(const char* signalName) const;
     QList<int> _indicesForSignals(const QList<const char*>& signalNames) const;
     bool _emittedWorker(const QList<int>& indices, bool multipleAllowed) const;
     bool _onlyEmittedWorker(const QList<int>& indices, bool multipleAllowed) const;
+    QVariant _argument(const char* signalName, int emission, int argIndex, QMetaType type) const;
     void _cleanup();
 
-    QObject* _signalEmitter = nullptr;
+    QPointer<QObject> _signalEmitter;
     QStringList _signalNames;
     std::vector<std::unique_ptr<QSignalSpy>> _spies;
     QHash<QString, int> _nameToIndex;
@@ -207,9 +170,6 @@ private:
 // Verification Macros
 // ============================================================================
 
-#define QVERIFY_SIGNAL(spy, signalName) \
-    QVERIFY2((spy).emittedOnce(signalName), qPrintable(QStringLiteral("Signal '%1' not emitted exactly once. %2").arg(signalName, (spy).summary())))
-
 #define QVERIFY_SIGNAL_EMITTED(spy, signalName) QVERIFY2((spy).emitted(signalName), qPrintable(QStringLiteral("Signal '%1' not emitted. %2").arg(signalName, (spy).summary())))
 
 #define QVERIFY_ONLY_SIGNAL(spy, signalName) QVERIFY2((spy).onlyEmittedOnce(signalName), qPrintable(QStringLiteral("Expected only '%1'. %2").arg(signalName, (spy).summary())))
@@ -218,7 +178,5 @@ private:
     QVERIFY2((spy).notEmitted(signalName), qPrintable(QStringLiteral("Signal '%1' unexpectedly emitted. %2").arg(signalName, (spy).summary())))
 
 #define QVERIFY_NO_SIGNALS(spy) QVERIFY2((spy).noneEmitted(), qPrintable(QStringLiteral("Expected no signals: %1").arg((spy).summary())))
-
-#define QVERIFY_SIGNAL_COUNT(spy, signalName, expectedCount) QCOMPARE((spy).count(signalName), expectedCount)
 
 #define QVERIFY_WAIT_SIGNAL(spy, signalName, timeout) QVERIFY2((spy).waitForSignal(signalName, timeout), qPrintable(QStringLiteral("Timeout waiting for '%1'").arg(signalName)))

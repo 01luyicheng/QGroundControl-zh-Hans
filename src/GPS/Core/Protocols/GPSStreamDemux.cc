@@ -30,7 +30,7 @@ public:
     GPSFrameKind kind() const { return _kind; }
 
     virtual Claim claim(uint8_t byte) const = 0;
-    virtual void feed(uint8_t byte, Handler& handler) = 0;
+    virtual void feed(uint8_t byte, Handler& handler, uint64_t receivedAtUs) = 0;
     virtual void reset() = 0;
 
     bool enabled = false;
@@ -58,10 +58,10 @@ public:
         return byte == RTCMFramer::PREAMBLE ? Claim::Owns : Claim::None;
     }
 
-    void feed(uint8_t byte, GPSStreamDemux::Handler& handler) override
+    void feed(uint8_t byte, GPSStreamDemux::Handler& handler, uint64_t receivedAtUs) override
     {
         // A completed candidate can leave further frames in its recovery suffix.
-        for (bool complete = _framer.addByte(byte); complete; complete = _framer.nextFrame()) {
+        for (bool complete = _framer.addByte(byte, receivedAtUs); complete; complete = _framer.nextFrame()) {
             if (!_framer.valid()) {
                 continue;
             }
@@ -69,14 +69,15 @@ public:
             handler.frame({.kind = GPSFrameKind::RTCM3,
                            .bytes = frame,
                            .payload = frame.subspan(RTCMFramer::HEADER_SIZE, frame.size() - RTCMFramer::HEADER_SIZE - RTCMFramer::CRC_SIZE),
-                           .messageId = RTCMFramer::frameMessageId(frame)});
+                           .messageId = _framer.messageId(),
+                           .receivedAtUs = _framer.firstReceipt()});
         }
     }
 
     void reset() override { _framer.reset(); }
 
 private:
-    RTCMFramer _framer;
+    TimedRTCMFramer<uint64_t> _framer;
 };
 
 class UBXFramer final : public GPSStreamDemux::Framer
@@ -94,7 +95,7 @@ public:
         return byte == UBX::SYNC1 ? Claim::Owns : Claim::None;
     }
 
-    void feed(uint8_t byte, GPSStreamDemux::Handler& handler) override
+    void feed(uint8_t byte, GPSStreamDemux::Handler& handler, uint64_t) override
     {
         if (const auto frame = _decoder.consume(byte)) {
             handler.frame({.kind = GPSFrameKind::UBX, .bytes = frame->bytes, .payload = frame->payload, .messageId = frame->message});
@@ -107,7 +108,7 @@ private:
     UBX::FrameDecoder _decoder;
 };
 
-/// Septentrio block candidates: a candidate ends at its length field or at the 110-byte capture limit, so an oversized
+/// Septentrio block candidates: a candidate ends at its length field or at the 256-byte capture limit, so an oversized
 /// block is delivered truncated for the decoder to reject. The rest of a block whose length is plausible, a multiple
 /// of four up to MAX_SKIPPED_LENGTH, is then discarded, so its binary content never reaches another framer.
 class SBFFramer final : public GPSStreamDemux::Framer
@@ -132,7 +133,7 @@ public:
         return Claim::None;
     }
 
-    void feed(uint8_t byte, GPSStreamDemux::Handler& handler) override
+    void feed(uint8_t byte, GPSStreamDemux::Handler& handler, uint64_t) override
     {
         switch (_state) {
         case State::Sync1:
@@ -201,7 +202,7 @@ private:
         return (_size >= Wire::SIZE<SBF::BlockHeader> && _size >= _header().length) || _size >= _wire.size();
     }
 
-    std::array<uint8_t, 110> _wire{};
+    std::array<uint8_t, 256> _wire{};
     uint16_t _size = 0;
     uint16_t _remaining = 0;
     State _state = State::Sync1;
@@ -219,7 +220,7 @@ public:
 
     Claim claim(uint8_t) const override { return Claim::Default; }
 
-    void feed(uint8_t byte, GPSStreamDemux::Handler& handler) override
+    void feed(uint8_t byte, GPSStreamDemux::Handler& handler, uint64_t) override
     {
         if (const size_t length = _framer.addByte(byte); length > 0) {
             const std::span<const uint8_t> bytes(_buffer.data(), length);
@@ -247,7 +248,7 @@ public:
 
     Claim claim(uint8_t) const override { return Claim::Default; }
 
-    void feed(uint8_t byte, GPSStreamDemux::Handler& handler) override
+    void feed(uint8_t byte, GPSStreamDemux::Handler& handler, uint64_t) override
     {
         if (const auto line = _framer.addByte(byte)) {
             const std::span<const uint8_t> bytes(reinterpret_cast<const uint8_t*>(line->data()), line->size());
@@ -292,7 +293,7 @@ GPSStreamDemux::GPSStreamDemux(const GPSStreamConfig& config)
 
 GPSStreamDemux::~GPSStreamDemux() = default;
 
-void GPSStreamDemux::push(uint8_t byte, Handler& handler)
+void GPSStreamDemux::push(uint8_t byte, Handler& handler, uint64_t receivedAtUs)
 {
     std::array<Claim, FRAMER_COUNT> claims{};
     Framer* exclusive = nullptr;
@@ -316,14 +317,14 @@ void GPSStreamDemux::push(uint8_t byte, Handler& handler)
                 framer->reset();
             }
         }
-        exclusive->feed(byte, handler);
+        exclusive->feed(byte, handler, receivedAtUs);
         return;
     }
     bool defaultFed = false;
     for (size_t index = 0; index < _framers.size(); ++index) {
         if (claims[index] == Claim::Watch || (claims[index] == Claim::Default && !defaultFed)) {
             defaultFed |= claims[index] == Claim::Default;
-            _framers[index]->feed(byte, handler);
+            _framers[index]->feed(byte, handler, receivedAtUs);
         }
     }
 }

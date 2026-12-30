@@ -1,5 +1,6 @@
 #include "GStreamerTestHelpers.h"
 
+#include <algorithm>
 #include <atomic>
 
 #include <gst/app/gstappsink.h>
@@ -11,12 +12,15 @@
 #include <unistd.h>
 #endif
 
+#include <QtCore/QDeadlineTimer>
 #include <QtCore/QFile>
+#include <QtCore/QThread>
 #include <QtNetwork/QTcpSocket>
 
 #include "GStreamer.h"
 #include "GStreamerDecoderRanks.h"
 #include "GStreamerEnvironment.h"
+#include "GStreamerLogging.h"
 #include "GstSourceFactory.h"
 
 namespace {
@@ -24,6 +28,8 @@ namespace {
 struct GstTestStubDecoder
 {
     GstElement parent;
+    // Zeroed by GObject, and accessed with its atomic operations
+    gint flushed;
 };
 
 struct GstTestStubDecoderClass
@@ -50,10 +56,14 @@ GstFlowReturn stubDecoderChain([[maybe_unused]] GstPad* pad, GstObject* parent, 
 
 gboolean stubDecoderEvent(GstPad* pad, GstObject* parent, GstEvent* event)
 {
+    if (GST_EVENT_TYPE(event) == GST_EVENT_FLUSH_START) {
+        g_atomic_int_set(&reinterpret_cast<GstTestStubDecoder*>(parent)->flushed, 1);
+    }
     // Takes the stream's caps without passing them on: nothing ever leaves the decoder.
     if (GST_EVENT_TYPE(event) == GST_EVENT_CAPS) {
         gst_event_unref(event);
-        if (s_stubDecoderFailure.load() != GstTest::StubDecoderFailure::AtCaps) {
+        const GstTest::StubDecoderFailure failure = s_stubDecoderFailure.load();
+        if ((failure != GstTest::StubDecoderFailure::AtCaps) && (failure != GstTest::StubDecoderFailure::AtStop)) {
             return TRUE;
         }
         GST_ELEMENT_ERROR(GST_ELEMENT(parent), RESOURCE, FAILED, ("Simulated hardware decoder failure"), (nullptr));
@@ -62,9 +72,22 @@ gboolean stubDecoderEvent(GstPad* pad, GstObject* parent, GstEvent* event)
     return gst_pad_event_default(pad, parent, event);
 }
 
+GstStateChangeReturn stubDecoderChangeState(GstElement* element, GstStateChange transition)
+{
+    if ((transition == GST_STATE_CHANGE_PAUSED_TO_READY) && (s_stubDecoderFailure.load() == GstTest::StubDecoderFailure::AtStop)) {
+        // Longer than any test waits for the next decoder's picture, but not forever: the thread that stops it is joined
+        const QDeadlineTimer deadline(2 * TestTimeout::mediumDuration());
+        while (!g_atomic_int_get(&reinterpret_cast<GstTestStubDecoder*>(element)->flushed) && !deadline.hasExpired()) {
+            QThread::sleep(std::chrono::milliseconds(5));
+        }
+    }
+    return GST_ELEMENT_CLASS(gst_test_stub_decoder_parent_class)->change_state(element, transition);
+}
+
 void gst_test_stub_decoder_class_init(GstTestStubDecoderClass* klass)
 {
     GstElementClass* const elementClass = GST_ELEMENT_CLASS(klass);
+    elementClass->change_state = stubDecoderChangeState;
     gst_element_class_add_static_pad_template(elementClass, &s_stubDecoderSink);
     gst_element_class_add_static_pad_template(elementClass, &s_stubDecoderSrc);
     gst_element_class_set_static_metadata(elementClass, "QGC test decoder", "Codec/Decoder/Video/Hardware", "Decodes nothing", "QGroundControl");
@@ -88,6 +111,8 @@ QString initGStreamer()
     if (gst_is_initialized()) {
         return {};
     }
+    // Else GStreamer's own warnings go to stderr, where strict log checking doesn't see them
+    GStreamer::redirectGLibLogging();
     (void) GStreamer::Environment::prepareEnvironment();
 
     GError* error = nullptr;
@@ -174,7 +199,13 @@ GStreamer::GstElementPtr findByFactory(GstElement* bin, const char* factoryName)
     GstIterator* const it = gst_bin_iterate_all_by_element_factory_name(GST_BIN(bin), factoryName);
     GValue item = G_VALUE_INIT;
     GStreamer::GstElementPtr found;
-    if (it && (gst_iterator_next(it, &item) == GST_ITERATOR_OK)) {
+    GstIteratorResult result = it ? gst_iterator_next(it, &item) : GST_ITERATOR_DONE;
+    // Another thread added or removed an element meanwhile.
+    while (result == GST_ITERATOR_RESYNC) {
+        gst_iterator_resync(it);
+        result = gst_iterator_next(it, &item);
+    }
+    if (result == GST_ITERATOR_OK) {
         found = GStreamer::adoptElement(GST_ELEMENT(g_value_dup_object(&item)));
     }
     g_value_unset(&item);
@@ -432,6 +463,41 @@ QList<AccessUnit> loadAccessUnits(const QString& resource, QString* error)
         return fail(QStringLiteral("%1: parsed %2 units, not a stream starting at a keyframe").arg(resource).arg(units.size()));
     }
     return units;
+}
+
+bool writeOriented(const QString& resource, const QString& file, int degrees, bool mirrored, const QByteArray& later)
+{
+    // The payload (type 47): no cancelling, the flips, the turn in 1/65536, a repetition period of 1, no extension.
+    const quint32 payload = ((mirrored ? 1u : 0u) << 22) | (static_cast<quint32>(degrees * 65536 / 360) << 5) | (0b010u << 2) | 1u;
+    const QByteArray sei = QByteArray::fromHex("000001062f03") + QByteArray::fromHex(QByteArray::number(payload, 16).rightJustified(6, '0')) + QByteArray::fromHex("80");
+    QFile oriented(file);
+    if (!oriented.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    // In front of the unit's first slice: type 5 in a keyframe, 1 in others.
+    const auto insertSei = [](QByteArray& unit, const QByteArray& message, char sliceType) {
+        for (qsizetype i = 0; (i = unit.indexOf(QByteArrayView("\0\0\1", 3), i)) >= 0; i += 3) {
+            if (((i + 3) < unit.size()) && ((unit.at(i + 3) & 0x1F) == sliceType)) {
+                (void) unit.insert(i, message);
+                return true;
+            }
+        }
+        return false;
+    };
+    bool inserted = true;
+    int sinceKeyframe = 0;
+    const QList<AccessUnit> units = loadAccessUnits(resource);
+    for (const AccessUnit& unit : units) {
+        QByteArray bytes = unit.bytes;
+        sinceKeyframe = unit.keyframe ? 0 : (sinceKeyframe + 1);
+        if (unit.keyframe) {
+            inserted = insertSei(bytes, sei, 5) && inserted;
+        } else if ((sinceKeyframe == 2) && !later.isEmpty()) {
+            inserted = insertSei(bytes, QByteArray::fromHex(later), 1) && inserted;
+        }
+        (void) oriented.write(bytes);
+    }
+    return !units.isEmpty() && inserted && oriented.flush();
 }
 
 FixtureRtpSender::FixtureRtpSender(const QString& resource)

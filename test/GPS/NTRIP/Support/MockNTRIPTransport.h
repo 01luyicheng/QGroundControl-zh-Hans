@@ -50,6 +50,8 @@ public:
 
     void sendNMEA(const QByteArray& nmea) override { sentNmea.append(nmea); }
 
+    void setRequestGga(const QByteArray& gga) override { requestGga = gga; }
+
     // --- Test control ---
 
     void simulateConnect()
@@ -57,8 +59,6 @@ public:
         _connected = true;
         emit connected();
     }
-
-    void simulateData(qint64 bytes) { emit dataReceived(bytes); }
 
     void simulateError(NTRIPError code, const QString& detail, std::chrono::milliseconds retryAfter = {}) { emit error(NTRIPFailure{code, detail, retryAfter}); }
 
@@ -92,6 +92,7 @@ public:
     int stopCount = 0;
     std::function<void()> onStop;
     QVector<QByteArray> sentNmea;
+    QByteArray requestGga;
 
 private:
     bool _connected = false;

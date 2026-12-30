@@ -26,6 +26,7 @@ struct NavigationEpoch
     std::optional<double> altitudeMslMeters;
     std::optional<double> geoidSeparationMeters;
     std::optional<unsigned> satellitesUsed;
+    std::optional<double> correctionAgeSeconds;
 
     std::optional<double> horizontalDop;
     std::optional<double> verticalDop;
@@ -106,6 +107,8 @@ private:
         Additions additions;
         Additions followers;
         bool hasFix = false;
+        /// As the epoch's latest GSA reported.
+        bool twoDimensional = false;
         bool published = false;
         Loss loss = Loss::None;
 

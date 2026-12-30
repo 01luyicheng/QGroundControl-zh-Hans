@@ -49,7 +49,6 @@ BluetoothBleWorker::BluetoothBleWorker(const BluetoothConfiguration* config, QOb
 
 BluetoothBleWorker::~BluetoothBleWorker()
 {
-    _intentionalDisconnect = true;
     disconnectLink();
 
     if (_rssiTimer) {
@@ -67,11 +66,6 @@ BluetoothBleWorker::~BluetoothBleWorker()
         }
         _controller->deleteLater();
     }
-}
-
-void BluetoothBleWorker::onSetupConnection()
-{
-    _setupBleController();
 }
 
 void BluetoothBleWorker::onConnectLink()
@@ -111,22 +105,11 @@ void BluetoothBleWorker::onDisconnectLink()
     }
 }
 
-void BluetoothBleWorker::onWriteData(const QByteArray& data)
-{
-    _writeBleData(data);
-}
-
 void BluetoothBleWorker::onServiceDiscoveryTimeout()
 {
     if (_controller) {
         _controller->disconnectFromDevice();
     }
-}
-
-void BluetoothBleWorker::onResetAfterConsecutiveFailures()
-{
-    qCDebug(BluetoothBleWorkerLog) << "Recreating BLE controller after" << _consecutiveFailures << "consecutive failures";
-    _recreateBleController();
 }
 
 void BluetoothBleWorker::_setupBleController()
@@ -197,11 +180,10 @@ void BluetoothBleWorker::_recreateBleController()
     _writeCharacteristic = QLowEnergyCharacteristic();
     _clearBleWriteQueue();
 
-    _consecutiveFailures = 0;
     _setupBleController();
 }
 
-void BluetoothBleWorker::_writeBleData(const QByteArray& data)
+void BluetoothBleWorker::onWriteData(const QByteArray& data)
 {
     if (!_writeCharacteristic.isValid()) {
         emit errorOccurred(tr("Write characteristic is not valid"));
@@ -213,6 +195,13 @@ void BluetoothBleWorker::_writeBleData(const QByteArray& data)
         return;
     }
 
+    if (_enqueueBleWrite(data) && !_bleWriteInProgress) {
+        _processNextBleWrite();
+    }
+}
+
+bool BluetoothBleWorker::_enqueueBleWrite(const QByteArray& data)
+{
     // ATT MTU payload is (MTU - 3)
     const int effectiveMtu = (_mtu > 3) ? (_mtu - 3) : BLE_MIN_PACKET_SIZE;
     const int packetSize = qBound(BLE_MIN_PACKET_SIZE, effectiveMtu, BLE_MAX_PACKET_SIZE);
@@ -224,21 +213,18 @@ void BluetoothBleWorker::_writeBleData(const QByteArray& data)
                                    << (useWriteWithoutResponse ? "WriteNoResponse" : "WriteWithResponse");
 
     // Queue all chunks and pace writes through _processNextBleWrite
-    const int chunksNeeded = (data.size() + packetSize - 1) / packetSize;
-    if (_bleWriteQueue.size() + chunksNeeded > MAX_BLE_QUEUE_SIZE) {
-        qCWarning(BluetoothBleWorkerLog) << "BLE write queue full:" << _bleWriteQueue.size() << "chunks queued";
+    if (_posted.deviceBytes() + data.size() > MAX_BLE_QUEUE_BYTES) {
+        qCWarning(BluetoothBleWorkerLog) << "BLE write queue full:" << _posted.deviceBytes() << "bytes queued";
         emit errorOccurred(tr("Write queue full, dropping data"));
-        return;
+        return false;
     }
 
     _currentBleWrite = data;
     for (int i = 0; i < data.size(); i += packetSize) {
         _bleWriteQueue.enqueue(data.mid(i, packetSize));
     }
-
-    if (!_bleWriteInProgress) {
-        _processNextBleWrite();
-    }
+    _posted.setDeviceBytes(_posted.deviceBytes() + data.size());
+    return true;
 }
 
 void BluetoothBleWorker::_processNextBleWrite()
@@ -259,6 +245,7 @@ void BluetoothBleWorker::_processNextBleWrite()
 
     _bleWriteInProgress = true;
     const QByteArray chunk = _bleWriteQueue.dequeue();
+    _posted.setDeviceBytes(_posted.deviceBytes() - chunk.size());
     const bool useWriteWithoutResponse = (_writeCharacteristic.properties() & QLowEnergyCharacteristic::WriteNoResponse);
 
     if (useWriteWithoutResponse) {
@@ -274,6 +261,7 @@ void BluetoothBleWorker::_processNextBleWrite()
 void BluetoothBleWorker::_clearBleWriteQueue()
 {
     _bleWriteQueue.clear();
+    _posted.setDeviceBytes(0);
     _currentBleWrite.clear();
     _bleWriteInProgress = false;
 }
@@ -315,11 +303,6 @@ void BluetoothBleWorker::_onControllerDisconnected()
     _connected = false;
 
     emit disconnected();
-
-    if (!_intentionalDisconnect.load() && _controller && _reconnectTimer) {
-        qCDebug(BluetoothBleWorkerLog) << "Starting reconnect timer";
-        _reconnectTimer->start();
-    }
 }
 
 void BluetoothBleWorker::_onControllerErrorOccurred(QLowEnergyController::Error error)
@@ -391,7 +374,6 @@ void BluetoothBleWorker::_onServiceDiscoveryFinished()
             qCDebug(BluetoothBleWorkerLog) << "Using first available service";
             _setupBleService();
         } else {
-            _consecutiveFailures++;
             emit errorOccurred(tr("No services found on BLE device"));
         }
     }
@@ -548,8 +530,6 @@ void BluetoothBleWorker::_onServiceStateChanged(QLowEnergyService::ServiceState 
 #endif
 
         _connected = true;
-        _reconnectAttempts = 0;
-        _consecutiveFailures = 0;
 
         qCDebug(BluetoothBleWorkerLog) << "=== BLE Connection Established ===" << _device.name();
         qCDebug(BluetoothBleWorkerLog) << "  Service:" << _service->serviceUuid().toString();
@@ -641,8 +621,4 @@ void BluetoothBleWorker::_onServiceError(QLowEnergyService::ServiceError error)
         qCDebug(BluetoothBleWorkerLog) << "Connection attempt failed, emitting disconnected signal";
     }
     emit disconnected();
-
-    if (!_intentionalDisconnect.load() && _reconnectTimer) {
-        _reconnectTimer->start();
-    }
 }

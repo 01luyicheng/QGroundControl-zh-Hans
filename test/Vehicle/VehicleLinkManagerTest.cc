@@ -1,16 +1,22 @@
 #include "VehicleLinkManagerTest.h"
 
+#include <chrono>
+
 #include <QtCore/QRegularExpression>
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
+#include "Fixtures/VehicleTime.h"
 #include "LinkManager.h"
+#include "MAVLinkLib.h"
 #include "MultiSignalSpy.h"
 #include "MultiVehicleManager.h"
 #include "QmlObjectListModel.h"
 #include "UnitTest.h"
 #include "Vehicle.h"
 #include "VehicleLinkManager.h"
+
+using namespace std::chrono_literals;
 
 void VehicleLinkManagerTest::_simpleLinkTest()
 {
@@ -22,10 +28,8 @@ void VehicleLinkManagerTest::_simpleLinkTest()
 
     const QSignalSpy spyConfigDelete(mockConfig.get(), &QObject::destroyed);
     const QSignalSpy spyLinkDelete(mockLink.get(), &QObject::destroyed);
-    QVERIFY(spyConfigDelete.isValid());
-    QVERIFY(spyLinkDelete.isValid());
 
-    Vehicle* const vehicle = waitForVehicleConnect(TestTimeout::shortMs());
+    Vehicle* const vehicle = waitForVehicleConnect();
     QVERIFY(vehicle);
     QVERIFY_TRUE_WAIT(MultiVehicleManager::instance()->vehicles()->count() == 1, TestTimeout::shortMs());
 
@@ -73,35 +77,47 @@ void VehicleLinkManagerTest::_simpleCommLossTest()
     MockLink* const pMockLink = qobject_cast<MockLink*>(mockLink.get());
     QVERIFY(pMockLink);
 
-    Vehicle* const vehicle = waitForVehicleConnect(TestTimeout::shortMs());
+    Vehicle* const vehicle = waitForVehicleConnect();
     QVERIFY(vehicle);
     QVERIFY_TRUE_WAIT(MultiVehicleManager::instance()->vehicles()->count() == 1, TestTimeout::mediumMs());
 
     QSignalSpy spyVehicleInitialConnectComplete(vehicle, &Vehicle::initialConnectComplete);
     QVERIFY_TRUE_WAIT(spyVehicleInitialConnectComplete.count() > 0 || vehicle->isInitialConnectComplete(), TestTimeout::mediumMs());
 
-    QSignalSpy spyCommLostChanged(vehicle->vehicleLinkManager(), &VehicleLinkManager::communicationLostChanged);
+    auto* const links = vehicle->vehicleLinkManager();
+    QSignalSpy spyCommLostChanged(links, &VehicleLinkManager::communicationLostChanged);
+    auto& clock = TestFixtures::useManualClock(*links);
+    TestFixtures::silenceLink(*pMockLink);
 
-    pMockLink->setCommLost(true);
-    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
+    // The check at 4 s sees a heartbeat exactly 3500 ms old. Radio traffic doesn't extend its lifetime.
+    QVERIFY(clock.advanceBy(500ms));
+    mavlink_message_t message{};
+    message.msgid = MAVLINK_MSG_ID_HEARTBEAT;
+    links->mavlinkMessageReceived(pMockLink, message);
+    QVERIFY(clock.advanceBy(3500ms));
+    QCOMPARE(spyCommLostChanged.count(), 0);
+    message.msgid = MAVLINK_MSG_ID_RADIO_STATUS;
+    links->mavlinkMessageReceived(pMockLink, message);
+    QVERIFY(clock.advanceBy(1s));
     QCOMPARE(spyCommLostChanged.count(), 1);
     QCOMPARE(spyCommLostChanged[0][0].toBool(), true);
     spyCommLostChanged.clear();
 
     pMockLink->setCommLost(false);
-    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
+    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, TestTimeout::mediumMs());
     QCOMPARE(spyCommLostChanged.count(), 1);
     QCOMPARE(spyCommLostChanged[0][0].toBool(), false);
     spyCommLostChanged.clear();
 
-    vehicle->vehicleLinkManager()->setCommunicationLostEnabled(false);
-    pMockLink->setCommLost(true);
-    QVERIFY_NO_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
-    spyCommLostChanged.clear();
+    links->setCommunicationLostEnabled(false);
+    TestFixtures::silenceLink(*pMockLink);
+    QVERIFY(clock.advanceBy(4s));
+    QCOMPARE(spyCommLostChanged.count(), 0);
 
-    vehicle->vehicleLinkManager()->setCommunicationLostEnabled(true);
-    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
+    links->setCommunicationLostEnabled(true);
+    QVERIFY(clock.advanceBy(1s));
     QCOMPARE(spyCommLostChanged.count(), 1);
+    QVERIFY(links->communicationLost());
 }
 
 void VehicleLinkManagerTest::_multiLinkSingleVehicleTest()
@@ -119,7 +135,7 @@ void VehicleLinkManagerTest::_multiLinkSingleVehicleTest()
     _startMockLink(1, false /*highLatency*/, false /*incrementVehicleId*/, primary.config, primary.link);
     _startMockLink(2, false /*highLatency*/, false /*incrementVehicleId*/, secondary.config, secondary.link);
 
-    Vehicle* const vehicle = waitForVehicleConnect(TestTimeout::shortMs());
+    Vehicle* const vehicle = waitForVehicleConnect();
     QVERIFY(vehicle);
     QVERIFY_TRUE_WAIT(MultiVehicleManager::instance()->vehicles()->count() == 1, TestTimeout::mediumMs());
 
@@ -159,10 +175,19 @@ void VehicleLinkManagerTest::_multiLinkSingleVehicleTest()
     MultiSignalSpy multiSpy;
     QVERIFY(multiSpy.init(vehicleLinkManager));
 
+    auto& clock = TestFixtures::useManualClock(*vehicleLinkManager);
+    const auto loseLink = [&](MockLink* lost, MockLink* healthy) {
+        TestFixtures::silenceLink(*lost);
+        QVERIFY(clock.advanceBy(2s));
+        mavlink_message_t heartbeat{};
+        heartbeat.msgid = MAVLINK_MSG_ID_HEARTBEAT;
+        vehicleLinkManager->mavlinkMessageReceived(healthy, heartbeat);
+        QVERIFY(clock.advanceBy(2s));
+    };
+
     // Comm loss/regain on the secondary link should only update status text
-    secondary.mock->setCommLost(true);
-    QCOMPARE(multiSpy.waitForSignal(_linkStatusesChangedSignalName, VehicleLinkManager::kTestCommLostDetectionTimeoutMs), true);
-    QVERIFY(multiSpy.onlyEmitted(_linkStatusesChangedSignalName));
+    loseLink(secondary.mock, primary.mock);
+    QVERIFY(multiSpy.onlyEmittedOnce(_linkStatusesChangedSignalName));
 
     rgStatus = vehicleLinkManager->linkStatuses();
     QCOMPARE(rgStatus.count(), 2);
@@ -172,7 +197,7 @@ void VehicleLinkManagerTest::_multiLinkSingleVehicleTest()
     multiSpy.clearAllSignals();
 
     secondary.mock->setCommLost(false);
-    QCOMPARE(multiSpy.waitForSignal(_linkStatusesChangedSignalName, VehicleLinkManager::kTestCommLostDetectionTimeoutMs), true);
+    QVERIFY(multiSpy.waitForSignal(_linkStatusesChangedSignalName, TestTimeout::mediumMs()));
     QVERIFY(multiSpy.onlyEmitted(_linkStatusesChangedSignalName));
 
     rgStatus = vehicleLinkManager->linkStatuses();
@@ -185,8 +210,7 @@ void VehicleLinkManagerTest::_multiLinkSingleVehicleTest()
     // Comm loss on the primary link should switch primary to the secondary
     // Switching primary produces a showAppMessage debug log.
     ignoreLogMessage("API.QGCApplication.AppMessage", QtDebugMsg, QRegularExpression("Switching communication to secondary link"));
-    primary.mock->setCommLost(true);
-    QCOMPARE(multiSpy.waitForSignal(_primaryLinkChangedSignalName, VehicleLinkManager::kTestCommLostDetectionTimeoutMs), true);
+    loseLink(primary.mock, secondary.mock);
     QVERIFY(multiSpy.onlyEmittedOnce(_primaryLinkChangedSignalName, _linkStatusesChangedSignalName));
 
     QCOMPARE(secondary.mock, vehicleLinkManager->primaryLink().lock().get());
@@ -201,7 +225,7 @@ void VehicleLinkManagerTest::_multiLinkSingleVehicleTest()
 
     // Comm regained on the original primary should leave the secondary as primary and only update status
     primary.mock->setCommLost(false);
-    QCOMPARE(multiSpy.waitForSignal(_linkStatusesChangedSignalName, VehicleLinkManager::kTestCommLostDetectionTimeoutMs), true);
+    QVERIFY(multiSpy.waitForSignal(_linkStatusesChangedSignalName, TestTimeout::mediumMs()));
     QVERIFY(multiSpy.onlyEmitted(_linkStatusesChangedSignalName));
 
     QCOMPARE(secondary.mock, vehicleLinkManager->primaryLink().lock().get());
@@ -229,7 +253,7 @@ void VehicleLinkManagerTest::_multiLinkTotalCommLossRecoveryTest()
     _startMockLink(1, false /*highLatency*/, false /*incrementVehicleId*/, mockConfig1, mockLink1);
     _startMockLink(2, false /*highLatency*/, false /*incrementVehicleId*/, mockConfig2, mockLink2);
 
-    Vehicle* const vehicle = waitForVehicleConnect(TestTimeout::shortMs());
+    Vehicle* const vehicle = waitForVehicleConnect();
     QVERIFY(vehicle);
     QVERIFY_TRUE_WAIT(MultiVehicleManager::instance()->vehicles()->count() == 1, TestTimeout::mediumMs());
 
@@ -247,16 +271,17 @@ void VehicleLinkManagerTest::_multiLinkTotalCommLossRecoveryTest()
     QSignalSpy spyCommLostChanged(vehicleLinkManager, &VehicleLinkManager::communicationLostChanged);
 
     // Lose both links to reach total communication loss
-    pMockLink1->setCommLost(true);
-    pMockLink2->setCommLost(true);
-    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
+    TestFixtures::silenceLink(*pMockLink1);
+    TestFixtures::silenceLink(*pMockLink2);
+    auto& clock = TestFixtures::useManualClock(*vehicleLinkManager);
+    QVERIFY(clock.advanceBy(4s));
     QCOMPARE(spyCommLostChanged.count(), 1);
     QCOMPARE(spyCommLostChanged[0][0].toBool(), true);
     spyCommLostChanged.clear();
 
     // Regaining a single link should end total communication loss
     pMockLink1->setCommLost(false);
-    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
+    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, TestTimeout::mediumMs());
     QCOMPARE(spyCommLostChanged.count(), 1);
     QCOMPARE(spyCommLostChanged[0][0].toBool(), false);
 
@@ -288,9 +313,14 @@ void VehicleLinkManagerTest::_connectionRemovedTest()
 
     QSignalSpy spyCommLostChanged(vehicle->vehicleLinkManager(), &VehicleLinkManager::communicationLostChanged);
 
-    // Connection removed should just signal communication lost
+    auto& clock = TestFixtures::useManualClock(*vehicle->vehicleLinkManager());
     pMockLink->simulateConnectionRemoved();
-    QVERIFY_SIGNAL_WAIT(spyCommLostChanged, VehicleLinkManager::kTestCommLostDetectionTimeoutMs);
+    pMockLink->waitForWorkerIdle();
+    QVERIFY(pMockLink->isConnected());
+    QSignalSpy bytes(pMockLink, &LinkInterface::bytesReceived);
+    pMockLink->sendStatusTextMessage(MAV_SEVERITY_INFO, QStringLiteral("After removal"));
+    QCOMPARE(bytes.count(), 0);
+    QVERIFY(clock.advanceBy(4s));
     QCOMPARE(spyCommLostChanged.count(), 1);
     QCOMPARE(spyCommLostChanged[0][0].toBool(), true);
 }
@@ -327,7 +357,6 @@ void VehicleLinkManagerTest::_highLatencyLinkTest()
     //  Change primary link from 1 to 2
     //  Stop high latency transmission on 1
     QSignalSpy spyTransmissionEnabledChanged(pMockLink1, &MockLink::highLatencyTransmissionEnabledChanged);
-    QVERIFY(spyTransmissionEnabledChanged.isValid());
 
     _startMockLink(2, false /*highLatency*/, false /*incrementVehicleId*/, mockConfig2, mockLink2);
     MockLink* pMockLink2 = qobject_cast<MockLink*>(mockLink2.get());
@@ -348,8 +377,10 @@ void VehicleLinkManagerTest::_highLatencyLinkTest()
     // Comm lost on primary:2 should:
     //  Switch primary to 1
     //  Re-enable high latency transmission on 1
-    pMockLink2->setCommLost(true);
-    QCOMPARE(multiSpyVLM.waitForSignal(_primaryLinkChangedSignalName, VehicleLinkManager::kTestCommLostDetectionTimeoutMs), true);
+    TestFixtures::silenceLink(*pMockLink2);
+    auto& clock = TestFixtures::useManualClock(*vehicleLinkManager);
+    QVERIFY(clock.advanceBy(4s));
+    QVERIFY(multiSpyVLM.onlyEmittedOnce(_primaryLinkChangedSignalName, _linkStatusesChangedSignalName));
     QCOMPARE(pMockLink1, vehicleLinkManager->primaryLink().lock().get());
 
     // Wait for the MAV_CMD_CONTROL_HIGH_LATENCY command to be processed
@@ -375,4 +406,4 @@ void VehicleLinkManagerTest::_startMockLink(int mockIndex, bool highLatency, boo
     QVERIFY(mockLink);
 }
 
-UT_REGISTER_TEST(VehicleLinkManagerTest, TestLabel::Integration, TestLabel::Vehicle)
+UT_REGISTER_TEST(VehicleLinkManagerTest)

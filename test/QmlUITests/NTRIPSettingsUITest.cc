@@ -7,25 +7,17 @@
 #include "NTRIPSettings.h"
 #include "SettingsManager.h"
 
-UT_REGISTER_TEST(NTRIPSettingsUITest, TestLabel::Integration)
+UT_REGISTER_TEST(NTRIPSettingsUITest)
 
 void NTRIPSettingsUITest::init()
 {
     UnitTest::init();
 
-    // Every Fact a test changes is saved here, so cleanup() restores it for the next test.
-    _settings = std::make_unique<TestFixtures::SettingsFixture>();
     NTRIPSettings* ntrip = SettingsManager::instance()->ntripSettings();
-    _settings->setFactValue(ntrip->ntripServerConnectEnabled(), false);
-    _settings->setFactValue(ntrip->ntripServerHostAddress(), QString());
-    _settings->setFactValue(ntrip->ntripUseTls(), false);
-    _settings->setFactValue(ntrip->ntripAllowSelfSignedCerts(), false);
-}
-
-void NTRIPSettingsUITest::cleanup()
-{
-    QmlUITestBase::cleanup();
-    _settings.reset();
+    ntrip->ntripServerConnectEnabled()->setRawValue(false);
+    ntrip->ntripServerHostAddress()->setRawValue(QString());
+    ntrip->ntripUseTls()->setRawValue(false);
+    ntrip->ntripAllowSelfSignedCerts()->setRawValue(false);
 }
 
 bool NTRIPSettingsUITest::_navigateToNtripPage()
@@ -35,10 +27,7 @@ bool NTRIPSettingsUITest::_navigateToNtripPage()
 
 void NTRIPSettingsUITest::_testControlsGated()
 {
-    startUI();
-    if (QTest::currentTestFailed()) {
-        return;
-    }
+    QVERIFY_NO_FAILURE(startUI());
 
     QVERIFY(_navigateToNtripPage());
     QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("settingsTextField_ntripServerHostAddress")), "Host field not found on NTRIP page");
@@ -55,7 +44,6 @@ void NTRIPSettingsUITest::_testControlsGated()
     QVERIFY(verifyEnabled(QStringLiteral("settingsCheckBox_ntripAllowSelfSignedCerts"), true, QStringLiteral("TLS on")));
 
     QVERIFY(verifyEnabled(QStringLiteral("settingsCheckBox_ntripRequireVehicle"), true, QStringLiteral("vehicle policy")));
-    QVERIFY(verifyEnabled(QStringLiteral("settingsTextField_ntripDataCapMB"), true, QStringLiteral("download limit")));
     QVERIFY(verifyEnabled(QStringLiteral("ntripSavedCasterSave"), false, QStringLiteral("empty profile name")));
     QVERIFY(verifyEnabled(QStringLiteral("ntripFailoverSwitch"), true, QStringLiteral("failover")));
 

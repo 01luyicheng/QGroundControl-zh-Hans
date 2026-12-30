@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """zh-CN regression gate for the qgroundcontrol fork (python3 stdlib only).
 
 Checks:
@@ -19,6 +18,7 @@ Checks:
 
 Exit code 0 = pass, 1 = fail. Human-readable report on stdout.
 """
+
 import json
 import os
 import re
@@ -49,10 +49,10 @@ def parse_ts(rel):
             trn = msg.find("translation")
             zh = (trn.text or "") if trn is not None else ""
             unfinished = trn is not None and trn.get("type") == "unfinished"
-            locs = [(l.get("filename"), l.get("line"))
-                    for l in msg.findall("location")]
-            seq.append({"ctx": cname, "src": src, "zh": zh.strip(),
-                        "unfinished": unfinished, "locs": locs})
+            locs = [(loc.get("filename"), loc.get("line")) for loc in msg.findall("location")]
+            seq.append(
+                {"ctx": cname, "src": src, "zh": zh.strip(), "unfinished": unfinished, "locs": locs}
+            )
     return seq
 
 
@@ -68,18 +68,29 @@ def check_counts(baseline):
             continue
         b = baseline["files"][rel]
         unfinished = [e for e in seq if e["unfinished"]]
-        fake = [e for e in seq if (not e["unfinished"]) and e["zh"] == e["src"].strip()
-                and re.search(r"[A-Za-z]{2}", e["src"])]
-        print(f"[counts] {rel}: total={len(seq)} (baseline {b['total']}), "
-              f"unfinished={len(unfinished)} (baseline {b['unfinished']}), "
-              f"fake={len(fake)} (baseline {len(b['fake'])})")
+        fake = [
+            e
+            for e in seq
+            if (not e["unfinished"])
+            and e["zh"] == e["src"].strip()
+            and re.search(r"[A-Za-z]{2}", e["src"])
+        ]
+        print(
+            f"[counts] {rel}: total={len(seq)} (baseline {b['total']}), "
+            f"unfinished={len(unfinished)} (baseline {b['unfinished']}), "
+            f"fake={len(fake)} (baseline {len(b['fake'])})"
+        )
         if len(unfinished) > b["unfinished"]:
-            fails.append(f"[counts] {rel}: unfinished {len(unfinished)} > baseline {b['unfinished']}")
+            fails.append(
+                f"[counts] {rel}: unfinished {len(unfinished)} > baseline {b['unfinished']}"
+            )
             for e in unfinished[:20]:
                 fails.append(f"    new unfinished: ctx={e['ctx']} src={e['src'][:70]!r}")
             bad = True
         if len(fake) > len(b["fake"]):
-            fails.append(f"[counts] {rel}: fake translations {len(fake)} > baseline {len(b['fake'])}")
+            fails.append(
+                f"[counts] {rel}: fake translations {len(fake)} > baseline {len(b['fake'])}"
+            )
             bad = True
         wl = {(c, s) for c, s in b["fake"]}
         outside = [e for e in fake if (e["ctx"], e["src"]) not in wl]
@@ -103,13 +114,17 @@ def check_filters():
             n += 1
             if not e["zh"] or e["zh"] == e["src"]:
                 continue  # untranslated/fake handled by check_counts
-            if ("（" in e["zh"] or "）" in e["zh"]):
-                fails.append(f"[filter] full-width parens in translation: "
-                             f"ctx={e['ctx']} src={e['src'][:70]!r} zh={e['zh'][:70]!r}")
+            if "\uff08" in e["zh"] or "\uff09" in e["zh"]:
+                fails.append(
+                    f"[filter] full-width parens in translation: "
+                    f"ctx={e['ctx']} src={e['src'][:70]!r} zh={e['zh'][:70]!r}"
+                )
                 bad = True
-            elif ("(" not in e["zh"] or ")" not in e["zh"]):
-                fails.append(f"[filter] ASCII parens dropped from filter translation: "
-                             f"ctx={e['ctx']} src={e['src'][:70]!r} zh={e['zh'][:70]!r}")
+            elif "(" not in e["zh"] or ")" not in e["zh"]:
+                fails.append(
+                    f"[filter] ASCII parens dropped from filter translation: "
+                    f"ctx={e['ctx']} src={e['src'][:70]!r} zh={e['zh'][:70]!r}"
+                )
                 bad = True
     print(f"[filter] {n} filter entries checked: {'FAIL' if bad else 'PASS'}")
     return not bad
@@ -120,7 +135,7 @@ def check_order(baseline):
     bad = False
     for rel in TS_FILES:
         seq = parse_ts(rel)
-        cur = [(e["ctx"], e["src"], tuple((f, l) for f, l in e["locs"])) for e in seq]
+        cur = [(e["ctx"], e["src"], tuple((f, line) for f, line in e["locs"])) for e in seq]
         sample = baseline["order_sample"][rel]
         idx = 0
         missing, moved, loc_changed = [], [], []
@@ -135,7 +150,7 @@ def check_order(baseline):
                 continue
             if found < idx:
                 moved.append((ctx, src))
-            if cur[found][2] != tuple((f, l) for f, l in locs):
+            if cur[found][2] != tuple((f, line) for f, line in locs):
                 loc_changed.append((ctx, src, cur[found][2], locs))
             idx = found + 1
         if missing:
@@ -151,9 +166,11 @@ def check_order(baseline):
             for x in loc_changed[:10]:
                 fails.append(f"    ctx={x[0]} src={x[1][:60]!r} loc {x[3]} -> {x[2]}")
             bad = True
-        print(f"[order] {rel}: sample {len(sample)} entries, missing={len(missing)} "
-              f"reordered={len(moved)} loc_changed={len(loc_changed)}: "
-              f"{'FAIL' if bad else 'PASS'}")
+        print(
+            f"[order] {rel}: sample {len(sample)} entries, missing={len(missing)} "
+            f"reordered={len(moved)} loc_changed={len(loc_changed)}: "
+            f"{'FAIL' if bad else 'PASS'}"
+        )
     return not bad
 
 

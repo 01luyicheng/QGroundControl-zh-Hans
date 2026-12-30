@@ -4,7 +4,7 @@ Retries the build, outputs the image's compiler fingerprint for cache keys, and 
 summary's Docker build section from the container's timings and cache statistics.
 
 Subcommands:
-    run         Run docker build with retry logic
+    run         Run docker build with retry logic, and output whether it saved configure-check results
     exec        Run a repository Python script in a builder image
     cache-key   Print the builder image's compiler fingerprint for cache keys
     summary     Record Ninja timings and write the Docker build section of the job summary
@@ -43,8 +43,16 @@ CONTAINER_BUILD = "/project/build"
 CONTAINER_PYTHON = "/opt/qgc-venv/bin/python"
 
 
+def saved_check_results() -> dict[str, bytes]:
+    directory = os.environ.get("QGC_CHECK_RESULT_CACHE_DIR")
+    if not directory:
+        return {}
+    return {path.name: path.read_bytes() for path in Path(directory).glob("*.cmake")}
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     cmd = [sys.executable, "deploy/docker/run_docker.py", "run", args.image, args.build_type]
+    restored = saved_check_results()
     try:
         run_with_retry(
             cmd, max_attempts=BUILD_ATTEMPTS, retry_backoff_seconds=BUILD_RETRY_DELAY_SECONDS
@@ -52,6 +60,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     except subprocess.CalledProcessError:
         gh_error(f"Docker build failed after {BUILD_ATTEMPTS} attempts.")
         return 1
+    finally:
+        # The configure may have measured new results even when the build then failed.
+        new = saved_check_results().items() - restored.items()
+        write_github_output({"check_results_saved": str(bool(new)).lower()})
     return 0
 
 
@@ -124,22 +136,22 @@ def cmd_cache_key(args: argparse.Namespace) -> int:
 
 # First "Hits: N / M" line of `ccache --show-stats` (4.5+): hits of cacheable calls.
 _CCACHE_HITS = re.compile(r"^\s*Hits:\s+(\d+)\s*/\s*(\d+)", re.MULTILINE)
-_MOCCACHE_COUNT = re.compile(r"^\s*(hits|misses)\s+(\d+)\s*$", re.MULTILINE)
+_MOCCACHE_COUNT = re.compile(r"^\s*(QML )?(hits|misses)\s+(\d+)\s*$", re.MULTILINE)
 
 
 def cache_hit_rates(report: dict) -> list[tuple[str, object]]:
-    """Return compiler and moc cache hit rates from the container's statistics text."""
+    """Return compiler, moc and QML cache hit rates from the container's statistics text."""
     facts: list[tuple[str, object]] = []
     if match := _CCACHE_HITS.search(str(report.get("ccache", ""))):
         facts.append(
             ("Compiler cache", f"ccache: {format_ratio(int(match[1]), int(match[2]))} hits")
         )
-    counts = {
-        kind: int(value) for kind, value in _MOCCACHE_COUNT.findall(str(report.get("moccache", "")))
-    }
-    if counts:
-        hits = counts.get("hits", 0)
-        facts.append(("moc cache", f"{format_ratio(hits, hits + counts.get('misses', 0))} hits"))
+    counts: dict[str, dict[str, int]] = {}
+    for qml, kind, value in _MOCCACHE_COUNT.findall(str(report.get("moccache", ""))):
+        counts.setdefault("QML cache" if qml else "moc cache", {})[kind] = int(value)
+    for cache, count in counts.items():
+        hits = count.get("hits", 0)
+        facts.append((cache, f"{format_ratio(hits, hits + count.get('misses', 0))} hits"))
     return facts
 
 

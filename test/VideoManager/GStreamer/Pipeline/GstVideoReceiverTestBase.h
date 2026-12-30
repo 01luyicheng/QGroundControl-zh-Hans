@@ -22,6 +22,7 @@
 #include "GstVideoReceiver.h"
 #include "RecordingBranch.h"
 #include "VideoReceiver.h"
+#include "VideoTestHelpers.h"
 
 namespace GstReceiverTest {
 
@@ -62,6 +63,7 @@ inline constexpr int kFrameHeight = 240;
 // before its final moov holds only the samples of the first header update (one).
 inline constexpr int kRecordFrames = 15;
 inline constexpr int kMinRecordedFrames = 5;
+inline constexpr std::chrono::milliseconds kWatchdogInterval{100};
 inline constexpr std::chrono::seconds kWatchdogTimeout{5};
 // The shortest watchdog timeout, so losing the stream is noticed within about two seconds.
 inline constexpr std::chrono::seconds kShortWatchdogTimeout{1};
@@ -146,45 +148,32 @@ inline bool holdAtSink(GstElement* element, const std::shared_ptr<Gate>& gate)
 }
 
 /// A GstVideoReceiver receiving @p uri, with spies on its signals, a VideoOutput in a shown window, and a sender of the
-/// test stream @p stream for its UDP port.
-struct Receiver
+/// test stream @p stream for its UDP port. Its worker looks at the stream more often than the app's, so that tests wait less.
+struct Receiver : VideoTestHelpers::SpiedReceiver<GstVideoReceiver>
 {
     explicit Receiver(const QString& uri = udpListenUri(), bool autoReconnect = false, std::chrono::seconds timeout = kWatchdogTimeout,
                       const QString& stream = QString::fromLatin1(GstTest::kH264Stream))
-        : Receiver(GstReceiverTimings{}, uri, autoReconnect, timeout, stream)
+        : Receiver(GstReceiverTimings{.watchdogInterval = kWatchdogInterval}, uri, autoReconnect, timeout, stream)
     {}
 
     /// With @p timings in place of the app's, for a test that would have to wait one of them out.
     explicit Receiver(const GstReceiverTimings& timings, const QString& uri = udpListenUri(), bool autoReconnect = false, std::chrono::seconds timeout = kWatchdogTimeout,
                       const QString& stream = QString::fromLatin1(GstTest::kH264Stream))
-        : output(new QQuickVideoOutput(window.contentItem()))
-        , receiver(new GstVideoReceiver(nullptr, timings))
-        , stateSpy(receiver.get(), &VideoReceiver::stateChanged)
+        : SpiedReceiver(std::make_unique<GstVideoReceiver>(nullptr, timings))
+        , output(new QQuickVideoOutput(window.contentItem()))
         , decodingSpy(receiver.get(), &VideoReceiver::decodingChanged)
         , recordingSpy(receiver.get(), &VideoReceiver::recordingChanged)
-        , recordingStartedSpy(receiver.get(), &VideoReceiver::recordingStarted)
-        , recordingFinishedSpy(receiver.get(), &VideoReceiver::recordingFinished)
         , sizeSpy(receiver.get(), &VideoReceiver::videoSizeChanged)
-        , errorSpy(receiver.get(), &VideoReceiver::errorOccurred)
         , sender(stream)
     {
         window.resize(kFrameWidth, kFrameHeight);
         output->setSize(QSizeF(kFrameWidth, kFrameHeight));
-        receiver->setName(QStringLiteral("test"));
         receiver->setConfig({.uri = uri, .timeout = timeout, .autoReconnect = autoReconnect});
         // The CPU display path needs no GPU on the test host.
         receiver->setDisplayConfig({.conversionElement = {}, .disablePixelAspectRatio = false, .gpuZeroCopy = false});
     }
 
     ~Receiver() { receiver.reset(); }
-
-    Receiver(const Receiver&) = delete;
-    Receiver& operator=(const Receiver&) = delete;
-
-    [[nodiscard]] bool waitForState(State state) const
-    {
-        return UnitTest::waitForCondition([this, state] { return receiver->state() == state; }, TestTimeout::mediumDuration(), u"receiver state");
-    }
 
     /// The UDP port the receiver's source listens on, 0 without one.
     quint16 udpPort() const
@@ -227,16 +216,16 @@ struct Receiver
         return current;
     }
 
-    /// startRecording(), then waits for the file to open and for kRecordFrames more frames sent into it.
-    [[nodiscard]] bool record(const QString& path, FileFormat format = FileFormat::Mp4)
+    /// Waits for the recorder to accept the first keyframe of the new file.
+    [[nodiscard]] bool openRecording(const QString& path, FileFormat format = FileFormat::Mp4)
     {
         const int started = recordingStartedSpy.count();
         receiver->startRecording(path, format);
-        if (!UnitTest::waitForSignalCount(recordingStartedSpy, started + 1, TestTimeout::mediumDuration(), u"recordingStarted")) {
-            return false;
-        }
-        return framesSent(kRecordFrames);
+        return UnitTest::waitForSignalCount(recordingStartedSpy, started + 1, TestTimeout::mediumDuration(), u"recordingStarted");
     }
+
+    /// Sends enough frames after the file opens to check playback after finalization.
+    [[nodiscard]] bool record(const QString& path, FileFormat format = FileFormat::Mp4) { return openRecording(path, format) && framesSent(kRecordFrames); }
 
     [[nodiscard]] bool framesSent(int count)
     {
@@ -293,14 +282,9 @@ struct Receiver
 
     QQuickWindow window;
     QQuickVideoOutput* const output;
-    std::unique_ptr<GstVideoReceiver> receiver;
-    QSignalSpy stateSpy;
     QSignalSpy decodingSpy;
     QSignalSpy recordingSpy;
-    QSignalSpy recordingStartedSpy;
-    QSignalSpy recordingFinishedSpy;
     QSignalSpy sizeSpy;
-    QSignalSpy errorSpy;
     GstTest::FixtureRtpSender sender;
 };
 

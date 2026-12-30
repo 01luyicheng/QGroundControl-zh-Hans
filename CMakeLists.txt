@@ -18,6 +18,7 @@ list(
 )
 
 include(Helpers)
+include(Launchers)
 
 # ----------------------------------------------------------------------------
 # Default Build Type
@@ -113,9 +114,17 @@ include(Git)
 # ----------------------------------------------------------------------------
 # Compiler Caching Configuration
 # ----------------------------------------------------------------------------
+qgc_forget_cached_launchers()
 if(QGC_USE_CACHE)
     qgc_config_caching()
 endif()
+
+include(HostEnvironment)
+qgc_warn_build_environment()
+if(QGC_USE_CACHE)
+    qgc_warn_old_ccache()
+endif()
+qgc_skip_ccache_links()
 
 # ----------------------------------------------------------------------------
 # Project Declaration
@@ -139,11 +148,9 @@ project(
 
 # Ninja otherwise makes each custom command (rcc, Qt metatypes and type registration) wait for every target its
 # target links, which runs the libraries, the tests and the application one after another. Commands must therefore
-# list the files they read in DEPENDS: a target name alone no longer orders them. Android keeps the default: Qt's
-# APK step orders itself after the binary copy only through a utility target, so it would package a partial copy.
-if(NOT ANDROID)
-    set(CMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY ON)
-endif()
+# list the files they read in DEPENDS: a target name alone no longer orders them. The end of this file restores the
+# default for Qt's APK steps.
+set(CMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY ON)
 
 # ============================================================================
 # CMake & Build System Configuration
@@ -154,6 +161,7 @@ include(GNUInstallDirs)
 include(FetchContent)
 include(CMakePrintHelpers)
 if(QGC_BUILD_TESTING OR QGC_BUILD_PORTABLE_TESTS)
+    qgc_set_memcheck_options()
     include(CTest)
     enable_testing()
 endif()
@@ -177,9 +185,14 @@ endif()
 include(CPM)
 include(GitSparseCheckout)
 
+# CPM drops the empty value of GIT_SUBMODULES "". Exclude all submodules in the clone's
+# Git config for packages that only use them for tests, examples or benchmarks.
+set(QGC_GIT_NO_SUBMODULES "submodule.active=:(exclude)*")
+
 # ----------------------------------------------------------------------------
 # Toolchain Configuration (Compiler, Linker, Build Settings)
 # ----------------------------------------------------------------------------
+qgc_warn_ccache_compiler()
 include(Toolchain)
 
 # ----------------------------------------------------------------------------
@@ -188,6 +201,12 @@ include(Toolchain)
 include(PythonVenv)
 find_package(Python3 ${QGC_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter)
 include(QGCQmlCodegen)
+
+# Set before a dependency looks for pkg-config itself: on macOS it could find the tools environment's launcher.
+if(CMAKE_HOST_APPLE)
+    include(ApplePkgConfig)
+    qgc_find_apple_pkg_config(PKG_CONFIG_EXECUTABLE)
+endif()
 
 # ----------------------------------------------------------------------------
 # Output Directories
@@ -224,27 +243,17 @@ if(POLICY CMP0194)
     set(CMAKE_POLICY_DEFAULT_CMP0194 OLD)
 endif()
 
+# CMP0207: Match runtime dependency filters against forward-slash paths
+if(POLICY CMP0207)
+    cmake_policy(SET CMP0207 NEW)
+    set(CMAKE_POLICY_DEFAULT_CMP0207 NEW)
+endif()
+
 # ============================================================================
 # Vulkan Headers (needed by Qt on Windows when Vulkan SDK is not installed)
 # ============================================================================
-if(WIN32 AND NOT TARGET Vulkan::Headers)
-    find_package(Vulkan QUIET COMPONENTS Headers)
-    if(NOT Vulkan_FOUND)
-        CPMAddPackage(
-            NAME VulkanHeaders
-            GITHUB_REPOSITORY KhronosGroup/Vulkan-Headers
-            GIT_TAG vulkan-sdk-1.4.341.0
-            SYSTEM YES
-        )
-        if(VulkanHeaders_SOURCE_DIR)
-            # FindVulkan owns this mixed-case cache variable.
-            # cmake-lint: disable=C0103
-            set(Vulkan_INCLUDE_DIR
-                "${VulkanHeaders_SOURCE_DIR}/include"
-                CACHE PATH "" FORCE
-            )
-        endif()
-    endif()
+if(WIN32)
+    include(VulkanHeaders)
 endif()
 
 # ============================================================================
@@ -256,8 +265,8 @@ set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(Qt6 ${QGC_QT_MINIMUM_VERSION} QUIET COMPONENTS Core)
 if(NOT Qt6_FOUND)
     message(
-        FATAL_ERROR "Qt6 ${QGC_QT_MINIMUM_VERSION}+ not found.\n" "Set CMAKE_PREFIX_PATH to your Qt installation, e.g.:\n" "  cmake -DCMAKE_PREFIX_PATH=~/Qt/6.8.3/gcc_64 ..\n"
-                    "  (or use qt-cmake which sets this automatically)\n" "Searched: ${CMAKE_PREFIX_PATH}"
+        FATAL_ERROR "Qt6 ${QGC_QT_MINIMUM_VERSION}+ not found.\n" "Set CMAKE_PREFIX_PATH to your Qt installation, e.g.:\n"
+                    "  cmake -DCMAKE_PREFIX_PATH=~/Qt/${QGC_QT_MINIMUM_VERSION}/gcc_64 ..\n" "  (or use qt-cmake which sets this automatically)\n" "Searched: ${CMAKE_PREFIX_PATH}"
     )
 endif()
 
@@ -279,6 +288,9 @@ find_package(
         QmlIntegration
         Quick
         QuickControls2
+        QuickDialogs2Private
+        QuickDialogs2UtilsPrivate
+        QuickTemplates2Private
         QuickVectorImage
         QuickWidgets
         Sensors
@@ -309,29 +321,9 @@ if(QGC_USE_MOCCACHE)
 endif()
 
 qgc_config_rcc_launcher()
+qgc_config_qmlcachegen_launcher()
 
 qt_standard_project_setup(REQUIRES ${QGC_QT_MINIMUM_VERSION} SUPPORTS_UP_TO ${QGC_QT_MAXIMUM_VERSION} I18N_SOURCE_LANGUAGE en)
-
-# ----------------------------------------------------------------------------
-# Qt Policies (Enable modern Qt6 behaviors)
-# ----------------------------------------------------------------------------
-qt_policy(
-    SET
-    QTP0001
-    NEW # Modern resource handling
-    SET
-    QTP0002
-    NEW # New behavior for QML module URI
-    SET
-    QTP0003
-    NEW # Better QML type registration
-    SET
-    QTP0004
-    NEW # Improved translation handling
-    SET
-    QTP0005
-    NEW # Enhanced deployment handling
-)
 
 if(QT_QML_NO_CACHEGEN)
     add_compile_definitions(QT_QML_NO_CACHEGEN)
@@ -419,12 +411,6 @@ qt_add_resources(
         ${QGC_APP_RESOURCES}
 )
 
-set_target_properties(
-    ${CMAKE_PROJECT_NAME}
-    PROPERTIES
-        ADDITIONAL_CLEAN_FILES "${CMAKE_BINARY_DIR}/ccache-launcher"
-)
-
 include(Sanitizers)
 
 include(Coverage)
@@ -478,6 +464,11 @@ qt_add_qml_module(
         QGroundControl.GPS
 )
 
+if(NOT QGC_CUSTOM_BUILD)
+    # List the slow generated sources early so Ninja can overlap them with the application sources.
+    qgc_optimize_autogen_sources(${CMAKE_PROJECT_NAME})
+endif()
+
 # ----------------------------------------------------------------------------
 # Source & Test Subdirectories
 # ----------------------------------------------------------------------------
@@ -488,6 +479,9 @@ if(QGC_BUILD_TESTING)
     # targets (${CMAKE_PROJECT_NAME}, QGroundControlModule, QGCMapTiles), so a single
     # target-scoped definition would not cover them all.
     add_compile_definitions(QGC_UNITTEST_BUILD)
+endif()
+if(QGC_ENABLE_MOCKLINK)
+    add_compile_definitions(QGC_ENABLE_MOCKLINK)
 endif()
 
 # Global flags are final here, and the dependencies under src/ run most configure checks.
@@ -615,6 +609,17 @@ if(LINUX)
 endif()
 
 qgc_apply_moccache()
+qgc_order_qmlcachegen()
+
+get_property(_moccache_launcher GLOBAL PROPERTY QGC_MOCCACHE_EXECUTABLE)
+if(_moccache_launcher
+   AND QGC_BUILD_TESTING
+   AND CMAKE_HOST_APPLE
+   AND CMAKE_GENERATOR STREQUAL "Ninja"
+)
+    add_test(NAME CMake.MoccacheIncludeOrder COMMAND "${QGC_MOCCACHE_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/moccache_launcher.py" --check-include-order "${CMAKE_BINARY_DIR}")
+    set_tests_properties(CMake.MoccacheIncludeOrder PROPERTIES LABELS "CMake;Unit")
+endif()
 
 # ============================================================================
 # Installation & Packaging
@@ -622,8 +627,16 @@ qgc_apply_moccache()
 
 include(Install)
 
+qgc_add_version_source(${CMAKE_PROJECT_NAME})
+
 # ============================================================================
 # Build Summary
 # ============================================================================
 
 include(PrintSummary)
+
+# Qt adds the APK steps after this file. They order themselves after the binary copy only through a utility target, so
+# with explicit dependencies they would package a partial copy.
+if(ANDROID)
+    set(CMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY OFF)
+endif()

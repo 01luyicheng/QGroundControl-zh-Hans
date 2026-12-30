@@ -11,18 +11,17 @@
 class BluetoothBleWorker : public BluetoothWorker
 {
     Q_OBJECT
+    friend class BluetoothWorkerTest;
 
 public:
     explicit BluetoothBleWorker(const BluetoothConfiguration* config, QObject* parent = nullptr);
     ~BluetoothBleWorker() override;
 
 protected:
-    void onSetupConnection() override;
     void onConnectLink() override;
     void onDisconnectLink() override;
     void onWriteData(const QByteArray& data) override;
     void onServiceDiscoveryTimeout() override;
-    void onResetAfterConsecutiveFailures() override;
 
 private slots:
     void _onControllerConnected();
@@ -44,7 +43,7 @@ private:
     void _setupBleService();
     void _discoverServiceDetails();
     void _enableNotifications();
-    void _writeBleData(const QByteArray& data);
+    bool _enqueueBleWrite(const QByteArray& data);
     void _findCharacteristics();
     void _processNextBleWrite();
     void _clearBleWriteQueue();
@@ -61,7 +60,8 @@ private:
     bool _bleWriteInProgress = false;
     bool _forceRandomAddressType = false;
 
-    static constexpr int MAX_BLE_QUEUE_SIZE = 100;
+    /// Twice what corrections may fill (RTCMLinkLimiter), which leaves room for commands.
+    static constexpr qint64 MAX_BLE_QUEUE_BYTES = 16LL * 1024;
     static constexpr int RSSI_POLL_INTERVAL_MS = 10000;
     static constexpr int BLE_MIN_PACKET_SIZE = 20;
     static constexpr int BLE_MAX_PACKET_SIZE = 512;

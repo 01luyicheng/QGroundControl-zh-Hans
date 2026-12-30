@@ -4,16 +4,25 @@
 
 class MavlinkCameraControlInterface;
 
-/// UI tests for the camera zoom in the Fly View. The zoom slider (PhotoVideoControl) follows a camera-reported zoom
-/// level without echoing it back as a new zoom command, and user interaction with the slider still commands the
-/// camera. Two fingers pinching the full-size video step the zoom, while one finger is still a click or a drag there
-/// and the touches on other controls stay theirs.
+/// UI tests for the camera zoom in the Fly View. The camera strip has the zoom control only while the video is full
+/// size, also in full screen, with the camera-reported zoom level; beside the multi-vehicle panel the strip
+/// has no buttons. CameraControlsTest has what its buttons do.
+/// Two fingers pinching the full-size video step the zoom, while one finger is still a click or a drag there
+/// and the touches on other controls stay theirs. Its full screen button toggles once per tap or double tap, and leaves
+/// no virtual joystick deflected. The camera tracking button toggles tracking, also in full screen.
 class FlyViewCameraZoomUITest : public QmlUITestBase
 {
     Q_OBJECT
 
 private slots:
-    void _testZoomSliderTracksCameraWithoutEcho();
+    // Each shard takes every fourth function. Keep the gimbal, tracking and pinch waits on separate shards.
+    void _testZoomControlShowsLevelOverFullSizeVideoOnly();
+    void _testHoldAndDragOnVideoMoveGimbal();
+    void _testDoubleClickOnFullScreenButtonTogglesOnce();
+    void _testCameraStripAndTilesHaveTheirCorners();
+    void _testMultiVehiclePanelLeavesFullScreenButtonOverVideo();
+    void _testFullScreenReleasesVirtualJoysticks();
+    void _testTrackingButtonTogglesTrackingAlsoInFullScreen();
     void _testPinchOnFullSizeVideoStepsZoom();
     UT_PARAMETERIZED_TEST(_testVirtualJoystickThrottleFollowsLayout);
 

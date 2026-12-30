@@ -10,7 +10,6 @@
 #include "AppSettings.h"
 #include "CoordFixtures.h"
 #include "MissionItem.h"
-#include "MultiSignalSpy.h"
 #include "PlanMasterController.h"
 #include "QGCMAVLink.h"
 #include "SettingsManager.h"
@@ -318,4 +317,4 @@ void StructureScanComplexItemTest::_testSquareOnCameraWithoutWPNextOffset()
     }
 }
 
-UT_REGISTER_TEST(StructureScanComplexItemTest, TestLabel::Unit, TestLabel::MissionManager)
+UT_REGISTER_TEST(StructureScanComplexItemTest)

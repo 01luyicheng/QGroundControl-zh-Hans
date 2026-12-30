@@ -52,7 +52,7 @@ void MockLinkPX4Calibration::startAccelCalibration()
 void MockLinkPX4Calibration::startBaroCalibration(bool fails)
 {
     {
-        QMutexLocker locker(&_mutex);
+        QGCMutexLocker locker(_mutex);
         _baroFails = fails;
     }
     _startCalibration(CalType::Baro);
@@ -61,7 +61,7 @@ void MockLinkPX4Calibration::startBaroCalibration(bool fails)
 void MockLinkPX4Calibration::startLevelCalibration(bool fails)
 {
     {
-        QMutexLocker locker(&_mutex);
+        QGCMutexLocker locker(_mutex);
         _levelFails = fails;
     }
     _startCalibration(CalType::Level);
@@ -70,16 +70,10 @@ void MockLinkPX4Calibration::startLevelCalibration(bool fails)
 void MockLinkPX4Calibration::startGyroCalibration(bool fails)
 {
     {
-        QMutexLocker locker(&_mutex);
+        QGCMutexLocker locker(_mutex);
         _gyroFails = fails;
     }
     _startCalibration(CalType::Gyro);
-}
-
-void MockLinkPX4Calibration::setInlineCalibrationStalls(bool stalls)
-{
-    QMutexLocker locker(&_mutex);
-    _inlineStalls = stalls;
 }
 
 QString MockLinkPX4Calibration::_calTypeName(CalType calType)
@@ -103,7 +97,7 @@ QString MockLinkPX4Calibration::_calTypeName(CalType calType)
 
 void MockLinkPX4Calibration::_startCalibration(CalType calType)
 {
-    QMutexLocker locker(&_mutex);
+    QGCMutexLocker locker(_mutex);
 
     _calType = calType;
     _requestedPose = -1;
@@ -118,7 +112,7 @@ void MockLinkPX4Calibration::_startCalibration(CalType calType)
 
 bool MockLinkPX4Calibration::cancel()
 {
-    QMutexLocker locker(&_mutex);
+    QGCMutexLocker locker(_mutex);
 
     if (_calType == CalType::None) {
         return false;
@@ -135,7 +129,7 @@ bool MockLinkPX4Calibration::cancel()
 
 bool MockLinkPX4Calibration::fail()
 {
-    QMutexLocker locker(&_mutex);
+    QGCMutexLocker locker(_mutex);
 
     if (_calType == CalType::None) {
         return false;
@@ -153,19 +147,19 @@ bool MockLinkPX4Calibration::fail()
 
 bool MockLinkPX4Calibration::calibrationActive() const
 {
-    QMutexLocker locker(&_mutex);
+    QGCMutexLocker locker(_mutex);
     return _calType != CalType::None;
 }
 
 void MockLinkPX4Calibration::setPose(Pose pose)
 {
-    QMutexLocker locker(&_mutex);
+    QGCMutexLocker locker(_mutex);
     _requestedPose = static_cast<int>(pose);
 }
 
 void MockLinkPX4Calibration::run10HzTasks()
 {
-    QMutexLocker locker(&_mutex);
+    QGCMutexLocker locker(_mutex);
 
     if (_calType == CalType::None) {
         return;
@@ -175,9 +169,6 @@ void MockLinkPX4Calibration::run10HzTasks()
         // Finishing phase: simulates the firmware calculating the final calibration
         // values before reporting completion. Gives the UI time to display the last
         // side as completed while the calibration is still active.
-        if (_inlineStalls && (_calType == CalType::Baro || _calType == CalType::Level || _calType == CalType::Gyro)) {
-            return;
-        }
         _finishTickCount++;
         if (_finishTickCount >= kTicksToFinish) {
             const CalType calType = _calType;

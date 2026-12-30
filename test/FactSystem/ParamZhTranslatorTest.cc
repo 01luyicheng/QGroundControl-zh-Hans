@@ -252,4 +252,4 @@ void ParamZhTranslatorTest::_testFactDisplayProperties()
     QCOMPARE(bitmaskFact.displayBitmaskStrings(), (QStringList{QStringLiteral("气压计"), QStringLiteral("罗盘"), QStringLiteral("Extra")}));
 }
 
-UT_REGISTER_TEST(ParamZhTranslatorTest, TestLabel::Unit)
+UT_REGISTER_TEST(ParamZhTranslatorTest)

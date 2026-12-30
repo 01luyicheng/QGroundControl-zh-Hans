@@ -14,10 +14,10 @@
         {
             "name": "connectionType",
             "shortDesc": "Receiver connection",
-            "longDesc": "Serial connects a receiver on a local port. TCP connects a receiver's network port or a serial-to-TCP bridge. UDP listens for the receiver's output.",
+            "longDesc": "Bluetooth connects a Classic device using the Serial Port Profile. Serial connects a receiver on a local port. TCP connects a receiver's network port or a serial-to-TCP bridge. UDP listens for the receiver's output.",
             "type": "uint8",
-            "enumStrings": "Serial,TCP,UDP",
-            "enumValues": "0,1,2",
+            "enumStrings": "Serial,TCP,UDP,Bluetooth",
+            "enumValues": "0,1,2,3",
             "default": 0,
             "label": "Receiver connection"
         },
@@ -51,6 +51,20 @@
             "label": "Receiver UDP port"
         },
         {
+            "name": "bluetoothAddress",
+            "shortDesc": "Bluetooth device address",
+            "label": "Bluetooth device address",
+            "type": "string",
+            "default": ""
+        },
+        {
+            "name": "bluetoothName",
+            "shortDesc": "Bluetooth device name",
+            "label": "Bluetooth device name",
+            "type": "string",
+            "default": ""
+        },
+        {
             "name": "serialDevice",
             "shortDesc": "Serial device",
             "longDesc": "Automatic RTK base discovery skips this USB device even when the position receiver is off. Forget the device to release it.",
@@ -68,6 +82,14 @@
             "max": 4000000,
             "decimalPlaces": 0,
             "label": "Baud rate"
+        },
+        {
+            "name": "sendCorrections",
+            "shortDesc": "Sends the RTK corrections selected for vehicles to this receiver as well, for a more accurate ground station position. The receiver must support RTK and accept RTCM on this connection.",
+            "type": "bool",
+            "default": false,
+            "label": "Send corrections to this receiver",
+            "keywords": "rtk,rover,ntrip,rtcm,corrections"
         }
     ]
 }

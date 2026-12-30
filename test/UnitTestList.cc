@@ -1,22 +1,122 @@
 #include "UnitTestList.h"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <cstdio>
 #include <cstdlib>
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDir>
 #include <QtCore/QElapsedTimer>
+#include <QtCore/QMutexLocker>
 #include <QtCore/QSet>
 #include <QtCore/QSettings>
-#include <QtCore/QTemporaryDir>
-#include <QtGui/QGuiApplication>
+#include <QtCore/QStandardPaths>
+#include <QtQuickControls2/QQuickStyle>
 
+#include "AppMessages.h"
 #include "LogManager.h"
+#include "QGCApplication.h"
 #include "QGCLoggingCategory.h"
 #include "QGCLoggingCategoryManager.h"
+#include "UnitTestLabels.h"
 #include "UnitTestTileGenerator.h"
 #include "qgc_version.h"
 
 QGC_LOGGING_CATEGORY(UnitTestListLog, "Test.UnitTestList")
+
+// ============================================================================
+// Startup Warnings
+// ============================================================================
+// Each test function checks its own log messages. What the application logs before the first one is checked here.
+
+namespace {
+
+std::atomic<QtMessageHandler> s_previousHandler{nullptr};
+std::atomic<bool> s_capturingStartup{false};
+QBasicMutex s_startupWarningsMutex;
+Q_GLOBAL_STATIC(QStringList, s_startupWarnings)
+
+/// The language of the machine need not have translations
+bool isExpectedStartupWarning(const QMessageLogContext& context, const QString& message)
+{
+    static constexpr std::array kPrefixes{
+        QLatin1StringView("Qt lib localization for"),
+        QLatin1StringView("Error loading source localization for"),
+        QLatin1StringView("Error loading json localization for"),
+    };
+    return (QLatin1StringView(context.category) == QLatin1StringView("API.QGCApplication")) &&
+        std::ranges::any_of(kPrefixes, [&message](QLatin1StringView prefix) { return message.startsWith(prefix); });
+}
+
+constexpr QLatin1StringView kFunctionSeparator("::");
+
+/// The suite of a test given as suite, suite::function or suite::function:row
+QString suiteName(const QString& test)
+{
+    return test.section(kFunctionSeparator, 0, 0);
+}
+
+/// The functions and data rows selected in @a suite, none for the whole suite
+QStringList selectedFunctions(const QStringList& unitTests, const QString& suite)
+{
+    QStringList functions;
+    for (const QString& test : unitTests) {
+        if (test == suite) {
+            return {};
+        }
+        if (suiteName(test) == suite) {
+            functions.append(test.section(kFunctionSeparator, 1));
+        }
+    }
+    return functions;
+}
+
+/// Stays below the handlers installed later, so it only passes messages on once startup is over. Called on any thread
+void startupCaptureHandler(QtMsgType type, const QMessageLogContext& context, const QString& message)
+{
+    if (s_capturingStartup.load(std::memory_order_relaxed) && ((type == QtWarningMsg) || (type == QtCriticalMsg)) && !isExpectedStartupWarning(context, message)) {
+        const QMutexLocker locker(&s_startupWarningsMutex);
+        if (!s_startupWarnings.isDestroyed()) {
+            const QLatin1StringView level = (type == QtWarningMsg) ? QLatin1StringView("warning") : QLatin1StringView("critical");
+            s_startupWarnings->append(QStringLiteral("  [%1][%2] %3").arg(level, QLatin1StringView(context.category), message));
+        }
+    }
+
+    const QtMessageHandler handler = s_previousHandler.load(std::memory_order_acquire);
+    if (handler) {
+        handler(type, context, message);
+    }
+}
+
+void startStartupCapture()
+{
+    // A test may call setupProcess() again
+    static bool started = false;
+    if (started) {
+        return;
+    }
+    started = true;
+    s_capturingStartup.store(true, std::memory_order_relaxed);
+    s_previousHandler.store(qInstallMessageHandler(startupCaptureHandler), std::memory_order_release);
+}
+
+/// Ends the capture and reports what it caught as Qt Test does a failure, which CTest and the CI reports look for
+/// @return true if there was nothing to report
+bool finishStartupCapture()
+{
+    s_capturingStartup.store(false, std::memory_order_relaxed);
+    const QMutexLocker locker(&s_startupWarningsMutex);
+    if (s_startupWarnings->isEmpty()) {
+        return true;
+    }
+    (void) std::fprintf(stdout, "FAIL!  : Startup Unexpected log messages before the first test:\n%s\n", qPrintable(s_startupWarnings->join(QLatin1Char('\n'))));
+    (void) std::fflush(stdout);
+    return false;
+}
+
+}  // namespace
 
 // ============================================================================
 // Test Execution Functions
@@ -24,48 +124,48 @@ QGC_LOGGING_CATEGORY(UnitTestListLog, "Test.UnitTestList")
 
 namespace QGCUnitTest {
 
-int runTests(const QStringList& unitTests, int iterations, const QString& outputFile, TestLabels labelFilter, TestShard shard)
+int runTests(const QStringList& unitTests, int iterations, const QString& outputFile, const QStringList& labelFilter, TestShard shard)
 {
-    // Serve synthetic tiles on tile cache misses so no test ever hits the network
-    UnitTestTileGenerator::install();
-
-    // Determine which tests to run
-    QStringList testsToRun;
-    if (unitTests.isEmpty()) {
-        // No specific tests - run all matching the label filter
-        testsToRun = registeredTestNames(labelFilter);
-    } else {
-        // Validate requested test names
-        const QStringList invalid = validateTestNames(unitTests);
-        if (!invalid.isEmpty()) {
-            qCWarning(UnitTestListLog) << "Unknown test(s):" << invalid.join(", ");
-            qCWarning(UnitTestListLog) << "Available tests:" << UnitTest::registeredTests().join(", ");
-            return -static_cast<int>(invalid.size());
+    const QStringList invalid = validateTestNames(unitTests);
+    if (!invalid.isEmpty()) {
+        qCWarning(UnitTestListLog) << "Unknown test(s):" << invalid.join(", ");
+        const QString suite = suiteName(invalid.first());
+        const QStringList functions = UnitTestRunner::testFunctionNames(suite);
+        if (functions.isEmpty()) {
+            qCWarning(UnitTestListLog) << "Available tests:" << UnitTestRunner::registeredTests().join(", ");
+        } else {
+            qCWarning(UnitTestListLog) << "Functions of" << suite << ":" << functions.join(", ");
         }
-        testsToRun = unitTests;
+        return EXIT_FAILURE;
     }
 
+    const QStringList testsToRun = selectedTestNames(unitTests, labelFilter);
     if (testsToRun.isEmpty()) {
-        qCWarning(UnitTestListLog) << "No tests to run";
-        return 0;
+        qCWarning(UnitTestListLog) << "No tests match the labels" << labelFilter.join(", ");
+        return EXIT_FAILURE;
     }
 
-    // Started only after the early returns above: the worker thread must be shut down
-    // before returning (see shutdownMapEngine below), so don't start it until the run
-    // is definitely happening.
-    const bool fullApp = qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr;
-    if (fullApp) {
+    // Serve synthetic tiles on tile cache misses so no test ever hits the network.
+    UnitTestTileGenerator::install();
+    if (qgcApp()) {
         UnitTestTileGenerator::initMapEngine();
+        // As QGCApplication does before it loads the UI. Only possible before the first import of the controls.
+        QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 
     iterations = qMax(1, iterations);
-    int result = 0;
+    int result = finishStartupCapture() ? EXIT_SUCCESS : EXIT_FAILURE;
 
     for (int i = 0; i < iterations; ++i) {
         int failures = 0;
 
         for (const QString& test : testsToRun) {
-            failures += UnitTest::run(test, outputFile, labelFilter, shard);
+            const int testFailures = UnitTestRunner::run(test, outputFile, shard, selectedFunctions(unitTests, test));
+            failures += testFailures;
+            if ((testFailures != 0) && (testsToRun.size() > 1)) {
+                (void) std::fprintf(stdout, "Rerun \"%s\" --unittest:%s --allow-multiple\n", qPrintable(QCoreApplication::applicationFilePath()), qPrintable(test));
+                (void) std::fflush(stdout);
+            }
         }
 
         if (failures == 0) {
@@ -76,73 +176,98 @@ int runTests(const QStringList& unitTests, int iterations, const QString& output
             }
         } else {
             qCWarning(UnitTestListLog) << failures << "TESTS FAILED!";
-            result = -failures;
+            result = EXIT_FAILURE;
             break;
         }
     }
 
     // Stop the tile cache worker while the app still exists: its database teardown
     // cannot run after QApplication destruction.
-    if (fullApp) {
+    if (qgcApp()) {
         UnitTestTileGenerator::shutdownMapEngine();
     }
 
     return result;
 }
 
+void setupProcess(const QGCCommandLineParser::CommandLineParseResult& args)
+{
+    if (!args.runningUnitTests && !args.listTests) {
+        return;
+    }
+    if (args.runningUnitTests) {
+        QGC::setRunningUnitTests();
+        startStartupCapture();
+    }
+
+    // What a test that crashes leaves behind must not end up among the user's own files
+    QStandardPaths::setTestModeEnabled(true);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation));
+    // On macOS this also moves a temporary folder below the home folder, to a path that does not exist
+    (void) QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::TempLocation));
+
+    if (!args.onscreen) {
+        if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
+            (void) qputenv("QT_QPA_PLATFORM", "offscreen");
+        }
+        // Tests make their own key events. Each process would connect to the desktop's input method, which takes one at
+        // a time.
+        (void) qputenv("QT_IM_MODULES", "none");
+        (void) qputenv("QT_IM_MODULE", "none");
+    }
+}
+
 bool canRunLightweight(const QGCCommandLineParser::CommandLineParseResult& args)
 {
-    return args.runningUnitTests && !args.listTests && !args.simpleBootTest && !args.onscreen && !args.unitTests.isEmpty() &&
-        std::ranges::all_of(args.unitTests, UnitTest::isLightweightTest);
+    if (args.listTests) {
+        return true;
+    }
+    return args.runningUnitTests && !args.simpleBootTest && !args.onscreen && !args.unitTests.isEmpty() &&
+        std::ranges::all_of(args.unitTests, UnitTestRunner::isLightweightTest, suiteName);
 }
 
 int runLightweightTests(int& argc, char* argv[], const QGCCommandLineParser::CommandLineParseResult& args)
 {
-    // UnitTest::init clears QSettings on every row. Never share that store with the app or another shard.
-    const QTemporaryDir settingsDir;
-    if (!settingsDir.isValid()) {
-        qCCritical(UnitTestListLog) << "Cannot isolate test settings:" << settingsDir.errorString();
-        return EXIT_FAILURE;
-    }
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QGC_ORG_NAME);
     QCoreApplication::setOrganizationDomain(QGC_ORG_DOMAIN);
-    QCoreApplication::setApplicationName(QStringLiteral("%1_unittest_%2_%3").arg(QGC_APP_NAME, args.unitTests.first()).arg(QCoreApplication::applicationPid()));
+    QCoreApplication::setApplicationName(QGCApplication::testRunName(args.listTests ? QString() : args.unitTests.first()));
     QSettings::setDefaultFormat(QSettings::IniFormat);
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
 
     QGCLoggingCategoryManager::init();
     QGCLoggingCategoryManager::instance()->installFilter(args.loggingOptions.value_or(QString()));
     LogManager::installHandler(args.logOutput);
     LogManager::applyEnvironmentLogLevel();
     const int result = handleTestOptions(args);
+    QGCApplication::removeTestRunData();
     delete LogManager::instance();
     return result;
 }
 
-QStringList registeredTestNames()
+QStringList registeredTestNames(const QStringList& labelFilter)
 {
-    return UnitTest::registeredTests();
+    return UnitTestRunner::registeredTests(labelFilter);
 }
 
-QStringList registeredTestNames(TestLabels labelFilter)
+QStringList selectedTestNames(const QStringList& unitTests, const QStringList& labelFilter)
 {
-    return UnitTest::registeredTests(labelFilter);
-}
-
-int registeredTestCount()
-{
-    return UnitTest::testCount();
-}
-
-bool isTestRegistered(const QString& testName)
-{
-    return UnitTest::registeredTests().contains(testName);
+    if (!unitTests.isEmpty()) {
+        QStringList suites;
+        for (const QString& test : unitTests) {
+            suites.append(suiteName(test));
+        }
+        (void) suites.removeDuplicates();
+        return suites;
+    }
+    const QStringList standalone = UnitTestRunner::standaloneTests();
+    QStringList names = registeredTestNames(labelFilter);
+    (void) names.removeIf([&standalone](const QString& name) { return standalone.contains(name); });
+    return names;
 }
 
 QStringList validateTestNames(const QStringList& testNames)
 {
-    const QStringList registered = UnitTest::registeredTests();
+    const QStringList registered = UnitTestRunner::registeredTests();
 
     // Use QSet for O(1) lookup instead of O(n) QStringList::contains()
     const QSet<QString> registeredSet(registered.cbegin(), registered.cend());
@@ -151,7 +276,9 @@ QStringList validateTestNames(const QStringList& testNames)
     invalid.reserve(testNames.size());
 
     for (const QString& name : testNames) {
-        if (!registeredSet.contains(name)) {
+        const QString function = name.section(kFunctionSeparator, 1).section(QLatin1Char(':'), 0, 0);
+        const bool wholeSuite = !name.contains(kFunctionSeparator);
+        if (!registeredSet.contains(suiteName(name)) || (!wholeSuite && !UnitTestRunner::testFunctionNames(suiteName(name)).contains(function))) {
             invalid.append(name);
         }
     }
@@ -162,34 +289,26 @@ QStringList validateTestNames(const QStringList& testNames)
 int handleTestOptions(const QGCCommandLineParser::CommandLineParseResult& args)
 {
     // Parse label filter if provided
-    TestLabels labelFilter;
+    QStringList labelFilter;
     if (args.labelFilter.has_value() && !args.labelFilter->isEmpty()) {
-        const QStringList requestedLabels = args.labelFilter->split(',', Qt::SkipEmptyParts);
+        const QStringList available = availableLabels();
         QStringList invalidLabels;
-        invalidLabels.reserve(requestedLabels.size());
-        for (const QString& labelName : requestedLabels) {
-            if (labelFromString(labelName) == TestLabel::None) {
-                invalidLabels.append(labelName.trimmed());
-            }
+        const QStringList requestedLabels = args.labelFilter->split(',', Qt::SkipEmptyParts);
+        for (const QString& requested : requestedLabels) {
+            const QString label = requested.trimmed();
+            (available.contains(label, Qt::CaseInsensitive) ? labelFilter : invalidLabels).append(label);
         }
-        if (!invalidLabels.isEmpty()) {
-            qCWarning(UnitTestListLog) << "Invalid label(s):" << invalidLabels.join(", ");
-            qCWarning(UnitTestListLog) << "Available labels:" << availableLabelNames().join(", ");
-            return -1;
-        }
-
-        labelFilter = parseLabels(args.labelFilter.value());
-        if (labelFilter == TestLabels()) {
-            qCWarning(UnitTestListLog) << "Invalid label filter:" << args.labelFilter.value();
-            qCWarning(UnitTestListLog) << "Available labels:" << availableLabelNames().join(", ");
-            return -1;
+        if (!invalidLabels.isEmpty() || labelFilter.isEmpty()) {
+            qCWarning(UnitTestListLog) << "Invalid label(s):" << (invalidLabels.isEmpty() ? *args.labelFilter : invalidLabels.join(", "));
+            qCWarning(UnitTestListLog) << "Available labels:" << available.join(", ");
+            return EXIT_FAILURE;
         }
     }
 
     // Handle --list-tests
     if (args.listTests) {
         const QStringList tests = registeredTestNames(labelFilter);
-        const QString filterDesc = labelFilter != TestLabels() ? QString(" matching %1").arg(labelsToString(labelFilter)) : QString();
+        const QString filterDesc = !labelFilter.isEmpty() ? QString(" matching [%1]").arg(labelFilter.join(", ")) : QString();
 
         qCInfo(UnitTestListLog).noquote() << QString("Available unit tests%1: %2").arg(filterDesc).arg(tests.count());
 
@@ -197,7 +316,7 @@ int handleTestOptions(const QGCCommandLineParser::CommandLineParseResult& args)
             qInfo().noquote() << "  " << test;
         }
 
-        qCInfo(UnitTestListLog).noquote() << QString("\nAvailable labels: %1").arg(availableLabelNames().join(", "));
+        qCInfo(UnitTestListLog).noquote() << QString("\nAvailable labels: %1").arg(availableLabels().join(", "));
 
         return 0;
     }
@@ -205,10 +324,9 @@ int handleTestOptions(const QGCCommandLineParser::CommandLineParseResult& args)
     // Handle --unittest
     if (args.runningUnitTests) {
         // Count tests that will run
-        const QStringList testsToRun = args.unitTests.isEmpty() ? registeredTestNames(labelFilter) : args.unitTests;
-        const int testCount = testsToRun.count();
+        const int testCount = selectedTestNames(args.unitTests, labelFilter).count();
 
-        const QString filterDesc = labelFilter != TestLabels() ? QString(" %1").arg(labelsToString(labelFilter)) : QString();
+        const QString filterDesc = !labelFilter.isEmpty() ? QString(" [%1]").arg(labelFilter.join(", ")) : QString();
 
         qCInfo(UnitTestListLog).noquote() << QString("Running %1 unit test(s)%2...").arg(testCount).arg(filterDesc);
 
@@ -225,10 +343,10 @@ int handleTestOptions(const QGCCommandLineParser::CommandLineParseResult& args)
         const int exitCode = runTests(args.unitTests, stressIterations, args.unitTestOutput.value_or(QString()), labelFilter, shard);
 
         const qint64 elapsed = timer.elapsed();
-        if (exitCode == 0) {
+        if (exitCode == EXIT_SUCCESS) {
             qCInfo(UnitTestListLog).noquote() << QString("All %1 test(s) passed in %2 ms").arg(testCount).arg(elapsed);
         } else {
-            qCWarning(UnitTestListLog).noquote() << QString("%1 test(s) failed (ran in %2 ms)").arg(-exitCode).arg(elapsed);
+            qCWarning(UnitTestListLog).noquote() << QString("Unit tests failed (ran in %1 ms)").arg(elapsed);
         }
         return exitCode;
     }

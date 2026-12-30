@@ -59,6 +59,7 @@ GPSOpenResult SerialGPSTransport::open()
     _serial = std::make_unique<QSerialPort>();
     _inputOverflow = false;
     _serial->setReadBufferSize(READ_BUFFER_BYTES);
+    trackInput(_serial.get());
     QObject::connect(
         _serial.get(), &QSerialPort::readyRead, _serial.get(),
         [this]() {
@@ -96,6 +97,14 @@ GPSOpenResult SerialGPSTransport::open()
         const GPSOpenResult result{isCancelled() ? GPSOpenStatus::Cancelled : GPSOpenStatus::Error, _serial->errorString()};
         _serial->close();
         return result;
+    }
+    // Opening a port raises these on Linux and macOS but not on Windows, where a receiver that waits for them would stay
+    // silent. Not every link has them, and a lost device fails the next read.
+    const bool terminalReady = _serial->setDataTerminalReady(true);
+    const bool requestToSend = _serial->setRequestToSend(true);
+    if (!terminalReady || !requestToSend) {
+        qCDebug(SerialGPSTransportLog) << "DTR or RTS is unavailable on" << _device << _serial->errorString();
+        _serial->clearError();
     }
     return {GPSOpenStatus::Opened};
 }
@@ -156,7 +165,11 @@ qint64 SerialGPSTransport::confirmedWritten(int accepted, qint64 drained)
 
 bool SerialGPSTransport::discardInput()
 {
-    return !isCancelled() && !fatalError() && _serial->clear(QSerialPort::Input);
+    if (isCancelled() || fatalError() || !_serial->clear(QSerialPort::Input)) {
+        return false;
+    }
+    _receipts.clear();
+    return true;
 }
 
 bool SerialGPSTransport::setBaudrate(unsigned baudrate)

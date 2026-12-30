@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <memory>
+#include <optional>
 
 #include <gst/gst.h>
 
@@ -76,6 +77,8 @@ public:
         quint64 gpuFallbacks = 0;
         /// Since the branch was built: decoders replaced by restartDecoder().
         quint64 decoderRestarts = 0;
+        /// GstQgc::SinkStats::pastTimestamp's average since the previous sample; nullopt when no frame arrived.
+        std::optional<double> pastTimestampMs;
     };
 
     /// @p lowLatency: frames are shown as soon as decoded instead of at their presentation time.
@@ -183,6 +186,8 @@ private:
     std::atomic<bool> _gateClosed = false;
     /// When the gate closed, as StreamWatchdog::now() tells time.
     std::atomic<qint64> _gateClosedAtMs = 0;
+    /// Until when the watchdog was told of the time the gate is closed. Used by the queue's streaming thread only.
+    qint64 _gateExcusedToMs = 0;
     /// The gate already warned that it opened without a keyframe.
     std::atomic<bool> _gateTimeoutWarned = false;
     /// Frames the queue and the keyframe gate dropped.

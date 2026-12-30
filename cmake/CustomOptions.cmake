@@ -56,7 +56,7 @@ set(QGC_SETTINGS_VERSION
 option(BUILD_SHARED_LIBS "Build using shared libraries" OFF)
 option(QGC_STABLE_BUILD "Stable release build (disables daily build features)" OFF)
 option(QGC_USE_CACHE "Enable compiler caching (ccache/sccache)" ON)
-option(QGC_USE_MOCCACHE "Cache moc output across clean builds" ON)
+option(QGC_USE_MOCCACHE "Cache moc and qmlcachegen output across clean builds" ON)
 option(QGC_UNITY_BUILD "Enable unity builds of QGC targets (third-party sources stay per-file)" OFF)
 option(QGC_BUILD_INSTALLER "Build platform installers/packages" ON)
 option(QGC_ENABLE_WERROR "Treat compiler warnings as errors for QGC source code" ON)
@@ -69,6 +69,15 @@ else()
 endif()
 option(QGC_BUILD_TESTING "Enable unit tests" ${_qgc_debug_build})
 option(QGC_BUILD_PORTABLE_TESTS "Build standalone portable utility tests" OFF)
+# The tests need it. Off by default for multi-config generators, whose Release configuration would ship it.
+include(CMakeDependentOption)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(_qgc_mocklink_default ON)
+else()
+    set(_qgc_mocklink_default OFF)
+endif()
+cmake_dependent_option(QGC_ENABLE_MOCKLINK "Build MockLink, the simulated vehicle" ${_qgc_mocklink_default} "NOT QGC_BUILD_TESTING" ON)
+unset(_qgc_mocklink_default)
 option(QGC_DEBUG_QML "Enable QML debugging/profiling" ${_qgc_debug_build})
 option(QT_QML_NO_CACHEGEN "Skip qmlcachegen (faster Debug builds, slower QML startup)" ${_qgc_debug_build})
 option(QGC_ENABLE_COVERAGE "Enable code coverage instrumentation" OFF)
@@ -76,6 +85,7 @@ unset(_qgc_debug_build)
 option(QGC_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis during build" OFF)
 option(QGC_TIME_TRACE "Emit per-TU Clang -ftime-trace JSON for build profiling (Clang only)" OFF)
 option(QGC_SPLIT_DWARF "Use -gsplit-dwarf + --gdb-index for faster Debug links (Linux/Android ELF only; marginal win with mold)" OFF)
+option(QGC_USE_RELEASE_QT "Link MSVC Debug builds to the release Qt and C++ runtime, several times faster to run" OFF)
 option(QGC_USE_LLD_LINK "Link MSVC builds without IPO (Debug, RelWithDebInfo) with lld-link (CMake 3.29+)" OFF)
 
 # ============================================================================
@@ -111,12 +121,12 @@ set(GStreamer_ROOT_DIR
 
 # Coverage thresholds
 set(QGC_COVERAGE_LINE_THRESHOLD
-    30
-    CACHE STRING "Minimum line coverage percentage"
+    70
+    CACHE STRING "Minimum line coverage percentage of src/"
 )
 set(QGC_COVERAGE_BRANCH_THRESHOLD
-    20
-    CACHE STRING "Minimum branch coverage percentage"
+    35
+    CACHE STRING "Minimum branch coverage percentage of src/"
 )
 
 # Valgrind options
@@ -128,11 +138,15 @@ set(QGC_VALGRIND_TIMEOUT_MULTIPLIER
 # ============================================================================
 # Compression Format Options
 # ============================================================================
-# Core formats (gzip, xz, zstd, zip) are always enabled.
-# These optional formats are rarely used in the drone ecosystem.
+# Always read: gzip and xz streams, and ZIP archives.
+# Nothing QGC reads uses these optional formats: a build without one refuses a file in it.
 
 option(QGC_ENABLE_BZIP2 "Enable BZip2 decompression support" OFF)
 option(QGC_ENABLE_LZ4 "Enable LZ4 decompression support" OFF)
+option(QGC_ENABLE_ZSTD "Enable Zstandard decompression support" OFF)
+option(QGC_ENABLE_LZMA "Enable decompression of legacy .lzma streams (xz streams are always read)" OFF)
+option(QGC_ENABLE_7ZIP "Enable extraction of 7z archives" OFF)
+option(QGC_ENABLE_TAR "Enable extraction of TAR archives, plain or compressed (.tar, .tar.gz, ...)" OFF)
 
 # ============================================================================
 # Communication Options
@@ -256,21 +270,15 @@ set(QGC_IOS_TARGETED_DEVICE_FAMILY
 # explicitly via -D (see deploy/docker/entrypoint.sh), which overrides the cache.
 include(LinuxDistro)
 
-# Fedora/Arch glibc exceeds the AppImage floor (appimagelint noise there); native
-# package generator follows the distro (DEB/RPM via CPack, Arch via makepkg).
-set(_qgc_appimagelint_default ON)
+# The native package generator follows the distro (DEB/RPM via CPack, Arch via makepkg).
 set(_qgc_cpack_default "")
 if(QGC_LINUX_DISTRO_FAMILY STREQUAL "debian")
     set(_qgc_cpack_default "DEB")
 elseif(QGC_LINUX_DISTRO_FAMILY STREQUAL "rhel")
-    set(_qgc_appimagelint_default OFF)
     set(_qgc_cpack_default "RPM")
-elseif(QGC_LINUX_DISTRO_FAMILY STREQUAL "arch")
-    set(_qgc_appimagelint_default OFF)
 endif()
 
 option(QGC_CREATE_APPIMAGE "Create AppImage package after build" ON)
-option(QGC_RUN_APPIMAGELINT "Run the appimagelint distro-compatibility check after AppImage creation" ${_qgc_appimagelint_default})
 set(QGC_APPIMAGE_ICON_256_PATH
     "${CMAKE_SOURCE_DIR}/deploy/linux/QGroundControl_256.png"
     CACHE FILEPATH "AppImage 256x256 icon path"
@@ -311,6 +319,7 @@ set(QGC_CPACK_GENERATOR
     CACHE STRING "Optional CPack generator for the qgc-package target (alongside the default installer)"
 )
 set_property(CACHE QGC_CPACK_GENERATOR PROPERTY STRINGS ${_qgc_cpack_strings})
+option(QGC_NSIS_COMPRESS "Compress the Windows NSIS installer (OFF packages minutes faster, into about three times the size)" ON)
 
 # ----------------------------------------------------------------------------
 # Windows Platform

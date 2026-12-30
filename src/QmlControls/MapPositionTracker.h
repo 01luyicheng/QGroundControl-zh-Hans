@@ -16,7 +16,7 @@
 #include <QtCore/QTimer>
 #include <QtCore/QVariantList>
 #include <QtPositioning/QGeoCoordinate>
-#include <QtQmlIntegration/QtQmlIntegration>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 Q_DECLARE_LOGGING_CATEGORY(MapPositionTrackerLog)
 
@@ -86,6 +86,9 @@ public:
     bool userInteracting() const { return _userInteracting; }
 
     void setUserInteracting(bool interacting);
+
+    /// Give a one-shot map action the same pause in following as a manual pan.
+    Q_INVOKABLE void pauseFollowing();
 
     /// Consumer's recenter animation is running: occluder evaluation is skipped
     bool animating() const { return _animating; }

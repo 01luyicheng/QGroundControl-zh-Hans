@@ -50,6 +50,10 @@ Item {
     property real mediumFontPixelWidth:     defaultFontPixelWidth * mediumFontPointRatio
     property real smallFontPixelWidth:      defaultFontPixelWidth * smallFontPointRatio
 
+    /// Below this width Vehicle Configuration hides its sidebar until it is asked for, and ConfigRow stacks its cells below its title.
+    /// Both use the same width, so the space a hidden sidebar frees goes to the cells.
+    readonly property real narrowViewWidth: defaultFontPixelWidth * 110
+
     /// QFontMetrics::descent for default font at default point size
     property real defaultFontDescent:       0
 
@@ -113,6 +117,8 @@ Item {
     property real controlVerticalPadding:           Math.round(defaultFontPixelHeight * 0.3)
     property real implicitSliderHeight:             defaultFontPixelHeight
     property real defaultBorderRadius:              defaultFontPixelWidth / 2
+    readonly property real edgeMargin:              2   ///< Pixels between a view's edge and the controls placed along it
+    readonly property real toolbarMargin:           edgeMargin + Math.round(defaultFontPixelHeight * 0.25)   ///< From the toolbar's edge to the elements in it
 
     // It's not possible to centralize an even number of pixels, checkBoxIndicatorSize should be an odd number to allow centralization
     property real checkBoxIndicatorSize:            2 * Math.floor(defaultFontPixelHeight / 2) + 1
@@ -164,7 +170,7 @@ Item {
             // If using physical sizing takes up too much of the vertical real estate fall back to font based sizing
             minTouchPixels      = defaultFontPixelHeight * 3
         }
-        toolbarHeight           = defaultFontPixelHeight * 3
+        toolbarHeight           = (defaultFontPixelHeight * 2) + (toolbarMargin * 2)
         toolbarHeight           = toolbarHeight * QGroundControl.corePlugin.options.toolbarHeightMultiplier
     }
 
@@ -191,11 +197,11 @@ Item {
                     } else {
                         platformFontPointSize = 14;
                     }
-                } else if((Screen.width / realPixelDensity) < 120) {
-                    platformFontPointSize = 11;
-                // Other Android
+                } else if (ScreenToolsController.isAndroid) {
+                    platformFontPointSize = ScreenToolsController.androidFontPointSize(realPixelDensity)
+                // Simulated mobile on a desktop build
                 } else {
-                    platformFontPointSize = 14;
+                    platformFontPointSize = 14
                 }
             } else {
                 platformFontPointSize = _defaultFont.font.pointSize;
