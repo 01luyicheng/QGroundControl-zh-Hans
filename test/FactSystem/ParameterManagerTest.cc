@@ -132,6 +132,46 @@ void ParameterManagerTest::_parameterLoadSucceeds()
     QCOMPARE(spyProgress->last().at(0).toFloat(), 0.0f);
 }
 
+// The numeric parameter progress: how many of the total parameters were already read
+void ParameterManagerTest::_loadedParamCountsMatch()
+{
+    Vehicle* const vehicle = _connectAndWaitForVehicle(MockConfiguration::OptionNone);
+    QVERIFY(vehicle);
+    ParameterManager* const paramManager = vehicle->parameterManager();
+    QVERIFY(paramManager);
+
+    QVERIFY(waitForParametersReady());
+
+    // Once the initial load is done, every parameter has been read
+    const int totalParamCount = paramManager->totalParamCount();
+    QVERIFY(totalParamCount > 0);
+    QCOMPARE(paramManager->loadedParamCount(), totalParamCount);
+
+    // A refresh starts over: the loaded count drops back to 0 while the total stays, then counts
+    // up through partial values until all parameters are read again.
+    bool sawPartial = false;
+    bool countsValid = true;
+    const QObject context;
+    connect(paramManager, &ParameterManager::loadProgressChanged, &context, [&] {
+        const int loaded = paramManager->loadedParamCount();
+        const int total = paramManager->totalParamCount();
+        if ((total != totalParamCount) || (loaded < 0) || (loaded > total)) {
+            countsValid = false;
+        }
+        if ((loaded > 0) && (loaded < total)) {
+            sawPartial = true;
+        }
+    });
+
+    paramManager->refreshAllParameters();
+    QCOMPARE(paramManager->totalParamCount(), totalParamCount);
+    QCOMPARE(paramManager->loadedParamCount(), 0);
+
+    QTRY_VERIFY_WITH_TIMEOUT(sawPartial, TestTimeout::longMs());
+    QTRY_VERIFY_WITH_TIMEOUT((paramManager->loadProgress() == 0.0) && (paramManager->loadedParamCount() == totalParamCount), TestTimeout::longMs());
+    QVERIFY(countsValid);
+}
+
 // Test no response to param_request_list
 void ParameterManagerTest::_requestListNoResponse()
 {

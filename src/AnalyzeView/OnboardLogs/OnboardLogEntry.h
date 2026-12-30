@@ -58,6 +58,8 @@ class QGCOnboardLogEntry : public QObject
     Q_PROPERTY(bool      received READ received                   NOTIFY receivedChanged)
     Q_PROPERTY(bool      selected READ selected WRITE setSelected NOTIFY selectedChanged)
     Q_PROPERTY(QString   status   READ status                     NOTIFY statusChanged)
+    /// Download progress in [0,1]; 0 when not downloading, or when the log size is 0
+    Q_PROPERTY(double    downloadProgress READ downloadProgress   NOTIFY downloadProgressChanged)
     // clang-format on
 
 public:
@@ -71,6 +73,7 @@ public:
     bool received() const { return _received; }
     bool selected() const { return _selected; }
     QString status() const { return _status; }
+    double downloadProgress() const { return _downloadProgress; }
 
     void setId(uint id)
     {
@@ -115,6 +118,15 @@ public:
         }
     }
 
+    /// Sets download progress in [0,1] (used during a download); resets to 0 on error/completion externally
+    void setDownloadProgress(double progress)
+    {
+        if (progress != _downloadProgress) {
+            _downloadProgress = progress;
+            emit downloadProgressChanged();
+        }
+    }
+
     /// Remote path when the entry was listed via MAVLink FTP; empty for message-based entries
     QString ftpPath() const { return _ftpPath; }
     void setFtpPath(const QString& path) { _ftpPath = path; }
@@ -126,6 +138,7 @@ signals:
     void receivedChanged();
     void selectedChanged();
     void statusChanged();
+    void downloadProgressChanged();
 
 private:
     uint _logID = 0;
@@ -135,4 +148,5 @@ private:
     bool _selected = false;
     QString _status = QStringLiteral("Pending");
     QString _ftpPath;
+    double _downloadProgress = 0.0;
 };

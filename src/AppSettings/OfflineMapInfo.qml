@@ -25,7 +25,16 @@ RowLayout {
     QGCLabel {
         id:         sizeLabel
         objectName: "offlineMapInfo_status"
-        text:       _tileCount > 0 ? qsTr("%1 (%n tile(s))", "", _tileCount).arg(tileSet.downloadStatus) : tileSet.downloadStatus
+        text: {
+            if (_tileCount <= 0) {
+                return tileSet.downloadStatus
+            }
+            const status = qsTr("%1 (%n tile(s))", "", _tileCount).arg(tileSet.downloadStatus)
+            if (tileSet.totalTileCount <= 0) {
+                return status
+            }
+            return status + " · " + qsTr("%1%").arg(Math.round(100 * tileSet.savedTileCount / tileSet.totalTileCount))
+        }
     }
 
     Rectangle {

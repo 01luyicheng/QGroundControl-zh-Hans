@@ -163,6 +163,8 @@ void FirmwareUpgradeUITest::_releaseIsInstalled()
         QVERIFY(clickButton(kPrimary));
         QVERIFY(controller->firmwareSource().contains(QStringLiteral("/stable/px4_fmu-v6x_default.px4")));
         QVERIFY(verifyEnabled(kPrimary, false, QStringLiteral("downloading")));
+        controller->_updateProgress(1, 4);
+        QVERIFY(verifyText(QStringLiteral("firmware_downloadProgressText"), QStringLiteral("Downloaded 25%"), QStringLiteral("download progress")));
         _prepareFirmware(controller);
 
         // Nothing is written before the user has seen what will be
@@ -179,6 +181,11 @@ void FirmwareUpgradeUITest::_releaseIsInstalled()
         QVERIFY(verifyVisibility(QStringLiteral("firmware_installProgress"), true, QStringLiteral("erasing")));
         controller->_enterFlashState(Controller::FlashState::Programming);
         QVERIFY(verifyVisibility(QStringLiteral("firmware_installProgress"), true, QStringLiteral("writing")));
+        controller->_updateProgress(1, 4);
+        QVERIFY(verifyText(QStringLiteral("firmware_installProgressText"), QStringLiteral("25%"), QStringLiteral("write progress")));
+        QVERIFY(verifyVisibility(QStringLiteral("firmware_installProgressText"), true, QStringLiteral("write progress visible")));
+        controller->_updateProgress(0, 4);
+        QVERIFY(verifyVisibility(QStringLiteral("firmware_installProgressText"), false, QStringLiteral("write progress hidden")));
         // Verifying only has progress to show if the bootloader reads the firmware back
         controller->_enterFlashState(Controller::FlashState::Verifying);
         QVERIFY(verifyVisibility(QStringLiteral("firmware_installProgress"), false, QStringLiteral("verifying by checksum")));

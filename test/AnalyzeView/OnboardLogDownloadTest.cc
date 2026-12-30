@@ -4,6 +4,7 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QTimeZone>
 #include <QtCore/QTimer>
+#include <QtTest/QSignalSpy>
 
 #include "FTPManager.h"
 #include "MAVLinkProtocol.h"
@@ -95,13 +96,26 @@ void OnboardLogDownloadTest::_downloadTest()
     QmlObjectListModel* const model = controller->_getModel();
     QVERIFY(model);
     QCOMPARE(model->count(), 1);
-    model->value<QGCOnboardLogEntry*>(0)->setSelected(true);
+    QGCOnboardLogEntry* const entry = model->value<QGCOnboardLogEntry*>(0);
+    // No download in progress: the entry has no progress
+    QCOMPARE(entry->downloadProgress(), 0.0);
+    entry->setSelected(true);
 
+    QSignalSpy progressSpy(entry, &QGCOnboardLogEntry::downloadProgressChanged);
     QVERIFY(downloadAndWaitForComplete(controller, multiSpy, tempDirPath()));
 
     const QString downloadFile = tempFilePath("log_0_UnknownDate.ulg");
     QVERIFY(UnitTest::fileCompare(downloadFile, _mockLink->logDownloadFile()));
-    QCOMPARE(model->value<QGCOnboardLogEntry*>(0)->status(), QStringLiteral("Downloaded"));
+    QCOMPARE(entry->status(), QStringLiteral("Downloaded"));
+    // The progress increased through partial values and ended at 1
+    bool sawPartial = false;
+    for (const QList<QVariant>& args : progressSpy) {
+        const double progress = args.at(0).toDouble();
+        QVERIFY(progress >= 0.0 && progress <= 1.0);
+        sawPartial = sawPartial || ((progress > 0.0) && (progress < 1.0));
+    }
+    QVERIFY(sawPartial);
+    QCOMPARE(entry->downloadProgress(), 1.0);
 }
 
 void OnboardLogDownloadTest::_selectAllTest()
@@ -146,6 +160,7 @@ void OnboardLogDownloadTest::_cancelDownloadTest()
 
     QVERIFY(!controller->_getDownloadingLogs());
     QCOMPARE(entry->status(), QStringLiteral("Canceled"));
+    QCOMPARE(entry->downloadProgress(), 0.0);
     QCOMPARE(controller->selectedCount(), 0);
 
     // The partially downloaded file must have been removed
@@ -290,6 +305,7 @@ void OnboardLogDownloadTest::_armDuringDownloadCancelsTest()
     controller->_vehicleArmedChanged(true);
     QVERIFY(!controller->_getDownloadingLogs());
     QCOMPARE(entry->status(), QStringLiteral("Canceled"));
+    QCOMPARE(entry->downloadProgress(), 0.0);
     QVERIFY(!QFile::exists(tempFilePath("log_0_UnknownDate.ulg")));
 }
 
@@ -382,6 +398,7 @@ void OnboardLogFtpDownloadTest::_ftpListAndDownloadTest()
     const QString downloadFile = tempFilePath(QStringLiteral("log_1.ulg"));
     QVERIFY(QFile::exists(downloadFile));
     QCOMPARE(firstLog->status(), QStringLiteral("Downloaded"));
+    QCOMPARE(firstLog->downloadProgress(), 1.0);
 
     QFile file(downloadFile);
     QVERIFY(file.open(QIODevice::ReadOnly));
@@ -529,6 +546,7 @@ void OnboardLogFtpDownloadTest::_messagesZeroByteLogTest()
     zeroByteEntry->setSelected(true);
     QVERIFY(downloadAndWaitForComplete(controller, multiSpy, tempDirPath()));
     QCOMPARE(zeroByteEntry->status(), QStringLiteral("Downloaded"));
+    QCOMPARE(zeroByteEntry->downloadProgress(), 1.0);
     QCOMPARE(controller->selectedCount(), 0);
     const QStringList zeroByteFiles = downloadDir.entryList({QStringLiteral("log_%1_*").arg(zeroByteEntry->id())}, QDir::Files);
     QCOMPARE(zeroByteFiles.count(), 1);
@@ -684,6 +702,7 @@ void OnboardLogFtpDownloadTest::_ftpDownloadErrorDisablesFtpTest()
     verifyExpectedLogMessage();
 
     QCOMPARE(model->value<QGCOnboardLogEntry*>(0)->status(), QStringLiteral("Error"));
+    QCOMPARE(model->value<QGCOnboardLogEntry*>(0)->downloadProgress(), 0.0);
 
     // Subsequent refreshes must use the message-based transport
     _mockLink->mockLinkFTP()->setErrorMode(MockLinkFTP::errModeNone);
@@ -746,6 +765,7 @@ void OnboardLogFtpDownloadTest::_ftpCancelDownloadTest()
 
     QVERIFY(!controller->_getDownloadingLogs());
     QCOMPARE(entry->status(), QStringLiteral("Canceled"));
+    QCOMPARE(entry->downloadProgress(), 0.0);
 }
 
 void OnboardLogFtpDownloadTest::_ftpRefreshDuringDownloadTest()

@@ -103,11 +103,7 @@ void ParameterManager::_updateProgressBar()
         return;
     }
 
-    int waitingReadParamIndexCount = 0;
-
-    for (const int compId : _waitingReadParamIndexMap.keys()) {
-        waitingReadParamIndexCount += _waitingReadParamIndexMap[compId].count();
-    }
+    int waitingReadParamIndexCount = _waitingReadParamCount();
 
     if (waitingReadParamIndexCount == 0) {
         _refreshAllProgressActive = false;
@@ -740,6 +736,11 @@ void ParameterManager::_startParameterDownload(uint8_t componentId)
                 _waitingReadParamIndexMap[cid][waitingIndex] = 0;
             }
         }
+
+        // The wait list was refilled, so the loaded count changed; the progress value may stay the same
+        _updateProgressBar();
+        // Notify a count change even when the progress value is unchanged
+        emit loadProgressChanged(static_cast<float>(_loadProgress));
 
         _sendParamRequestList(componentId);
     }
@@ -1686,6 +1687,24 @@ QString ParameterManager::_logVehiclePrefix(int componentId) const
     }
 }
 
+int ParameterManager::loadedParamCount() const
+{
+    if (_ftpDownloadInProgress) {
+        // The packed parameter file is transferred as a whole: report the count which corresponds to the transfer progress
+        return qBound(0, qRound(static_cast<double>(_totalParamCount) * _loadProgress), _totalParamCount);
+    }
+    return qBound(0, _totalParamCount - _waitingReadParamCount(), _totalParamCount);
+}
+
+int ParameterManager::_waitingReadParamCount() const
+{
+    int count = 0;
+    for (const int compId : _waitingReadParamIndexMap.keys()) {
+        count += _waitingReadParamIndexMap[compId].count();
+    }
+    return count;
+}
+
 void ParameterManager::_setLoadProgress(double loadProgress)
 {
     if (_loadProgress != loadProgress) {
@@ -1925,8 +1944,8 @@ bool ParameterManager::_parseParamFile(const QString& filename)
 Success:
     file.close();
     /* Create empty waiting lists as we have all parameters */
+    _totalParamCount += static_cast<int>(num_params) - _paramCountMap.value(componentId, 0);
     _paramCountMap[componentId] = num_params;
-    _totalParamCount += num_params;
     _waitingReadParamIndexMap[componentId] = QMap<int, int>();
     if (!_logReplay && _vehicle->px4Firmware()) {
         _writeLocalParamCache(_vehicle->id(), componentId);

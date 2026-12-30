@@ -248,7 +248,7 @@ GeoMapView {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: _map.tileSet && !_map._defaultSet && !_map.tileSet.complete
                     QGCLabel { text: qsTr("Downloaded:"); width: infoView._labelWidth }
-                    QGCLabel { objectName: "offlineMapEditor_infoDownloaded"; text: (_map.tileSet ? _map.tileSet.savedTileCountStr : "") + " (" + (_map.tileSet ? _map.tileSet.savedTileSizeStr : "") + ")"; horizontalAlignment: Text.AlignRight; width: infoView._valueWidth }
+                    QGCLabel { objectName: "offlineMapEditor_infoDownloaded"; text: (_map.tileSet ? _map.tileSet.savedTileCountStr : "") + " (" + (_map.tileSet ? _map.tileSet.savedTileSizeStr : "") + ")" + ((_map.tileSet && _map.tileSet.totalTileCount > 0) ? " · " + qsTr("%1%").arg(Math.round(100 * _map.tileSet.savedTileCount / _map.tileSet.totalTileCount)) : ""); horizontalAlignment: Text.AlignRight; width: infoView._valueWidth }
                 }
                 Row {
                     spacing: ScreenTools.defaultFontPixelWidth

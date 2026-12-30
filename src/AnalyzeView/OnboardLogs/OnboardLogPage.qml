@@ -122,7 +122,11 @@ AnalyzePage {
 
                         QGCLabel {
                             objectName: "onboardLogStatus_" + index
-                            text: object.status
+
+                            // While a download is running, show the numeric progress next to the status
+                            text: (object.downloadProgress > 0 && object.downloadProgress < 1) ?
+                                      qsTr("%1% — %2").arg(Math.round(object.downloadProgress * 100)).arg(object.status) :
+                                      object.status
                         }
                     }
                 }

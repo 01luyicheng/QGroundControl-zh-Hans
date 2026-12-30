@@ -8036,6 +8036,11 @@ Click Ok to start the auto-tuning process.
       <source>Restart</source>
       <translation>重启</translation>
     </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareInstallStep.qml" line="106"/>
+      <source>%1%</source>
+      <translation>%1%</translation>
+    </message>
   </context>
   <context>
     <name>FirmwarePlugin</name>
@@ -8186,6 +8191,11 @@ Click Ok to start the auto-tuning process.
       <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="233"/>
       <source>The part of the device which installs firmware is not replaced. If the installation is interrupted, unplug the device, plug it back in, and install the firmware again.</source>
       <translation>设备中安装固件的部分不会被替换。如果安装中断，请拔下设备后重新插入，再安装一次固件。</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/FirmwareReviewStep.qml" line="151"/>
+      <source>Downloaded %1%</source>
+      <translation>已下载 %1%</translation>
     </message>
   </context>
   <context>
@@ -16399,6 +16409,11 @@ Is this really what you want?</source>
 
 你确定要这样做吗？</translation>
     </message>
+    <message>
+      <location filename="../src/AppSettings/OfflineMapEditor.qml" line="251"/>
+      <source>%1%</source>
+      <translation>%1%</translation>
+    </message>
   </context>
   <context>
     <name>OfflineMapInfo</name>
@@ -16411,6 +16426,11 @@ Is this really what you want?</source>
       <location filename="../src/AppSettings/OfflineMapInfo.qml" line="42"/>
       <source>Edit</source>
       <translation>编辑</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/OfflineMapInfo.qml" line="36"/>
+      <source>%1%</source>
+      <translation>%1%</translation>
     </message>
   </context>
   <context>
@@ -16677,6 +16697,11 @@ Is this really what you want?</source>
       <source>Cancel</source>
       <translation>取消</translation>
     </message>
+    <message>
+      <location filename="../src/AnalyzeView/OnboardLogs/OnboardLogPage.qml" line="128"/>
+      <source>%1% — %2</source>
+      <translation>%1% — %2</translation>
+    </message>
   </context>
   <context>
     <name>OpticalFlowSensor</name>
@@ -16752,6 +16777,14 @@ Is this really what you want?</source>
       <location filename="../src/QmlControls/PIDTuning.qml" line="356"/>
       <source>Use manual tuning</source>
       <translation>使用手动调参</translation>
+    </message>
+  </context>
+  <context>
+    <name>ParameterDownloadProgress</name>
+    <message>
+      <location filename="../src/Toolbar/ParameterDownloadProgress.qml" line="45"/>
+      <source>Reading parameters %1 of %2 (%3%)</source>
+      <translation>正在读取参数 %1 / %2（%3%）</translation>
     </message>
   </context>
   <context>

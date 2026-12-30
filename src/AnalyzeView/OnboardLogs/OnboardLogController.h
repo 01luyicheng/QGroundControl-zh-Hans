@@ -132,6 +132,8 @@ private:
     void _setDownloading(bool active);
     void _setListing(bool active);
     void _updateDataRate();
+    /// Updates the download progress of the entry which is currently downloading over the message transport
+    void _updateEntryDownloadProgress();
 
     void _sortEntriesByTimestamp();
 

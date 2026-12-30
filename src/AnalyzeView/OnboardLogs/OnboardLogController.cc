@@ -96,6 +96,7 @@ void OnboardLogController::_downloadToDirectory(const QString& dir)
     QGCOnboardLogEntry* const log = _getNextSelected();
     if (log) {
         log->setStatus(tr("Waiting"));
+        log->setDownloadProgress(0.0);
     }
 
     _setDownloading(true);
@@ -332,6 +333,7 @@ void OnboardLogController::_logData(uint32_t ofs, uint16_t id, uint8_t count, co
             _downloadData->written += count;
             _downloadData->rate_bytes += count;
             _updateDataRate();
+            _updateEntryDownloadProgress();
 
             result = true;
             _retries = 0;
@@ -339,6 +341,7 @@ void OnboardLogController::_logData(uint32_t ofs, uint16_t id, uint8_t count, co
             _timer->start(kTimeOutMs);
             if (_logComplete()) {
                 _downloadData->entry->setStatus(tr("Downloaded"));
+                _downloadData->entry->setDownloadProgress(1.0);
                 _receivedAllData();
             } else if (_chunkComplete()) {
                 _downloadData->advanceChunk();
@@ -357,7 +360,18 @@ void OnboardLogController::_logData(uint32_t ofs, uint16_t id, uint8_t count, co
 
     if (!result) {
         _downloadData->entry->setStatus(tr("Error"));
+        _downloadData->entry->setDownloadProgress(0.0);
     }
+}
+
+void OnboardLogController::_updateEntryDownloadProgress()
+{
+    QGCOnboardLogEntry* const entry = _downloadData ? _downloadData->entry : nullptr;
+    if (!entry || (entry->size() == 0)) {
+        return;
+    }
+    const double progress = qMin(1.0, static_cast<double>(_downloadData->written) / static_cast<double>(entry->size()));
+    entry->setDownloadProgress(progress);
 }
 
 void OnboardLogController::_findMissingData()
@@ -441,6 +455,7 @@ void OnboardLogController::_receivedAllData()
             // vehicle never answers a zero-length request, so the download would stall
             // forever (issue #15068). The empty file already exists.
             _downloadData->entry->setStatus(tr("Downloaded"));
+            _downloadData->entry->setDownloadProgress(1.0);
             _downloadData.reset();
             continue;
         }
@@ -464,6 +479,7 @@ bool OnboardLogController::_prepareLogDownload()
     }
 
     entry->setSelected(false);
+    entry->setDownloadProgress(0.0);
     emit selectionChanged();
 
     const QString ftime = (entry->time().date().year() >= 2010) ? entry->time().toString(QStringLiteral("yyyy-M-d-hh-mm-ss")) : QStringLiteral("UnknownDate");
@@ -593,6 +609,7 @@ void OnboardLogController::cancel()
                 // cancelDownload completes synchronously; detach the entry first so it is not stamped as an error
                 if (_ftpCurrentDownloadEntry) {
                     _ftpCurrentDownloadEntry->setStatus(tr("Canceled"));
+                    _ftpCurrentDownloadEntry->setDownloadProgress(0.0);
                     _ftpCurrentDownloadEntry = nullptr;
                 }
                 _ftpDownloadQueue.clear();
@@ -605,6 +622,7 @@ void OnboardLogController::cancel()
 
         if (_downloadData) {
             _downloadData->entry->setStatus(tr("Canceled"));
+            _downloadData->entry->setDownloadProgress(0.0);
             if (_downloadData->file.exists()) {
                 (void) _downloadData->file.remove();
             }
@@ -698,6 +716,7 @@ void OnboardLogController::_resetSelection(bool canceled)
         if (entry->selected()) {
             if (canceled) {
                 entry->setStatus(tr("Canceled"));
+                entry->setDownloadProgress(0.0);
             }
             entry->setSelected(false);
         }
@@ -1195,6 +1214,7 @@ void OnboardLogController::_ftpDownloadToDirectory(const QString& dir)
         QGCOnboardLogEntry* const entry = _logEntriesModel->value<QGCOnboardLogEntry*>(i);
         if (entry && entry->selected() && !entry->ftpPath().isEmpty()) {
             entry->setStatus(tr("Waiting"));
+            entry->setDownloadProgress(0.0);
             _ftpDownloadQueue.enqueue(entry);
         }
     }
@@ -1223,6 +1243,7 @@ void OnboardLogController::_ftpDownloadEntry(QGCOnboardLogEntry* entry)
     _ftpDownloadRateAvg = 0.;
     _ftpDownloadElapsed.start();
 
+    entry->setDownloadProgress(0.0);
     entry->setStatus(tr("Downloading"));
 
     // Save under the remote log file name
@@ -1276,9 +1297,11 @@ void OnboardLogController::_ftpDownloadComplete(const QString& file, const QStri
 
     if (errorMsg.isEmpty()) {
         _ftpCurrentDownloadEntry->setStatus(tr("Downloaded"));
+        _ftpCurrentDownloadEntry->setDownloadProgress(1.0);
         qCDebug(OnboardLogControllerLog) << "ftp: download complete" << file;
     } else {
         _ftpCurrentDownloadEntry->setStatus(tr("Error"));
+        _ftpCurrentDownloadEntry->setDownloadProgress(0.0);
         _ftpDownloadHadError = true;
         qCWarning(OnboardLogControllerLog) << "ftp: download error:" << errorMsg;
     }
@@ -1292,6 +1315,8 @@ void OnboardLogController::_ftpDownloadProgress(float value)
     if (!_ftpCurrentDownloadEntry) {
         return;
     }
+
+    _ftpCurrentDownloadEntry->setDownloadProgress(qBound(0.0, static_cast<double>(value), 1.0));
 
     if (_ftpDownloadElapsed.elapsed() < kGUIRateMs) {
         return;

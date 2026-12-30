@@ -32,6 +32,8 @@ class ParameterManager : public QObject
     Q_PROPERTY(bool   parametersReady          READ parametersReady          NOTIFY parametersReadyChanged)  ///< true: Parameters are ready for use
     Q_PROPERTY(bool   missingParameters        READ missingParameters        NOTIFY missingParametersChanged)  ///< true: Parameters are missing from firmware response, false: all parameters received from firmware
     Q_PROPERTY(double loadProgress             READ loadProgress             NOTIFY loadProgressChanged)
+    Q_PROPERTY(int    loadedParamCount         READ loadedParamCount         NOTIFY loadProgressChanged)  ///< Number of parameters already read, for numeric progress display
+    Q_PROPERTY(int    totalParamCount          READ totalParamCount          NOTIFY loadProgressChanged)  ///< Total parameter count across components; 0 until the first PARAM_VALUE or parameter file
     Q_PROPERTY(bool   pendingWrites            READ pendingWrites            NOTIFY pendingWritesChanged)  ///< true: There are still pending write updates against the vehicle
     Q_PROPERTY(bool   parameterDownloadSkipped READ parameterDownloadSkipped NOTIFY parameterDownloadSkippedChanged)  ///< true: Parameter download was intentionally skipped (e.g. armed)
     // clang-format on
@@ -45,6 +47,8 @@ public:
     bool parametersReady() const { return _parametersReady; }
     bool missingParameters() const { return _missingParameters; }
     double loadProgress() const { return _loadProgress; }
+    int loadedParamCount() const;
+    int totalParamCount() const { return _totalParamCount; }
     bool parameterDownloadSkipped() const { return _parameterDownloadSkipped; }
     void setParameterDownloadSkipped(bool skipped);
 
@@ -206,6 +210,8 @@ private:
     void _loadOfflineEditingParams();
     QString _logVehiclePrefix(int componentId) const;
     void _setLoadProgress(double loadProgress);
+    /// Number of parameter indices still waiting to be read across all components
+    int _waitingReadParamCount() const;
     /// Requests missing index based parameters from the vehicle.
     ///     @param waitingParamTimeout: true: being called due to timeout, false: being called to re-fill the batch queue
     /// return true: Parameters were requested, false: No more requests needed

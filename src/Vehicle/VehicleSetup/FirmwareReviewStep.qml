@@ -144,6 +144,15 @@ ColumnLayout {
         palette.midlight:   qgcPal.borderSubtle
     }
 
+    // Numeric progress of the firmware download
+    QGCLabel {
+        objectName:         "firmware_downloadProgressText"
+        visible:            control.controller.flashState === FirmwareUpgradeController.FlashState.Downloading
+        text:               qsTr("Downloaded %1%").arg(Math.round(control.controller.progress * 100))
+        font.pointSize:     ScreenTools.smallFontPointSize
+        color:             qgcPal.textSecondary
+    }
+
     ConfigRowsPanel {
         ReviewRow {
             caption:            qsTr("Device")

@@ -97,6 +97,17 @@ ColumnLayout {
                 palette.midlight:   qgcPal.borderSubtle
             }
 
+            // Numeric progress of the stage which is currently running
+            QGCLabel {
+                objectName:             "firmware_installProgressText"
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 5
+                visible:                row._active && control.controller.progress > 0 && !control.showingVerified
+                horizontalAlignment:    Text.AlignRight
+                text:                   qsTr("%1%").arg(Math.round(control.controller.progress * 100))
+                font.pointSize:         ScreenTools.smallFontPointSize
+                color:                  qgcPal.accent
+            }
+
             Item { Layout.fillWidth: true }
 
             QGCLabel {

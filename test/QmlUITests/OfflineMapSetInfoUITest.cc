@@ -48,6 +48,9 @@ void OfflineMapSetInfoUITest::_setInfoShowsRegionZoomAndCounts()
     QVERIFY(downloadedLabel);
     QTRY_VERIFY2_WITH_TIMEOUT(downloadedLabel->property("text").toString().startsWith(QStringLiteral("%1 (").arg(spec.savedTileCount)),
                               qPrintable(QStringLiteral("downloaded shows %1").arg(downloadedLabel->property("text").toString())), TestTimeout::mediumMs());
+    // The downloaded row also shows the percentage of the total tile count
+    QVERIFY2(downloadedLabel->property("text").toString().contains(QStringLiteral("%")),
+             qPrintable(QStringLiteral("downloaded shows %1").arg(downloadedLabel->property("text").toString())));
     QVERIFY(verifyVisibility(QStringLiteral("offlineMapEditor_resumeButton"), true, QStringLiteral("partial set")));
     QVERIFY(verifyVisibility(QStringLiteral("offlineMapEditor_cancelDownloadButton"), false, QStringLiteral("not downloading")));
 

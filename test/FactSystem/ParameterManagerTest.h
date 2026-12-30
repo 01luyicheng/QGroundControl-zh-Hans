@@ -23,6 +23,7 @@ private slots:
     void _paramReadFirstAttemptNoResponseRetry_data();
     void _paramReadFirstAttemptNoResponseRetry();
     void _paramReadNoResponse();
+    void _loadedParamCountsMatch();
     void _requestStateMachineDeletedWhenFinished_data();
     void _requestStateMachineDeletedWhenFinished();
     void _paramWriteParamError();
