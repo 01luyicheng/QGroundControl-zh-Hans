@@ -16,6 +16,9 @@ class FactMetaData;
 /// since logic code (valueIndex, camera/flight mode mapping, ...) depends on
 /// the original text. Parameter names are never touched - anything unmatched,
 /// or when the ui language is not chinese, leaves the raw metadata unchanged.
+/// Entries flagged "machine" in the dictionary are machine-translated drafts:
+/// their zh-Hans long description gets an explicit review notice appended
+/// (short descriptions and enum/bitmask labels are unchanged).
 /// A dictionary load or parse failure disables the table entirely (fail-open).
 class ParamZhTranslator
 {

@@ -48,12 +48,13 @@ QGCGroupBox { id: _root
         visible: _mapProviderFact.rawValue === "AMap"
         wrapMode: Text.WordWrap
         color: qgcPal.warningText
-        text: qsTr("AMap uses GCJ-02 coordinates while vehicle and mission data use WGS-84. Overlays may be offset by hundreds of meters. Use a WGS-84 provider for precision mapping or surveying.")
+        text: qsTr("AMap uses GCJ-02 coordinates. Overlays, missions and map picking are aligned to the AMap basemap at the display layer; stored data, missions, parameters and logs remain WGS-84. 3D terrain/DEM and OpenStreetMap buildings are still queried in WGS-84 and may be offset by hundreds of meters on AMap. AMap tiles stop at zoom level 18. Use TianDiTu or local imagery for precision mapping.")
     }
 
-    // AMap tiles are GCJ-02 while missions and vehicles are WGS-84. Offer a one-click fix
-    // instead of only warning, so users are not left to work out what to do. Everything below
-    // is appended after the existing qsTr() calls to keep their locations stable.
+    // AMap tiles are GCJ-02 while missions and vehicles are WGS-84; overlays are aligned
+    // at the display layer, while terrain/DEM and OSM buildings remain WGS-84. Offer a
+    // one-click switch to TianDiTu instead of only warning. Everything below is appended
+    // after the existing qsTr() calls to keep their locations stable.
     readonly property Fact _tiandituTokenFact: QGroundControl.settingsManager.appSettings.tiandituToken
     readonly property bool _tiandituTokenConfigured: tiandituTokenConfigured()
 

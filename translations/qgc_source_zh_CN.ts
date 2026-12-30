@@ -16034,8 +16034,8 @@ Switch to raw joystick mode and calibrate again?</source>
     </message>
     <message>
       <location filename="../src/AppSettings/MapProviderSettings.qml" line="51"/>
-      <source>AMap uses GCJ-02 coordinates while vehicle and mission data use WGS-84. Overlays may be offset by hundreds of meters. Use a WGS-84 provider for precision mapping or surveying.</source>
-      <translation>高德地图使用 GCJ-02 坐标，而载具与任务数据使用 WGS-84，叠加物可能偏移数百米。精确测绘或作业请使用 WGS-84 图源。</translation>
+      <source>AMap uses GCJ-02 coordinates. Overlays, missions and map picking are aligned to the AMap basemap at the display layer; stored data, missions, parameters and logs remain WGS-84. 3D terrain/DEM and OpenStreetMap buildings are still queried in WGS-84 and may be offset by hundreds of meters on AMap. AMap tiles stop at zoom level 18. Use TianDiTu or local imagery for precision mapping.</source>
+      <translation>高德地图使用 GCJ-02 坐标。叠加物、任务与地图拾取已在显示层对齐高德底图；存储数据、任务、参数与日志仍为 WGS-84。3D 地形/DEM 与 OpenStreetMap 建筑仍按 WGS-84 查询，在高德底图下可能偏移数百米。高德瓦片最高到 18 级。精确测绘请使用天地图或本地影像。</translation>
     </message>
     <message>
       <location filename="../src/AppSettings/MapProviderSettings.qml" line="153"/>

@@ -27,7 +27,21 @@ struct ParamEntry
     QStringList vehicles;               // empty: applies to every vehicle family
     QMap<double, QString> values;       // enum numeric value -> zh label
     QMap<uint, QString> bitmaskLabels;  // bit index -> zh label
+    bool machine = false;               // machine-translated draft: needs human review
+    QString confidence;                 // "high" or "needs-review" (informational)
+    QString note;                       // free-form dictionary note (informational)
 };
+
+// Appended to machine-translated long descriptions so users can tell drafts
+// from reviewed entries. Kept short and uniform; the per-entry note is not
+// repeated in the UI.
+QString longDescriptionWithMachineNotice(const QString& longDesc, bool machine)
+{
+    if (!machine) {
+        return longDesc;
+    }
+    return longDesc + QStringLiteral("\n\n（机翻初稿，待人工校对；仅供参考，请以固件官方文档为准）");
+}
 
 // Loaded lazily once; read-only afterwards. A load or parse failure keeps the
 // table unusable so every lookup leaves the firmware metadata unchanged.
@@ -121,6 +135,9 @@ void loadDictionary(Dictionary& dict, const QString& resourcePath)
         ParamEntry entry;
         entry.shortDesc = entryJson.value(QStringLiteral("shortDesc")).toString();
         entry.longDesc = entryJson.value(QStringLiteral("longDesc")).toString();
+        entry.machine = entryJson.value(QStringLiteral("machine")).toBool(false);
+        entry.confidence = entryJson.value(QStringLiteral("confidence")).toString();
+        entry.note = entryJson.value(QStringLiteral("note")).toString();
 
         const QJsonArray vehicles = entryJson.value(QStringLiteral("vehicles")).toArray();
         for (const QJsonValueConstRef& vehicleValue : vehicles) {
@@ -333,7 +350,9 @@ void ParamZhTranslator::apply(FactMetaData* metaData, QGCMAVLink::VehicleClass_t
         metaData->setShortDescription(entry->shortDesc);
     }
     if (!entry->longDesc.isEmpty()) {
-        metaData->setLongDescription(entry->longDesc);
+        // Machine-translated drafts carry an explicit review notice. Rebuilding from the
+        // dictionary entry (not the current metadata text) keeps repeated apply() idempotent.
+        metaData->setLongDescription(longDescriptionWithMachineNotice(entry->longDesc, entry->machine));
     }
 
     applyEnumLabels(*metaData, *entry);

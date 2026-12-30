@@ -1,7 +1,7 @@
 GCJ-02 region approximation
 ===========================
 
-The China distortion-region polygon in QGCGeo.cc is derived from PRCoords'
+The China distortion-region polygon in Geodesy.cc is derived from PRCoords'
 isInGoogle() approximation:
 
   https://github.com/Artoria2e5/PRCoords

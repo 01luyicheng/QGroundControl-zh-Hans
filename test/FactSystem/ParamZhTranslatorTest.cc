@@ -252,4 +252,27 @@ void ParamZhTranslatorTest::_testFactDisplayProperties()
     QCOMPARE(bitmaskFact.displayBitmaskStrings(), (QStringList{QStringLiteral("气压计"), QStringLiteral("罗盘"), QStringLiteral("Extra")}));
 }
 
+void ParamZhTranslatorTest::_testMachineTranslationMarker()
+{
+    // SERVO3_MIN is flagged machine=true in the dictionary: its long description
+    // carries the explicit machine-translation notice
+    FactMetaData machineMetaData(FactMetaData::valueTypeUint16, QStringLiteral("SERVO3_MIN"), this);
+    ParamZhTranslator::apply(&machineMetaData, QGCMAVLink::VehicleClassMultiRotor);
+    QVERIFY(!machineMetaData.longDescription().isEmpty());
+    QVERIFY(machineMetaData.longDescription().contains(QStringLiteral("机翻初稿")));
+    QVERIFY(machineMetaData.longDescription().contains(QStringLiteral("待人工校对")));
+
+    // Re-applying does not duplicate the notice
+    const QString firstLong = machineMetaData.longDescription();
+    ParamZhTranslator::apply(&machineMetaData, QGCMAVLink::VehicleClassMultiRotor);
+    QCOMPARE(machineMetaData.longDescription(), firstLong);
+
+    // FRAME_CLASS is a reviewed (non-machine) entry: no notice
+    FactMetaData reviewedMetaData(FactMetaData::valueTypeInt32, QStringLiteral("FRAME_CLASS"), this);
+    ParamZhTranslator::apply(&reviewedMetaData, QGCMAVLink::VehicleClassMultiRotor);
+    QVERIFY(!reviewedMetaData.longDescription().isEmpty());
+    QVERIFY(!reviewedMetaData.longDescription().contains(QStringLiteral("机翻初稿")));
+    QVERIFY(!reviewedMetaData.longDescription().contains(QStringLiteral("待人工校对")));
+}
+
 UT_REGISTER_TEST(ParamZhTranslatorTest)

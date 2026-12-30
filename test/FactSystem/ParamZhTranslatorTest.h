@@ -21,6 +21,7 @@ private slots:
     void _testBitmaskDisplayLabels();
     void _testDisplayLocaleGate();
     void _testFactDisplayProperties();
+    void _testMachineTranslationMarker();
 
 protected:
     void init() override;
