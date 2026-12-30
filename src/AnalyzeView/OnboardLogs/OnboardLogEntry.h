@@ -123,7 +123,7 @@ public:
     {
         if (progress != _downloadProgress) {
             _downloadProgress = progress;
-            emit downloadProgressChanged();
+            emit downloadProgressChanged(_downloadProgress);
         }
     }
 
@@ -138,7 +138,8 @@ signals:
     void receivedChanged();
     void selectedChanged();
     void statusChanged();
-    void downloadProgressChanged();
+    /// Carries the new progress so observers (tests, QML handlers) can read it from the argument
+    void downloadProgressChanged(double progress);
 
 private:
     uint _logID = 0;

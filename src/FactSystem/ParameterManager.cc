@@ -726,6 +726,7 @@ void ParameterManager::_startParameterDownload(uint8_t componentId)
         }
 
         // Reset index wait lists
+        const int loadedCountBefore = loadedParamCount();
         for (int cid : _paramCountMap.keys()) {
             // Add/Update all indices to the wait list, parameter index is 0-based
             if ((componentId != MAV_COMP_ID_ALL) && (componentId != cid)) {
@@ -737,10 +738,15 @@ void ParameterManager::_startParameterDownload(uint8_t componentId)
             }
         }
 
-        // The wait list was refilled, so the loaded count changed; the progress value may stay the same
+        // The wait list was refilled, so the loaded count changed; notify the loaded/total counts
+        // even when the progress value itself is unchanged. Only when the count actually changed:
+        // an unconditional emit would fire the property signal with no state change (and with a
+        // stale 0 progress before any parameter is known, e.g. while retrying a list request that
+        // never gets answered).
         _updateProgressBar();
-        // Notify a count change even when the progress value is unchanged
-        emit loadProgressChanged(static_cast<float>(_loadProgress));
+        if (loadedParamCount() != loadedCountBefore) {
+            emit loadProgressChanged(static_cast<float>(_loadProgress));
+        }
 
         _sendParamRequestList(componentId);
     }
