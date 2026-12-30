@@ -242,13 +242,24 @@ void ParameterManagerTest::_requestListMissingParamFail()
         if (load == 2) {
             spyProgress.clear();
             paramManager->refreshAllParameters();
+            // The refill's count change is notified synchronously, before the new PARAM_REQUEST_LIST
+            // has even reached the mock (queued). Wait until the mock has it, or _finishIndexRetries
+            // mistakes the previous load's completed transfer for this one and reads a pendingCount
+            // of 0 before this load's stream has scheduled the retry deadline.
+            QTRY_COMPARE_WITH_TIMEOUT(_mockLink->receivedMavlinkMessageCount(MAVLINK_MSG_ID_PARAM_REQUEST_LIST), 2, TestTimeout::mediumMs());
         }
         QVERIFY_SIGNAL_COUNT_WAIT(spyProgress, 1, TestTimeout::mediumMs());
-        // The numeric progress (>0 partial values) is covered by _loadedParamCountsMatch;
-        // in this failure path the refill resets the progress to 0.0 and, under the manual
-        // clock, the re-queued reads only advance inside _finishIndexRetries, so no >0
-        // signal is guaranteed to be in the spy yet. Assert only the final reset here.
         QVERIFY_NO_FAILURE(_finishIndexRetries(clock));
+        // The refresh streamed partial (>0) progress before the final reset; _loadedParamCountsMatch
+        // asserts the numeric progress in depth, here it just has to have been signalled.
+        bool sawPositive = false;
+        for (const QList<QVariant>& args : spyProgress) {
+            if (args.at(0).toFloat() > 0.0f) {
+                sawPositive = true;
+                break;
+            }
+        }
+        QVERIFY(sawPositive);
         QCOMPARE(_mockLink->paramRequestReadIndexLog().count(), load * ParameterManager::kMaxInitialLoadRetrySingleParam);
         QCOMPARE(paramManager->loadProgress(), 0.0);
         QCOMPARE(spyProgress.last().at(0).toFloat(), 0.0f);
