@@ -263,6 +263,19 @@ void MapProviderTest::_testAMapSatelliteTileUrl()
     QVERIFY2(url.contains(QStringLiteral("style=6")), qPrintable(url));
 }
 
+void MapProviderTest::_testAMapMaximumZoom()
+{
+    // webrd / webst have no imagery past level 18: z19 and z20 answer 200 with a placeholder image
+    AMapRoadProvider road;
+    QCOMPARE(road.maximumZoom(), 18);
+    QVERIFY(road.getTileCount(18, 119.3, 29.2, 119.5, 29.0).tileCount > 0);
+    QCOMPARE(road.getTileCount(19, 119.3, 29.2, 119.5, 29.0).tileCount, quint64(0));
+
+    AMapSatelliteProvider satellite;
+    QCOMPARE(satellite.maximumZoom(), 18);
+    QCOMPARE(satellite.getTileCount(19, 119.3, 29.2, 119.5, 29.0).tileCount, quint64(0));
+}
+
 // --- Provider zoom limit ---
 
 void MapProviderTest::_testTianDiTuMaximumZoom()

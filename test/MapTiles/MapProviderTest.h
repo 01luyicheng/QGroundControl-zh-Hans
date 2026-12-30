@@ -33,6 +33,7 @@ private slots:
     void _testGettersReturnConstructorValues();
     void _testAMapRoadTileUrl();
     void _testAMapSatelliteTileUrl();
+    void _testAMapMaximumZoom();
     void _testTianDiTuMaximumZoom();
     void _testTianDiTuUserAgent();
 };
