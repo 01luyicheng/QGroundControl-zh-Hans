@@ -18,6 +18,7 @@
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
+#include "AppSettings.h"
 #include "AutoPilotPlugin.h"
 #include "ColoredSvgImageProvider.h"
 #include "Fact.h"
