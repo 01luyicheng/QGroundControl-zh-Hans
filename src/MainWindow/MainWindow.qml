@@ -188,7 +188,12 @@ ApplicationWindow {
     }
 
     // This variant is only meant to be called by QGCApplication
-    function _showMessageDialog(dialogTitle, dialogText, errorAdvice = undefined) {
+    function _showMessageDialog(dialogTitle, dialogText) {
+        _showMessageDialogWorker(mainWindow, dialogTitle, dialogText)
+    }
+
+    // This variant is called by QGCApplication when a troubleshooting advice entry matched the message
+    function _showMessageDialogWithAdvice(dialogTitle, dialogText, errorAdvice) {
         _showMessageDialogWorker(mainWindow, dialogTitle, dialogText, Dialog.Ok, null, null, false, errorAdvice)
     }
 
@@ -542,7 +547,12 @@ ApplicationWindow {
     //-------------------------------------------------------------------------
     //-- Critical Vehicle Message Popup
 
-    function showCriticalVehicleMessage(message, errorAdvice = undefined) {
+    function showCriticalVehicleMessage(message) {
+        showCriticalVehicleMessageWithAdvice(message, undefined)
+    }
+
+    // Called by QGCApplication when a troubleshooting advice entry matched the message
+    function showCriticalVehicleMessageWithAdvice(message, errorAdvice) {
         if (suppressCriticalVehicleMessages) {
             return
         }

@@ -468,7 +468,8 @@ void QGCApplication::showCriticalVehicleMessage(const QString& message, const QS
         QVariant varReturn;
         QVariant varMessage = QVariant::fromValue(message);
         QVariant varAdvice = QVariant::fromValue(advice);
-        QMetaObject::invokeMethod(rootQmlObject, "showCriticalVehicleMessage", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, varMessage), Q_ARG(QVariant, varAdvice));
+        QMetaObject::invokeMethod(
+            rootQmlObject, "showCriticalVehicleMessageWithAdvice", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, varMessage), Q_ARG(QVariant, varAdvice));
     } else if (QGC::runningUnitTests() || !_showErrorsInToolbar) {
         // Unit tests can run without UI
         qCDebug(QGCApplicationLog) << "QGCApplication::showCriticalVehicleMessage unittest" << message;
