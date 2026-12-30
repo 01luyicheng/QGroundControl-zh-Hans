@@ -230,25 +230,39 @@ void ParameterManagerTest::_unrequestedParamBeforeListResponseIsDisregarded()
 void ParameterManagerTest::_requestListMissingParamFail()
 {
     auto& clock = useManualClock(ClockTarget::Parameters);
+
+    // Progress signals can fire before the vehicle becomes active; watch the
+    // parameter manager from vehicleAdded so no >0 progress is missed.
+    std::optional<QSignalSpy> spyProgress;
+    const QObject spyContext;
+    connect(
+        MultiVehicleManager::instance(), &MultiVehicleManager::vehicleAdded, &spyContext,
+        [&spyProgress](Vehicle* vehicle) {
+            QVERIFY(vehicle);
+            spyProgress.emplace(vehicle->parameterManager(), &ParameterManager::loadProgressChanged);
+        },
+        Qt::SingleShotConnection);
+
     Vehicle* const vehicle = _connectAndWaitForVehicle(MockConfiguration::FailMissingParamOnAllRequests);
     QVERIFY(vehicle);
     auto* const paramManager = vehicle->parameterManager();
     QSignalSpy spyParamsReady(MultiVehicleManager::instance(), &MultiVehicleManager::parameterReadyVehicleAvailableChanged);
-    QSignalSpy spyProgress(paramManager, &ParameterManager::loadProgressChanged);
     expectAppMessage(QRegularExpression("was unable to retrieve the full set of parameters from vehicle"));
     _expectIndexLoadFailureWarning();
 
     for (int load = 1; load <= 2; ++load) {
         if (load == 2) {
-            spyProgress.clear();
+            QVERIFY(spyProgress);
+            spyProgress->clear();
             paramManager->refreshAllParameters();
         }
-        QVERIFY_SIGNAL_COUNT_WAIT(spyProgress, 1, TestTimeout::mediumMs());
-        QVERIFY(spyProgress.first().at(0).toFloat() > 0.0f);
+        QVERIFY(spyProgress);
+        QVERIFY_SIGNAL_COUNT_WAIT(*spyProgress, 1, TestTimeout::mediumMs());
+        QVERIFY(spyProgress->first().at(0).toFloat() > 0.0f);
         QVERIFY_NO_FAILURE(_finishIndexRetries(clock));
         QCOMPARE(_mockLink->paramRequestReadIndexLog().count(), load * ParameterManager::kMaxInitialLoadRetrySingleParam);
         QCOMPARE(paramManager->loadProgress(), 0.0);
-        QCOMPARE(spyProgress.last().at(0).toFloat(), 0.0f);
+        QCOMPARE(spyProgress->last().at(0).toFloat(), 0.0f);
         if (load == 1) {
             QVERIFY_SIGNAL_COUNT_WAIT(spyParamsReady, 1, TestTimeout::mediumMs());
             QVERIFY(paramManager->missingParameters());
