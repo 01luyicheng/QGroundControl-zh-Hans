@@ -5,6 +5,7 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QLocale>
 
+#include "Fact.h"
 #include "FactMetaData.h"
 #include "ParamZhTranslator.h"
 
@@ -105,8 +106,9 @@ void ParamZhTranslatorTest::_testVehicleFilter()
 
 void ParamZhTranslatorTest::_testEnumAndBitmaskUntouched()
 {
-    // The dictionary overlay only touches the descriptions; enums and bitmasks
-    // keep the firmware-provided strings (logic code depends on them)
+    // The dictionary overlay only touches the descriptions (plus display-only
+    // label copies); the raw enums and bitmasks keep the firmware-provided
+    // strings (logic code depends on them)
     FactMetaData metaData(FactMetaData::valueTypeInt32, QStringLiteral("FRAME_CLASS"), this);
     const QStringList enumStrings = {QStringLiteral("Stabilize"), QStringLiteral("AltHold")};
     const QVariantList enumValues = {0, 2};
@@ -122,6 +124,8 @@ void ParamZhTranslatorTest::_testEnumAndBitmaskUntouched()
     QCOMPARE(metaData.enumValues(), enumValues);
     QCOMPARE(metaData.bitmaskStrings(), bitmaskStrings);
     QCOMPARE(metaData.bitmaskValues(), bitmaskValues);
+    // Display copies get the zh labels for matched values (0 -> 未定义, 2 -> 六旋翼)
+    QCOMPARE(metaData.displayEnumStrings(), (QStringList{QStringLiteral("未定义"), QStringLiteral("六旋翼")}));
 }
 
 void ParamZhTranslatorTest::_testIdempotent()
@@ -146,6 +150,106 @@ void ParamZhTranslatorTest::_testDictionaryResource()
     QVERIFY(doc.isObject());
     const QJsonObject entries = doc.object().value(QStringLiteral("entries")).toObject();
     QVERIFY2(entries.size() >= 400, "dictionary resource should contain at least 400 entries");
+}
+
+void ParamZhTranslatorTest::_testEnumDisplayLabels()
+{
+    // FRAME_CLASS enum values 1/2/3 carry zh labels in the dictionary
+    FactMetaData metaData(FactMetaData::valueTypeInt32, QStringLiteral("FRAME_CLASS"), this);
+    const QStringList enumStrings = {QStringLiteral("Quadrotor"), QStringLiteral("Hexarotor"), QStringLiteral("OctaQuadrotor")};
+    const QVariantList enumValues = {1, 2, 3};
+    metaData.setEnumInfo(enumStrings, enumValues);
+
+    ParamZhTranslator::apply(&metaData, QGCMAVLink::VehicleClassMultiRotor);
+
+    QCOMPARE(metaData.displayEnumStrings(), (QStringList{QStringLiteral("四旋翼"), QStringLiteral("六旋翼"), QStringLiteral("八旋翼")}));
+    // The raw lists stay untouched: logic code depends on the original strings
+    QCOMPARE(metaData.enumStrings(), enumStrings);
+    QCOMPARE(metaData.enumValues(), enumValues);
+}
+
+void ParamZhTranslatorTest::_testEnumPartialCoverage()
+{
+    // A value missing from the dictionary keeps the raw string; the others translate
+    FactMetaData metaData(FactMetaData::valueTypeInt32, QStringLiteral("FRAME_CLASS"), this);
+    const QStringList enumStrings = {QStringLiteral("Quadrotor"), QStringLiteral("Hexarotor"), QStringLiteral("Custom")};
+    const QVariantList enumValues = {1, 2, 99};
+    metaData.setEnumInfo(enumStrings, enumValues);
+
+    ParamZhTranslator::apply(&metaData, QGCMAVLink::VehicleClassMultiRotor);
+
+    QCOMPARE(metaData.displayEnumStrings(), (QStringList{QStringLiteral("四旋翼"), QStringLiteral("六旋翼"), QStringLiteral("Custom")}));
+    QCOMPARE(metaData.enumStrings(), enumStrings);
+
+    // No value matches at all: no display list is installed and the getter
+    // falls back to the raw list
+    FactMetaData noHitMetaData(FactMetaData::valueTypeInt32, QStringLiteral("FRAME_CLASS"), this);
+    const QStringList noHitStrings = {QStringLiteral("Foo"), QStringLiteral("Bar")};
+    noHitMetaData.setEnumInfo(noHitStrings, {88, 99});
+    ParamZhTranslator::apply(&noHitMetaData, QGCMAVLink::VehicleClassMultiRotor);
+    QCOMPARE(noHitMetaData.displayEnumStrings(), noHitStrings);
+}
+
+void ParamZhTranslatorTest::_testBitmaskDisplayLabels()
+{
+    // ARMING_SKIPCHK dictionary labels are keyed by bit index: bit 1 (value 2)
+    // -> 气压计, bit 2 (value 4) -> 罗盘; bit 20 has no entry and keeps the raw string
+    FactMetaData metaData(FactMetaData::valueTypeUint32, QStringLiteral("ARMING_SKIPCHK"), this);
+    const QStringList bitmaskStrings = {QStringLiteral("Baro"), QStringLiteral("Compass"), QStringLiteral("Extra")};
+    const QVariantList bitmaskValues = {2u, 4u, 1u << 20};
+    metaData.setBitmaskInfo(bitmaskStrings, bitmaskValues);
+
+    ParamZhTranslator::apply(&metaData, QGCMAVLink::VehicleClassMultiRotor);
+
+    QCOMPARE(metaData.displayBitmaskStrings(), (QStringList{QStringLiteral("气压计"), QStringLiteral("罗盘"), QStringLiteral("Extra")}));
+    QCOMPARE(metaData.bitmaskStrings(), bitmaskStrings);
+    QCOMPARE(metaData.bitmaskValues(), bitmaskValues);
+}
+
+void ParamZhTranslatorTest::_testDisplayLocaleGate()
+{
+    // With an english ui locale the display lists are never installed
+    ParamZhTranslator::setLocale(QLocale(QLocale::English, QLocale::UnitedStates));
+    FactMetaData metaData(FactMetaData::valueTypeInt32, QStringLiteral("FRAME_CLASS"), this);
+    const QStringList enumStrings = {QStringLiteral("Quadrotor"), QStringLiteral("Hexarotor")};
+    metaData.setEnumInfo(enumStrings, {1, 2});
+    const QStringList bitmaskStrings = {QStringLiteral("Baro"), QStringLiteral("Compass")};
+    metaData.setBitmaskInfo(bitmaskStrings, {2u, 4u});
+
+    ParamZhTranslator::apply(&metaData, QGCMAVLink::VehicleClassMultiRotor);
+
+    QCOMPARE(metaData.displayEnumStrings(), enumStrings);
+    QCOMPARE(metaData.displayBitmaskStrings(), bitmaskStrings);
+    QVERIFY(metaData.shortDescription().isEmpty());
+}
+
+void ParamZhTranslatorTest::_testFactDisplayProperties()
+{
+    // The Fact-level getters feed QML: enumStringValue() and
+    // selectedBitmaskStrings() pick up the zh-Hans labels
+    Fact enumFact(0, QStringLiteral("FRAME_CLASS"), FactMetaData::valueTypeInt32, this);
+    FactMetaData* const enumMetaData = enumFact.metaData();
+    QVERIFY(enumMetaData);
+    enumMetaData->setName(QStringLiteral("FRAME_CLASS"));
+    enumMetaData->setEnumInfo({QStringLiteral("Quadrotor"), QStringLiteral("Hexarotor")}, {1, 2});
+    ParamZhTranslator::apply(enumMetaData, QGCMAVLink::VehicleClassMultiRotor);
+
+    enumFact.setRawValue(QVariant(1));
+    QCOMPARE(enumFact.enumStringValue(), QStringLiteral("四旋翼"));
+    QCOMPARE(enumFact.displayEnumStrings(), (QStringList{QStringLiteral("四旋翼"), QStringLiteral("六旋翼")}));
+    // Writing back by raw enum string keeps working through the untouched raw list
+    QCOMPARE(enumFact.valueIndex(QStringLiteral("Hexarotor")), 1);
+
+    Fact bitmaskFact(0, QStringLiteral("ARMING_SKIPCHK"), FactMetaData::valueTypeUint32, this);
+    FactMetaData* const bitmaskMetaData = bitmaskFact.metaData();
+    QVERIFY(bitmaskMetaData);
+    bitmaskMetaData->setName(QStringLiteral("ARMING_SKIPCHK"));
+    bitmaskMetaData->setBitmaskInfo({QStringLiteral("Baro"), QStringLiteral("Compass"), QStringLiteral("Extra")}, {2u, 4u, 1u << 20});
+    ParamZhTranslator::apply(bitmaskMetaData, QGCMAVLink::VehicleClassMultiRotor);
+
+    bitmaskFact.setRawValue(QVariant(6u));
+    QCOMPARE(bitmaskFact.selectedBitmaskStrings(), (QStringList{QStringLiteral("气压计"), QStringLiteral("罗盘")}));
+    QCOMPARE(bitmaskFact.displayBitmaskStrings(), (QStringList{QStringLiteral("气压计"), QStringLiteral("罗盘"), QStringLiteral("Extra")}));
 }
 
 UT_REGISTER_TEST(ParamZhTranslatorTest, TestLabel::Unit)

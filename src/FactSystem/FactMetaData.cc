@@ -107,6 +107,8 @@ const FactMetaData& FactMetaData::operator=(const FactMetaData& other)
     _bitmaskValues = other._bitmaskValues;
     _enumStrings = other._enumStrings;
     _enumValues = other._enumValues;
+    _displayBitmaskStrings = other._displayBitmaskStrings;
+    _displayEnumStrings = other._displayEnumStrings;
     _category = other._category;
     _group = other._group;
     _longDescription = other._longDescription;
@@ -586,6 +588,26 @@ bool FactMetaData::clampValue(const QVariant& cookedValue, QVariant& typedValue)
     return convertOk;
 }
 
+QStringList FactMetaData::displayBitmaskStrings() const
+{
+    // Empty or size-mismatched display lists mean untranslated (or stale): fall
+    // back to the raw strings so callers always get a list parallel to the values.
+    if (_displayBitmaskStrings.isEmpty() || (_displayBitmaskStrings.count() != _bitmaskStrings.count())) {
+        return _bitmaskStrings;
+    }
+    return _displayBitmaskStrings;
+}
+
+QStringList FactMetaData::displayEnumStrings() const
+{
+    // Empty or size-mismatched display lists mean untranslated (or stale): fall
+    // back to the raw strings so callers always get a list parallel to the values.
+    if (_displayEnumStrings.isEmpty() || (_displayEnumStrings.count() != _enumStrings.count())) {
+        return _enumStrings;
+    }
+    return _displayEnumStrings;
+}
+
 void FactMetaData::setBitmaskInfo(const QStringList& strings, const QVariantList& values)
 {
     if (strings.count() != values.count()) {
@@ -595,6 +617,7 @@ void FactMetaData::setBitmaskInfo(const QStringList& strings, const QVariantList
 
     _bitmaskStrings = strings;
     _bitmaskValues = values;
+    _displayBitmaskStrings.clear();
     setBuiltInTranslator();
 }
 
@@ -602,6 +625,11 @@ void FactMetaData::addBitmaskInfo(const QString& name, const QVariant& value)
 {
     _bitmaskStrings << name;
     _bitmaskValues << value;
+    // Newly added entries have no translation yet: keep the display list parallel
+    // by appending the raw name (no-op while untranslated).
+    if (!_displayBitmaskStrings.isEmpty()) {
+        _displayBitmaskStrings << name;
+    }
 }
 
 void FactMetaData::setEnumInfo(const QStringList& strings, const QVariantList& values)
@@ -613,6 +641,7 @@ void FactMetaData::setEnumInfo(const QStringList& strings, const QVariantList& v
 
     _enumStrings = strings;
     _enumValues = values;
+    _displayEnumStrings.clear();
     setBuiltInTranslator();
 }
 
@@ -620,6 +649,11 @@ void FactMetaData::addEnumInfo(const QString& name, const QVariant& value)
 {
     _enumStrings << name;
     _enumValues << value;
+    // Newly added entries have no translation yet: keep the display list parallel
+    // by appending the raw name (no-op while untranslated).
+    if (!_displayEnumStrings.isEmpty()) {
+        _displayEnumStrings << name;
+    }
 }
 
 void FactMetaData::removeEnumInfo(const QVariant& value)
@@ -632,6 +666,9 @@ void FactMetaData::removeEnumInfo(const QVariant& value)
 
     _enumValues.removeAt(index);
     _enumStrings.removeAt(index);
+    if (index < _displayEnumStrings.count()) {
+        _displayEnumStrings.removeAt(index);
+    }
 }
 
 void FactMetaData::setTranslators(Translator rawTranslator_, Translator cookedTranslator_)

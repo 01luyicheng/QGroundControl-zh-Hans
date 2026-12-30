@@ -129,6 +129,13 @@ public:
     QVariantList bitmaskValues() const { return _bitmaskValues; }
     QStringList enumStrings() const { return _enumStrings; }
     QVariantList enumValues() const { return _enumValues; }
+
+    /// Display-only translations for the enum/bitmask labels (e.g. zh-Hans overlay).
+    /// Empty (or size-mismatched) lists mean untranslated and fall back to the raw
+    /// strings. The raw _enumStrings/_bitmaskStrings are never replaced: logic code
+    /// (valueIndex, camera/flight mode mapping, ...) depends on the original text.
+    QStringList displayBitmaskStrings() const;
+    QStringList displayEnumStrings() const;
     QString category() const { return _category; }
     QString group() const { return _group; }
     QString longDescription() const { return _longDescription; }
@@ -184,6 +191,8 @@ public:
 
     void setBitmaskInfo(const QStringList& strings, const QVariantList& values);
     void setEnumInfo(const QStringList& strings, const QVariantList& values);
+    void setDisplayBitmaskStrings(const QStringList& displayBitmaskStrings) { _displayBitmaskStrings = displayBitmaskStrings; }
+    void setDisplayEnumStrings(const QStringList& displayEnumStrings) { _displayEnumStrings = displayEnumStrings; }
     void setCategory(const QString& category) { _category = category; }
     void setGroup(const QString& group) { _group = group; }
     void setLongDescription(const QString& longDescription) { _longDescription = longDescription; }
@@ -361,6 +370,8 @@ private:
     QVariantList _bitmaskValues;
     QStringList _enumStrings;
     QVariantList _enumValues;
+    QStringList _displayBitmaskStrings;  // display-only translations; empty means untranslated
+    QStringList _displayEnumStrings;     // display-only translations; empty means untranslated
     QString _category = kDefaultCategory;
     QString _group = kDefaultGroup;
     QString _longDescription;

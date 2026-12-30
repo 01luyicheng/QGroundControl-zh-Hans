@@ -16,6 +16,11 @@ private slots:
     void _testEnumAndBitmaskUntouched();
     void _testIdempotent();
     void _testDictionaryResource();
+    void _testEnumDisplayLabels();
+    void _testEnumPartialCoverage();
+    void _testBitmaskDisplayLabels();
+    void _testDisplayLocaleGate();
+    void _testFactDisplayProperties();
 
 protected:
     void init() override;

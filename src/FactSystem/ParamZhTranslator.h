@@ -10,9 +10,12 @@ class FactMetaData;
 ///
 /// Display layer only: when the ui language is chinese, the short/long
 /// descriptions from the built-in parameter dictionary are layered on top of
-/// the firmware metadata. Parameter names, enums and bitmasks are never
-/// touched - anything unmatched, or when the ui language is not chinese,
-/// leaves the metadata unchanged, so parameters keep displaying and writing.
+/// the firmware metadata. Enum/bitmask labels from the dictionary are installed
+/// as display-only copies (FactMetaData::setDisplayEnumStrings /
+/// setDisplayBitmaskStrings); the raw enum/bitmask strings are never touched,
+/// since logic code (valueIndex, camera/flight mode mapping, ...) depends on
+/// the original text. Parameter names are never touched - anything unmatched,
+/// or when the ui language is not chinese, leaves the raw metadata unchanged.
 /// A dictionary load or parse failure disables the table entirely (fail-open).
 class ParamZhTranslator
 {
@@ -25,7 +28,9 @@ public:
 
     /// Overlays the zh-Hans short/long description for metaData->name() onto the
     /// metadata, when the ui language is chinese and the dictionary has a matching
-    /// entry. vehicleClass gates "vehicles"-scoped entries to their firmware family
+    /// entry. Enum/bitmask labels matching the metadata values are installed as
+    /// display-only copies (entries without a translation keep the raw string).
+    /// vehicleClass gates "vehicles"-scoped entries to their firmware family
     /// (an entry without a vehicles list applies to every vehicle class). Repeated
     /// calls on the same metadata are idempotent.
     static void apply(FactMetaData* metaData, QGCMAVLink::VehicleClass_t vehicleClass);

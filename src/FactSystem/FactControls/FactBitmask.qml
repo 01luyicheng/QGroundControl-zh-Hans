@@ -23,7 +23,7 @@ Flow {
 
     Repeater {
         id:     repeater
-        model:  fact ? fact.bitmaskStrings : []
+        model:  fact ? fact.displayBitmaskStrings : []
 
         QGCCheckBox {
             id:         checkbox

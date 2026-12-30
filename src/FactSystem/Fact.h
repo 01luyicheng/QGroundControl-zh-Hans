@@ -43,6 +43,8 @@ class Fact : public QObject
     Q_PROPERTY(int          decimalPlaces          READ decimalPlaces                                     NOTIFY cookedValuesChanged)
     Q_PROPERTY(QVariant     defaultValue           READ cookedDefaultValue                                NOTIFY cookedValuesChanged)
     Q_PROPERTY(QString      defaultValueString     READ cookedDefaultValueString                          NOTIFY cookedValuesChanged)
+    Q_PROPERTY(QStringList  displayBitmaskStrings  READ displayBitmaskStrings                             NOTIFY bitmaskStringsChanged)
+    Q_PROPERTY(QStringList  displayEnumStrings     READ displayEnumStrings                                NOTIFY enumsChanged)
     Q_PROPERTY(int          enumIndex              READ enumIndex                WRITE setEnumIndex       NOTIFY valueChanged)
     Q_PROPERTY(QStringList  enumStrings            READ enumStrings                                       NOTIFY enumsChanged)
     Q_PROPERTY(QString      enumStringValue        READ enumStringValue          WRITE setEnumStringValue NOTIFY valueChanged)
@@ -104,6 +106,9 @@ public:
     QVariantList bitmaskValues() const;
     /// Provide a list of selected strings based on the fact value with the bitmaskString/bitmaskValues map
     QStringList selectedBitmaskStrings() const;
+    /// Display-only translated labels (zh-Hans overlay); falls back to the raw strings when untranslated
+    QStringList displayBitmaskStrings() const;
+    QStringList displayEnumStrings() const;
     int enumIndex();            // This is not const, since an unknown value can modify the enum lists
     QStringList enumStrings() const;
     QString enumStringValue();  // This is not const, since an unknown value can modify the enum lists

@@ -8,9 +8,11 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonValue>
 #include <QtCore/QLocale>
+#include <QtCore/QMap>
 #include <QtCore/QMutex>
 #include <QtCore/QMutexLocker>
 #include <QtCore/QStringList>
+#include <QtMath>
 
 #include "FactMetaData.h"
 
@@ -22,7 +24,9 @@ struct ParamEntry
 {
     QString shortDesc;
     QString longDesc;
-    QStringList vehicles;  // empty: applies to every vehicle family
+    QStringList vehicles;               // empty: applies to every vehicle family
+    QMap<double, QString> values;       // enum numeric value -> zh label
+    QMap<uint, QString> bitmaskLabels;  // bit index -> zh label
 };
 
 // Loaded lazily once; read-only afterwards. A load or parse failure keeps the
@@ -65,6 +69,32 @@ QString vehicleFamilyForClass(QGCMAVLink::VehicleClass_t vehicleClass)
     }
 }
 
+// Enum value match against a dictionary key: qFuzzyCompare covers the relative
+// error of decimal round-trips, the tiny absolute tolerance covers small keys.
+bool valueMatches(double lhs, double rhs)
+{
+    return qFuzzyCompare(lhs + 1.0, rhs + 1.0) || (qAbs(lhs - rhs) < 1e-9);
+}
+
+// Two's-complement bit pattern of the value within its declared type width, so
+// negative entries (e.g. an int8 -128) map to their high bit (bit 7).
+quint64 bitmaskValuePattern(const QVariant& value, FactMetaData::ValueType_t type)
+{
+    switch (type) {
+    case FactMetaData::valueTypeUint8:
+    case FactMetaData::valueTypeInt8:
+        return static_cast<quint8>(value.toUInt());
+    case FactMetaData::valueTypeUint16:
+    case FactMetaData::valueTypeInt16:
+        return static_cast<quint16>(value.toUInt());
+    case FactMetaData::valueTypeUint32:
+    case FactMetaData::valueTypeInt32:
+        return static_cast<quint32>(value.toLongLong());
+    default:
+        return static_cast<quint64>(value.toLongLong());
+    }
+}
+
 void loadDictionary(Dictionary& dict, const QString& resourcePath)
 {
     QFile file(resourcePath);
@@ -91,9 +121,6 @@ void loadDictionary(Dictionary& dict, const QString& resourcePath)
         ParamEntry entry;
         entry.shortDesc = entryJson.value(QStringLiteral("shortDesc")).toString();
         entry.longDesc = entryJson.value(QStringLiteral("longDesc")).toString();
-        if (entry.shortDesc.isEmpty() && entry.longDesc.isEmpty()) {
-            continue;  // nothing this overlay could set
-        }
 
         const QJsonArray vehicles = entryJson.value(QStringLiteral("vehicles")).toArray();
         for (const QJsonValueConstRef& vehicleValue : vehicles) {
@@ -101,6 +128,32 @@ void loadDictionary(Dictionary& dict, const QString& resourcePath)
             if (!vehicle.isEmpty()) {
                 entry.vehicles.append(vehicle);
             }
+        }
+
+        // Enum labels: JSON keys are numeric strings of the firmware enum values
+        const QJsonObject values = entryJson.value(QStringLiteral("values")).toObject();
+        for (auto vit = values.constBegin(); vit != values.constEnd(); ++vit) {
+            bool ok = false;
+            const double numericKey = vit.key().toDouble(&ok);
+            const QString label = vit.value().toString();
+            if (ok && !label.isEmpty()) {
+                entry.values.insert(numericKey, label);
+            }
+        }
+
+        // Bitmask labels: JSON keys are bit indices (bit n = value 1 << n)
+        const QJsonObject bitmask = entryJson.value(QStringLiteral("bitmask")).toObject();
+        for (auto bit = bitmask.constBegin(); bit != bitmask.constEnd(); ++bit) {
+            bool ok = false;
+            const uint bitIndex = bit.key().toUInt(&ok);
+            const QString label = bit.value().toString();
+            if (ok && !label.isEmpty()) {
+                entry.bitmaskLabels.insert(bitIndex, label);
+            }
+        }
+
+        if (entry.shortDesc.isEmpty() && entry.longDesc.isEmpty() && entry.values.isEmpty() && entry.bitmaskLabels.isEmpty()) {
+            continue;  // nothing this overlay could set
         }
 
         dict.byName.insert(it.key(), entry);
@@ -167,6 +220,82 @@ const ParamEntry* lookup(const Dictionary& dict, const QString& name, QGCMAVLink
     return entry;
 }
 
+// Installs zh-Hans enum labels as a display-only copy. The raw enum strings are
+// never modified: logic code (valueIndex, flight mode mapping, ...) depends on
+// them. A value without a dictionary match keeps the raw string; when nothing
+// matches at all the display list is left unset. Recomputing from the unchanged
+// raw strings keeps repeated apply() calls idempotent.
+void applyEnumLabels(FactMetaData& metaData, const ParamEntry& entry)
+{
+    const QVariantList enumValues = metaData.enumValues();
+    const QStringList enumStrings = metaData.enumStrings();
+    if (entry.values.isEmpty() || enumValues.isEmpty() || (enumValues.count() != enumStrings.count())) {
+        return;
+    }
+
+    QStringList display;
+    display.reserve(enumStrings.count());
+    int hitCount = 0;
+    for (int i = 0; i < enumValues.count(); ++i) {
+        bool ok = false;
+        const double numericValue = enumValues[i].toDouble(&ok);
+        QString label;
+        if (ok) {
+            for (auto vit = entry.values.constBegin(); vit != entry.values.constEnd(); ++vit) {
+                if (valueMatches(vit.key(), numericValue)) {
+                    label = vit.value();
+                    ++hitCount;
+                    break;
+                }
+            }
+        }
+        // Unmatched slots keep the raw string
+        display.append(label.isEmpty() ? enumStrings[i] : label);
+    }
+
+    // At least one hit to bother installing the display list
+    if (hitCount > 0) {
+        metaData.setDisplayEnumStrings(display);
+    }
+}
+
+// Installs zh-Hans bitmask labels as a display-only copy, same contract as
+// applyEnumLabels. bitmaskValues hold the actual bit values (1 << bitIndex);
+// negative entries are handled via their unsigned bit pattern within the type.
+void applyBitmaskLabels(FactMetaData& metaData, const ParamEntry& entry)
+{
+    const QVariantList bitmaskValues = metaData.bitmaskValues();
+    const QStringList bitmaskStrings = metaData.bitmaskStrings();
+    if (entry.bitmaskLabels.isEmpty() || bitmaskValues.isEmpty() || (bitmaskValues.count() != bitmaskStrings.count())) {
+        return;
+    }
+
+    QStringList display;
+    display.reserve(bitmaskStrings.count());
+    int hitCount = 0;
+    for (int i = 0; i < bitmaskValues.count(); ++i) {
+        const quint64 pattern = bitmaskValuePattern(bitmaskValues[i], metaData.type());
+        // Only single-bit values map to a bit index; multi-bit or zero keeps the raw string
+        int bitIndex = -1;
+        if ((pattern != 0) && ((pattern & (pattern - 1)) == 0)) {
+            bitIndex = qCountTrailingZeroBits(pattern);
+        }
+        QString label;
+        if (bitIndex >= 0) {
+            const auto it = entry.bitmaskLabels.constFind(static_cast<uint>(bitIndex));
+            if (it != entry.bitmaskLabels.constEnd()) {
+                label = it.value();
+                ++hitCount;
+            }
+        }
+        display.append(label.isEmpty() ? bitmaskStrings[i] : label);
+    }
+
+    if (hitCount > 0) {
+        metaData.setDisplayBitmaskStrings(display);
+    }
+}
+
 }  // namespace
 
 void ParamZhTranslator::setLocale(const QLocale& locale)
@@ -199,11 +328,14 @@ void ParamZhTranslator::apply(FactMetaData* metaData, QGCMAVLink::VehicleClass_t
     }
 
     // Setting the same strings again keeps repeated apply() calls idempotent.
-    // Enums and bitmasks are deliberately left untouched.
+    // Enum/bitmask labels go to display-only copies; the raw strings stay untouched.
     if (!entry->shortDesc.isEmpty()) {
         metaData->setShortDescription(entry->shortDesc);
     }
     if (!entry->longDesc.isEmpty()) {
         metaData->setLongDescription(entry->longDesc);
     }
+
+    applyEnumLabels(*metaData, *entry);
+    applyBitmaskLabels(*metaData, *entry);
 }

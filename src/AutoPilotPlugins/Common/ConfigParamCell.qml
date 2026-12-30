@@ -74,7 +74,7 @@ QGCCaptionCell {
         visible:                control.isBitmask
 
         Repeater {
-            model: control.isBitmask ? control.fact.bitmaskStrings : []
+            model: control.isBitmask ? control.fact.displayBitmaskStrings : []
 
             FactBitMaskCheckBoxSlider {
                 objectName:         control.objectNamePrefix + "_bit_" + control.fact.name + "_" + index

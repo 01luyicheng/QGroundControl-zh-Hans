@@ -110,7 +110,7 @@ QGCPopupDialog {
             QGCComboBox {
                 id:             factCombo
                 width:          _editFieldWidth
-                model:          fact.enumStrings
+                model:          fact.displayEnumStrings
                 sizeToContents: true
                 visible:        _showCombo
                 focus:          visible
@@ -154,7 +154,7 @@ QGCPopupDialog {
 
             Repeater {
                 id:     bitmaskRepeater
-                model:  fact.bitmaskStrings
+                model:  fact.displayBitmaskStrings
 
                 delegate : QGCCheckBox {
                     text : modelData

@@ -251,7 +251,10 @@ QString Fact::enumStringValue()
     if (_metaData) {
         const int enumIndex = this->enumIndex();
         if ((enumIndex >= 0) && (enumIndex < _metaData->enumStrings().count())) {
-            return _metaData->enumStrings()[enumIndex];
+            // displayEnumStrings() stays parallel to enumStrings() (falls back to the
+            // raw list when untranslated), so this returns the zh-Hans label when
+            // available and the original string otherwise.
+            return _metaData->displayEnumStrings()[enumIndex];
         }
     } else {
         qCWarning(FactLog) << kMissingMetadata << name();
@@ -302,6 +305,26 @@ QStringList Fact::enumStrings() const
     }
 }
 
+QStringList Fact::displayEnumStrings() const
+{
+    if (_metaData) {
+        return _metaData->displayEnumStrings();
+    } else {
+        qCWarning(FactLog) << kMissingMetadata << name();
+        return QStringList();
+    }
+}
+
+QStringList Fact::displayBitmaskStrings() const
+{
+    if (_metaData) {
+        return _metaData->displayBitmaskStrings();
+    } else {
+        qCWarning(FactLog) << kMissingMetadata << name();
+        return QStringList();
+    }
+}
+
 QVariantList Fact::enumValues() const
 {
     if (_metaData) {
@@ -346,7 +369,9 @@ QStringList Fact::selectedBitmaskStrings() const
 {
     if (_metaData) {
         const auto values = _metaData->bitmaskValues();
-        const auto strings = _metaData->bitmaskStrings();
+        // Display strings so the zh-Hans overlay shows up; the selection itself
+        // still runs on the raw bitmaskValues.
+        const auto strings = _metaData->displayBitmaskStrings();
         if (values.size() != strings.size()) {
             qCWarning(FactLog) << "Size of bitmask value and string is different." << name();
             return {};
