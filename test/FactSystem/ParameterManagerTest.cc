@@ -244,20 +244,10 @@ void ParameterManagerTest::_requestListMissingParamFail()
             paramManager->refreshAllParameters();
         }
         QVERIFY_SIGNAL_COUNT_WAIT(spyProgress, 1, TestTimeout::mediumMs());
-        // The refill in _startParameterDownload resets the progress to 0.0 right after
-        // re-queuing every index, so the spy's first entry is often that 0.0 reset rather
-        // than a >0 stream signal. For the explicit refresh, assert that a >0 progress was
-        // seen at some point before the final reset instead of relying on its position.
-        if (load == 2) {
-            bool sawPositive = false;
-            for (const QList<QVariant>& args : spyProgress) {
-                if (args.at(0).toFloat() > 0.0f) {
-                    sawPositive = true;
-                    break;
-                }
-            }
-            QVERIFY(sawPositive);
-        }
+        // The numeric progress (>0 partial values) is covered by _loadedParamCountsMatch;
+        // in this failure path the refill resets the progress to 0.0 and, under the manual
+        // clock, the re-queued reads only advance inside _finishIndexRetries, so no >0
+        // signal is guaranteed to be in the spy yet. Assert only the final reset here.
         QVERIFY_NO_FAILURE(_finishIndexRetries(clock));
         QCOMPARE(_mockLink->paramRequestReadIndexLog().count(), load * ParameterManager::kMaxInitialLoadRetrySingleParam);
         QCOMPARE(paramManager->loadProgress(), 0.0);
