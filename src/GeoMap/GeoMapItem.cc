@@ -76,6 +76,7 @@ void GeoMapItem::setScene(GeoScene* scene)
     _scene = scene;
     if (_scene) {
         connect(_scene, &GeoScene::sceneOriginChanged, this, &GeoMapItem::_updatePosition);
+        connect(_scene, &GeoScene::datumChanged, this, &GeoMapItem::_updatePosition);
         connect(_scene, &GeoScene::terrainScaleChanged, this, &GeoMapItem::_updatePosition);
         connect(_scene, &GeoScene::terrainScaleChanged, this, &GeoMapItem::_updateCrossfade);
         connect(_scene, &GeoScene::cameraChanged, this, &GeoMapItem::_connectCamera);

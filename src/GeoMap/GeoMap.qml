@@ -242,6 +242,7 @@ Item {
         id: geoScene
         objectName: "geoMapScene"
         camera: geoCamera
+        mapType: root.mapType
         content3D: mapContent3D
     }
 

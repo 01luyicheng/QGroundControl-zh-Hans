@@ -42,6 +42,7 @@ private slots:
     void _testGetTileCountValid();
     void _testGetTileCountInvalidType();
     void _testGetTileCountZoomClamped();
+    void _testGetTileCountAMapUsesGcj02();
     void _testGetMapProviderValid();
     void _testGetMapProviderInvalid();
 };

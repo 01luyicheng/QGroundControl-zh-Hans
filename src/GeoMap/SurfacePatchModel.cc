@@ -431,7 +431,11 @@ QGeoCoordinate SurfacePatchModel::surfaceCoordinateAtScreenPoint(const GeoMapCam
         return QGeoCoordinate();
     }
 
-    const auto coordinateAt = [&](double t) { return TileMath::worldToGeo(QPointF(ray.originX + (t * ray.dirX), ray.originY + (t * ray.dirY))); };
+    // World point on the scene's display grid -> WGS-84 coordinate for consumers
+    const auto coordinateAt = [&](double t) {
+        const QPointF world(ray.originX + (t * ray.dirX), ray.originY + (t * ray.dirY));
+        return _scene ? _scene->coordinateForWorld(world) : TileMath::worldToGeo(world);
+    };
 
     if (surfaceOffset(tStart) <= 0.0) {
         // Already at/below the surface at the band entry (includes the zScale=0
@@ -483,7 +487,7 @@ bool SurfacePatchModel::surfaceHidesPoint(const GeoMapCamera* camera, const QGeo
         return false;
     }
     const QPointF from(ray->originX, ray->originY);
-    QPointF to = TileMath::geoToWorld(coordinate);
+    QPointF to = _scene ? _scene->worldFor(coordinate) : TileMath::geoToWorld(coordinate);
     to.setX(TileMath::unwrapWorldX(to.x(), from.x()));
     const double fromZ = ray->originZ;
     const double toZ = coordinate.altitude() * zScale;

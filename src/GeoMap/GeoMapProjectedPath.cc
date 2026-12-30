@@ -42,6 +42,7 @@ void GeoMapProjectedPath::setScene(GeoScene* scene)
     _scene = scene;
     if (_scene) {
         connect(_scene, &GeoScene::sceneOriginChanged, this, &GeoMapProjectedPath::_rebuild);
+        connect(_scene, &GeoScene::datumChanged, this, &GeoMapProjectedPath::_rebuild);
         connect(_scene, &GeoScene::terrainScaleChanged, this, &GeoMapProjectedPath::_rebuild);
         connect(_scene, &GeoScene::cameraChanged, this, &GeoMapProjectedPath::_connectCamera);
         connect(_scene, &QObject::destroyed, this, [this] {

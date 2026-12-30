@@ -56,6 +56,7 @@ target_link_libraries(
         QGCDatabase
         QGCFileSystem
         QGCFormat
+        QGCGeoMath
         QGCLogging
         QGCNetwork
     PUBLIC

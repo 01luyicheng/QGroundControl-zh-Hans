@@ -14,12 +14,15 @@
 #include <QtTest/QTest>
 
 #include "GeoMapCamera.h"
+#include "Geodesy.h"
 #include "TileMath.h"
 
 namespace {
 
 constexpr QSizeF kViewport(800, 600);
 const QGeoCoordinate kCenter(47.3977419, 8.5455938);
+// Jinhua, China: inside the GCJ-02 offset region
+const QGeoCoordinate kJinhuaWgs(29.0208, 119.4375, 0.0);
 
 // World-meter tolerance for anchor invariants (double-precision math throughout)
 constexpr double kWorldEpsilon = 1e-3;
@@ -922,6 +925,51 @@ void GeoMapCameraTest::_scenePose()
     camera.setDistance(2000);
     camera.setCenter(QGeoCoordinate(48.0, 9.0));
     QCOMPARE(poseSpy.count(), 4);
+}
+
+void GeoMapCameraTest::_datumSwitchKeepsLogicalCenter()
+{
+    GeoMapCamera camera;
+    setupCamera(camera, 0.0, 0.0, kJinhuaWgs);
+    QCOMPARE(camera.datum(), GeoMapCamera::Datum::Wgs84);
+    QVERIFY(!camera.isGcj02());
+
+    const QGeoCoordinate wgsCenter = camera.center();
+    const QPointF wgsWorld = camera.centerWorld();
+    QCOMPARE_LT(groundDistance(wgsWorld, TileMath::geoToWorld(wgsCenter)), 1e-3);
+
+    // WGS-84 -> GCJ-02: the world grid moves, the logical center holds
+    const double latBefore = wgsCenter.latitude();
+    const double lonBefore = wgsCenter.longitude();
+    camera.setDatum(GeoMapCamera::Datum::Gcj02);
+    QCOMPARE(camera.datum(), GeoMapCamera::Datum::Gcj02);
+    QVERIFY(camera.isGcj02());
+    QCOMPARE_LT(qAbs(camera.center().latitude() - latBefore), 1e-6);
+    QCOMPARE_LT(qAbs(camera.center().longitude() - lonBefore), 1e-6);
+    const QPointF gcjWorld = camera.centerWorld();
+    QCOMPARE_LT(groundDistance(gcjWorld, TileMath::geoToWorld(Geodesy::wgs84ToGcj02(wgsCenter))), 1e-3);
+    QCOMPARE_GT(groundDistance(gcjWorld, wgsWorld), 300.0);
+
+    // Picks and solves still speak WGS-84
+    const QGeoCoordinate target = kJinhuaWgs.atDistanceAndAzimuth(300, 45);
+    const QPointF screenPos(250, 450);
+    camera.setCenter(camera.centerForCoordinateAtScreenPoint(target, screenPos));
+    const auto projectedGcj = camera.worldToScreen(TileMath::geoToWorld(Geodesy::wgs84ToGcj02(target)));
+    QVERIFY(projectedGcj.has_value());
+    QCOMPARE_LT(std::hypot(projectedGcj->x() - screenPos.x(), projectedGcj->y() - screenPos.y()), 0.5);
+    const QGeoCoordinate picked = camera.coordinateAtScreenPoint(screenPos);
+    QVERIFY(picked.isValid());
+    QCOMPARE_LT(groundDistance(TileMath::geoToWorld(Geodesy::wgs84ToGcj02(picked)), TileMath::geoToWorld(Geodesy::wgs84ToGcj02(target))), 1.0);
+
+    // GCJ-02 -> WGS-84: same logical center, grid back on WGS-84
+    const QGeoCoordinate logicalCenter = camera.center();
+    camera.setDatum(GeoMapCamera::Datum::Wgs84);
+    QVERIFY(!camera.isGcj02());
+    QCOMPARE_LT(qAbs(camera.center().latitude() - logicalCenter.latitude()), 1e-6);
+    QCOMPARE_LT(qAbs(camera.center().longitude() - logicalCenter.longitude()), 1e-6);
+    const auto projectedWgs = camera.worldToScreen(TileMath::geoToWorld(target));
+    QVERIFY(projectedWgs.has_value());
+    QCOMPARE_LT(std::hypot(projectedWgs->x() - screenPos.x(), projectedWgs->y() - screenPos.y()), 0.5);
 }
 
 UT_REGISTER_TEST(GeoMapCameraTest)

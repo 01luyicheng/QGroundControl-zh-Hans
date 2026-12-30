@@ -39,6 +39,8 @@ void FlightPathGeometry::setScene(GeoScene* scene)
     if (_scene) {
         // verticalScale follows the origin latitude, so z offsets drift on re-anchor
         connect(_scene, &GeoScene::sceneOriginChanged, this, &FlightPathGeometry::_rebuild);
+        // The path's world grid follows the display datum (GCJ-02 for AMap)
+        connect(_scene, &GeoScene::datumChanged, this, &FlightPathGeometry::_rebuild);
         connect(_scene, &QObject::destroyed, this, [this] {
             _scene = nullptr;
             emit sceneChanged();
@@ -244,11 +246,11 @@ void FlightPathGeometry::_rebuild()
 // on across it
 double FlightPathGeometry::_worldXFor(const QGeoCoordinate& coordinate, qsizetype index) const
 {
-    const double worldX = TileMath::geoToWorld(coordinate).x();
+    const double worldX = _scene->projectedWorldFor(coordinate).x();
     if (index > 0) {
         return TileMath::unwrapWorldX(worldX, _worldXs[index - 1]);
     }
-    const double anchorX = TileMath::geoToWorld(anchorCoordinate()).x();
+    const double anchorX = _scene->projectedWorldFor(anchorCoordinate()).x();
     if (std::isfinite(_startWorldXOffset)) {
         return anchorX + _startWorldXOffset;
     }
@@ -259,9 +261,9 @@ double FlightPathGeometry::_worldXFor(const QGeoCoordinate& coordinate, qsizetyp
 QVector3D FlightPathGeometry::_positionFor(const QGeoCoordinate& coordinate, double worldX) const
 {
     const QGeoCoordinate anchor = anchorCoordinate();
-    const QPointF anchorWorld = TileMath::geoToWorld(anchor);
+    const QPointF anchorWorld = _scene->projectedWorldFor(anchor);
     const double anchorAltitude = std::isfinite(anchor.altitude()) ? anchor.altitude() : 0.0;
-    const QPointF world = TileMath::geoToWorld(coordinate);
+    const QPointF world = _scene->projectedWorldFor(coordinate);
     const double altitude = std::isfinite(coordinate.altitude()) ? coordinate.altitude() : 0.0;
     return QVector3D(
         static_cast<float>(worldX - anchorWorld.x()), static_cast<float>(world.y() - anchorWorld.y()), static_cast<float>((altitude - anchorAltitude) * _scene->verticalScale()));

@@ -45,6 +45,7 @@ void GeoMapSpriteLayer::setScene(GeoScene* scene)
     _scene = scene;
     if (_scene) {
         connect(_scene, &GeoScene::sceneOriginChanged, this, &QQuickItem::update);
+        connect(_scene, &GeoScene::datumChanged, this, &GeoMapSpriteLayer::_markPointsDirty);
         connect(_scene, &GeoScene::terrainScaleChanged, this, &QQuickItem::update);
         connect(_scene, &GeoScene::cameraChanged, this, &GeoMapSpriteLayer::_connectCamera);
         connect(_scene, &QObject::destroyed, this, [this] {
@@ -193,7 +194,7 @@ void GeoMapSpriteLayer::_rebuildPointCache()
         }
         CachedPoint point;
         point.coordinate = coordinate;
-        point.world = TileMath::geoToWorld(coordinate);
+        point.world = _scene ? _scene->projectedWorldFor(coordinate) : TileMath::geoToWorld(coordinate);
         point.terrainAlt = _surfaceModel ? _surfaceModel->terrainHeightAt(coordinate) : 0.0;
         _points.push_back(point);
     };

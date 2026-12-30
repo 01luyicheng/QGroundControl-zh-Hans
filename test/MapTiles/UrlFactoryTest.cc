@@ -4,7 +4,9 @@
 
 #include <QtCore/QHash>
 #include <QtCore/QSet>
+#include <QtPositioning/QGeoCoordinate>
 
+#include "Geodesy.h"
 #include "MapProvider.h"
 #include "QGCMapUrlEngine.h"
 #include "QGCTileSet.h"
@@ -361,6 +363,63 @@ void UrlFactoryTest::_testGetTileCountZoomClamped()
     const auto setHigh = UrlFactory::getTileCount(99, 0.0, 0.001, 0.001, 0.0, kBingRoad);
     const auto set23 = UrlFactory::getTileCount(23, 0.0, 0.001, 0.001, 0.0, kBingRoad);
     QCOMPARE(setHigh.tileCount, set23.tileCount);
+}
+
+void UrlFactoryTest::_testGetTileCountAMapUsesGcj02()
+{
+    const QString amap = QStringLiteral("AMap Road");
+    // A small WGS-84 box over Jinhua, China (north-west corner, then south-east corner)
+    const double lon0 = 119.435;
+    const double lat0 = 29.022;
+    const double lon1 = 119.440;
+    const double lat1 = 29.019;
+    const int zoom = 18;
+
+    const auto provider = UrlFactory::getMapProviderFromProviderType(amap);
+    QVERIFY(provider != nullptr);
+    QVERIFY(UrlFactory::isGcj02MapType(amap));
+    QVERIFY(!UrlFactory::isGcj02MapType(kBingRoad));
+
+    // AMap indexes tiles by GCJ-02: the range is computed from the GCJ-02 corners of the WGS-84 region
+    const QGeoCoordinate nw = Geodesy::wgs84ToGcj02(QGeoCoordinate(lat0, lon0));
+    const QGeoCoordinate ne = Geodesy::wgs84ToGcj02(QGeoCoordinate(lat0, lon1));
+    const QGeoCoordinate sw = Geodesy::wgs84ToGcj02(QGeoCoordinate(lat1, lon0));
+    const QGeoCoordinate se = Geodesy::wgs84ToGcj02(QGeoCoordinate(lat1, lon1));
+    const double lonMin = std::min({nw.longitude(), ne.longitude(), sw.longitude(), se.longitude()});
+    const double lonMax = std::max({nw.longitude(), ne.longitude(), sw.longitude(), se.longitude()});
+    const double latMin = std::min({nw.latitude(), ne.latitude(), sw.latitude(), se.latitude()});
+    const double latMax = std::max({nw.latitude(), ne.latitude(), sw.latitude(), se.latitude()});
+    const QGCTileSet expected = provider->getTileCount(zoom, lonMin, latMax, lonMax, latMin);
+    const QGCTileSet actual = UrlFactory::getTileCount(zoom, lon0, lat0, lon1, lat1, amap);
+    QCOMPARE(actual.tileX0, expected.tileX0);
+    QCOMPARE(actual.tileX1, expected.tileX1);
+    QCOMPARE(actual.tileY0, expected.tileY0);
+    QCOMPARE(actual.tileY1, expected.tileY1);
+    QCOMPARE(actual.tileCount, expected.tileCount);
+    QCOMPARE(actual.tileSize, expected.tileSize);
+
+    // Without the conversion the range would miss tiles at this zoom
+    const QGCTileSet raw = provider->getTileCount(zoom, lon0, lat0, lon1, lat1);
+    QVERIFY((actual.tileX0 != raw.tileX0) || (actual.tileX1 != raw.tileX1) || (actual.tileY0 != raw.tileY0) || (actual.tileY1 != raw.tileY1));
+
+    // A WGS-84 provider keeps its WGS-84 range
+    const auto bing = UrlFactory::getMapProviderFromProviderType(kBingRoad);
+    QVERIFY(bing != nullptr);
+    const QGCTileSet bingExpected = bing->getTileCount(zoom, lon0, lat0, lon1, lat1);
+    const QGCTileSet bingActual = UrlFactory::getTileCount(zoom, lon0, lat0, lon1, lat1, kBingRoad);
+    QCOMPARE(bingActual.tileX0, bingExpected.tileX0);
+    QCOMPARE(bingActual.tileX1, bingExpected.tileX1);
+    QCOMPARE(bingActual.tileY0, bingExpected.tileY0);
+    QCOMPARE(bingActual.tileY1, bingExpected.tileY1);
+    QCOMPARE(bingActual.tileCount, bingExpected.tileCount);
+
+    // Outside the GCJ-02 region the conversion is the identity
+    const QGCTileSet overseas = UrlFactory::getTileCount(zoom, -73.01, 41.01, -73.0, 41.0, amap);
+    const QGCTileSet overseasRaw = provider->getTileCount(zoom, -73.01, 41.01, -73.0, 41.0);
+    QCOMPARE(overseas.tileX0, overseasRaw.tileX0);
+    QCOMPARE(overseas.tileX1, overseasRaw.tileX1);
+    QCOMPARE(overseas.tileY0, overseasRaw.tileY0);
+    QCOMPARE(overseas.tileY1, overseasRaw.tileY1);
 }
 
 // --- Provider lookup ---

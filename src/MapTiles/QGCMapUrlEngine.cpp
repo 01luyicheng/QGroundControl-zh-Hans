@@ -1,15 +1,18 @@
 #include "QGCMapUrlEngine.h"
 
+#include <algorithm>
 #include <chrono>
 
 #include <QtCore/QUrl>
 #include <QtCore/QtMinMax>
+#include <QtPositioning/QGeoCoordinate>
 
 #include "AMapProvider.h"
 #include "BingMapProvider.h"
 #include "ElevationMapProvider.h"
 #include "EsriMapProvider.h"
 #include "GenericMapProvider.h"
+#include "Geodesy.h"
 #include "GoogleMapProvider.h"
 #include "MapboxMapProvider.h"
 #include "QGCLoggingCategory.h"
@@ -233,12 +236,38 @@ int UrlFactory::lat2tileY(QStringView mapType, double lat, int z)
     return 0;
 }
 
+bool UrlFactory::isGcj02MapType(QStringView mapType)
+{
+    return mapType.startsWith(QLatin1String("AMap"), Qt::CaseInsensitive);
+}
+
 QGCTileSet UrlFactory::getTileCount(int zoom, double topleftLon, double topleftLat, double bottomRightLon, double bottomRightLat, QStringView mapType)
 {
     const SharedMapProvider provider = getMapProviderFromProviderType(mapType);
     if (provider) {
         // TODO: zoom = qBound(QGeoCameraCapabilities.minimumZoomLevel(), zoom, QGeoCameraCapabilities.maximumZoomLevel());
         zoom = qBound(0, zoom, QGC_MAX_MAP_ZOOM);
+        if (isGcj02MapType(mapType)) {
+            // GCJ-02 providers index their tiles on a GCJ-02 grid while offline regions are
+            // stored and selected in WGS-84: convert the corners so the tiles cover the region
+            const std::array<QGeoCoordinate, 4> corners{
+                Geodesy::wgs84ToGcj02(QGeoCoordinate(topleftLat, topleftLon)),
+                Geodesy::wgs84ToGcj02(QGeoCoordinate(topleftLat, bottomRightLon)),
+                Geodesy::wgs84ToGcj02(QGeoCoordinate(bottomRightLat, topleftLon)),
+                Geodesy::wgs84ToGcj02(QGeoCoordinate(bottomRightLat, bottomRightLon)),
+            };
+            double lonMin = corners.front().longitude();
+            double lonMax = lonMin;
+            double latMin = corners.front().latitude();
+            double latMax = latMin;
+            for (const QGeoCoordinate& corner : corners) {
+                lonMin = std::min(lonMin, corner.longitude());
+                lonMax = std::max(lonMax, corner.longitude());
+                latMin = std::min(latMin, corner.latitude());
+                latMax = std::max(latMax, corner.latitude());
+            }
+            return provider->getTileCount(zoom, lonMin, latMax, lonMax, latMin);
+        }
         return provider->getTileCount(zoom, topleftLon, topleftLat, bottomRightLon, bottomRightLat);
     }
 

@@ -9,11 +9,16 @@
 
 #include "GeoMapCamera.h"
 #include "GeoScene.h"
+#include "Geodesy.h"
 #include "TileMath.h"
 
 namespace {
 
 const QGeoCoordinate kCenter(47.3977419, 8.5455938);
+// Jinhua, China: ~570 m east and ~350 m south shift from WGS-84 to GCJ-02
+const QGeoCoordinate kJinhuaWgs(29.0208, 119.4375, 0.0);
+// Published WGS-84 -> GCJ-02 reference pair
+const QGeoCoordinate kShanghaiWgs(31.1774276, 121.5272106, 0.0);
 constexpr QSizeF kViewport(800, 600);
 
 void setupCamera(GeoMapCamera& camera, const QGeoCoordinate& center = kCenter)
@@ -25,6 +30,11 @@ void setupCamera(GeoMapCamera& camera, const QGeoCoordinate& center = kCenter)
 double originDistance(const GeoScene& scene, const QPointF& expected)
 {
     return std::hypot(scene.sceneOrigin().x() - expected.x(), scene.sceneOrigin().y() - expected.y());
+}
+
+double pointDistance(const QPointF& a, const QPointF& b)
+{
+    return std::hypot(a.x() - b.x(), a.y() - b.y());
 }
 
 }  // namespace
@@ -214,6 +224,181 @@ void GeoSceneTest::_solveRoundTrip()
             QCOMPARE_LT(std::hypot(pos.x() - screenPos.x(), pos.y() - screenPos.y()), 0.5);
         }
     }
+}
+
+void GeoSceneTest::_mapTypeSelectsDatum()
+{
+    GeoScene scene;
+    QSignalSpy mapTypeSpy(&scene, &GeoScene::mapTypeChanged);
+    QSignalSpy datumSpy(&scene, &GeoScene::datumChanged);
+    QCOMPARE(scene.datum(), GeoScene::Datum::Wgs84);
+    QVERIFY(!scene.isGcj02());
+
+    scene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    QCOMPARE(mapTypeSpy.count(), 1);
+    QCOMPARE(datumSpy.count(), 0);
+    QVERIFY(!scene.isGcj02());
+
+    scene.setMapType(QStringLiteral("AMap Road"));
+    QCOMPARE(mapTypeSpy.count(), 2);
+    QCOMPARE(datumSpy.count(), 1);
+    QCOMPARE(scene.datum(), GeoScene::Datum::Gcj02);
+    QVERIFY(scene.isGcj02());
+
+    // Switching between two GCJ-02 providers keeps the datum and its world grid
+    scene.setMapType(QStringLiteral("AMap Satellite"));
+    QCOMPARE(mapTypeSpy.count(), 3);
+    QCOMPARE(datumSpy.count(), 1);
+    QVERIFY(scene.isGcj02());
+
+    scene.setMapType(QStringLiteral("TianDiTu Road"));
+    QCOMPARE(mapTypeSpy.count(), 4);
+    QCOMPARE(datumSpy.count(), 2);
+    QCOMPARE(scene.datum(), GeoScene::Datum::Wgs84);
+    QVERIFY(!scene.isGcj02());
+}
+
+void GeoSceneTest::_amapWorldForMatchesGcj02Projection()
+{
+    GeoMapCamera camera;
+    setupCamera(camera, kJinhuaWgs);
+    GeoScene scene;
+    scene.setMapType(QStringLiteral("AMap Road"));
+    scene.setCamera(&camera);
+    QVERIFY(scene.isGcj02());
+
+    for (const QGeoCoordinate& wgs : {kJinhuaWgs, kShanghaiWgs}) {
+        const QPointF expected = TileMath::geoToWorld(Geodesy::wgs84ToGcj02(wgs));
+        const QPointF actual = scene.worldFor(wgs);
+        QCOMPARE_LT(pointDistance(actual, expected), 1e-3);
+        QCOMPARE_LT(pointDistance(actual, scene.projectedWorldFor(wgs)), 1e-3);
+
+        // Round trip back to WGS-84 stays within ~0.1 m
+        const QGeoCoordinate back = scene.coordinateForWorld(actual);
+        QCOMPARE_LT(std::abs(back.latitude() - wgs.latitude()), 1e-6);
+        QCOMPARE_LT(std::abs(back.longitude() - wgs.longitude()), 1e-6);
+        QCOMPARE_LT(back.distanceTo(wgs), 0.15);
+    }
+}
+
+void GeoSceneTest::_wgsMapTypeHasNoOffset()
+{
+    GeoMapCamera camera;
+    setupCamera(camera, kJinhuaWgs);
+    GeoScene scene;
+    scene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    scene.setCamera(&camera);
+    QVERIFY(!scene.isGcj02());
+
+    const QPointF baseline = TileMath::geoToWorld(kJinhuaWgs);
+    QCOMPARE_LT(pointDistance(scene.worldFor(kJinhuaWgs), baseline), 1e-6);
+    QCOMPARE_LT(pointDistance(scene.projectedWorldFor(kJinhuaWgs), baseline), 1e-6);
+
+    const QGeoCoordinate back = scene.coordinateForWorld(baseline);
+    QCOMPARE_LT(std::abs(back.latitude() - kJinhuaWgs.latitude()), 1e-9);
+    QCOMPARE_LT(std::abs(back.longitude() - kJinhuaWgs.longitude()), 1e-9);
+}
+
+void GeoSceneTest::_amapOverlayShiftIsHundredsOfMeters()
+{
+    GeoScene wgsScene;
+    wgsScene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    GeoScene amapScene;
+    amapScene.setMapType(QStringLiteral("AMap Road"));
+
+    const double shift = pointDistance(amapScene.worldFor(kJinhuaWgs), wgsScene.worldFor(kJinhuaWgs));
+    QCOMPARE_GT(shift, 300.0);
+    QCOMPARE_LT(shift, 1200.0);
+}
+
+void GeoSceneTest::_cameraRoundTripInAmap()
+{
+    GeoMapCamera camera;
+    setupCamera(camera, kJinhuaWgs);
+    GeoScene scene;
+    scene.setMapType(QStringLiteral("AMap Road"));
+    scene.setCamera(&camera);
+
+    // The camera's public geographic center stays WGS-84
+    QCOMPARE_LT(std::abs(camera.center().latitude() - kJinhuaWgs.latitude()), 1e-6);
+    QCOMPARE_LT(std::abs(camera.center().longitude() - kJinhuaWgs.longitude()), 1e-6);
+
+    // The coordinate projects to the viewport center through the CJ-02 tile grid
+    const QVariant screen = scene.screenPositionFor(kJinhuaWgs);
+    QVERIFY(screen.isValid());
+    const QPointF centerPos = screen.toPointF();
+    QCOMPARE_LT(std::abs(centerPos.x() - (kViewport.width() / 2.0)), 0.5);
+    QCOMPARE_LT(std::abs(centerPos.y() - (kViewport.height() / 2.0)), 0.5);
+
+    // A pick at the projected pixel returns the original WGS-84 coordinate
+    const QGeoCoordinate picked = camera.coordinateAtScreenPoint(centerPos);
+    QVERIFY(picked.isValid());
+    QCOMPARE_LT(picked.distanceTo(kJinhuaWgs), 1.0);
+
+    // Solving the center for a screen point round-trips through screenPositionFor
+    const QPointF targetScreen(200, 150);
+    const QGeoCoordinate solvedCenter = scene.centerForCoordinateAtScreenPoint(kJinhuaWgs, targetScreen);
+    QVERIFY(solvedCenter.isValid());
+    camera.setCenter(solvedCenter);
+    const QVariant placed = scene.screenPositionFor(kJinhuaWgs);
+    QVERIFY(placed.isValid());
+    QCOMPARE_LT(std::hypot(placed.toPointF().x() - targetScreen.x(), placed.toPointF().y() - targetScreen.y()), 0.5);
+}
+
+void GeoSceneTest::_datumSwitchReprojectsKeepsCenter()
+{
+    GeoMapCamera camera;
+    setupCamera(camera, kJinhuaWgs);
+    GeoScene scene;
+    scene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    scene.setCamera(&camera);
+
+    const QPointF wgsWorld = scene.worldFor(kJinhuaWgs);
+    const QGeoCoordinate startCenter = camera.center();
+
+    // WGS-84 -> AMap: the overlay world moves to the GCJ-02 grid, the logical center does not
+    scene.setMapType(QStringLiteral("AMap Road"));
+    const QPointF gcjWorld = scene.worldFor(kJinhuaWgs);
+    QCOMPARE_LT(pointDistance(gcjWorld, TileMath::geoToWorld(Geodesy::wgs84ToGcj02(kJinhuaWgs))), 1e-3);
+    QCOMPARE_GT(pointDistance(gcjWorld, wgsWorld), 300.0);
+    QCOMPARE_LT(std::abs(camera.center().latitude() - startCenter.latitude()), 1e-6);
+    QCOMPARE_LT(std::abs(camera.center().longitude() - startCenter.longitude()), 1e-6);
+    QCOMPARE_LT(pointDistance(camera.centerWorld(), gcjWorld), 1e-3);
+    QCOMPARE_LT(originDistance(scene, camera.centerWorld()), 1e-3);
+
+    // AMap -> WGS-84: no offset remains
+    scene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    const QPointF backWorld = scene.worldFor(kJinhuaWgs);
+    QCOMPARE_LT(pointDistance(backWorld, wgsWorld), 1e-6);
+    QCOMPARE_LT(pointDistance(camera.centerWorld(), wgsWorld), 1e-3);
+    QCOMPARE_LT(std::abs(camera.center().latitude() - startCenter.latitude()), 1e-6);
+    QCOMPARE_LT(std::abs(camera.center().longitude() - startCenter.longitude()), 1e-6);
+}
+
+void GeoSceneTest::_scenesAreIndependent()
+{
+    GeoMapCamera amapCamera;
+    GeoMapCamera wgsCamera;
+    setupCamera(amapCamera, kJinhuaWgs);
+    setupCamera(wgsCamera, kJinhuaWgs);
+
+    GeoScene amapScene;
+    amapScene.setMapType(QStringLiteral("AMap Road"));
+    amapScene.setCamera(&amapCamera);
+
+    GeoScene wgsScene;
+    wgsScene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    wgsScene.setCamera(&wgsCamera);
+
+    // Setting one scene's datum leaves the other on its own grid
+    QVERIFY(amapScene.isGcj02());
+    QVERIFY(!wgsScene.isGcj02());
+    const QPointF amapWorld = amapScene.worldFor(kJinhuaWgs);
+    const QPointF wgsWorld = wgsScene.worldFor(kJinhuaWgs);
+    QCOMPARE_LT(pointDistance(amapWorld, TileMath::geoToWorld(Geodesy::wgs84ToGcj02(kJinhuaWgs))), 1e-3);
+    QCOMPARE_LT(pointDistance(wgsWorld, TileMath::geoToWorld(kJinhuaWgs)), 1e-6);
+    QCOMPARE_GT(pointDistance(amapWorld, wgsWorld), 300.0);
+    QCOMPARE_GT(pointDistance(amapCamera.centerWorld(), wgsCamera.centerWorld()), 300.0);
 }
 
 UT_REGISTER_TEST(GeoSceneTest)

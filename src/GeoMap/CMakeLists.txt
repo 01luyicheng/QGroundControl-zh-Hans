@@ -138,6 +138,7 @@ target_link_libraries(
         Qt6::Quick
         Qt6::Quick3D
     PRIVATE
+        QGCGeoMath
         QGCLogging
         earcut_hpp::earcut_hpp
 )

@@ -71,6 +71,20 @@ public:
     };
     Q_ENUM(Mode)
 
+    /// Horizontal datum of the mercator grid that world-meter APIs (`centerWorld`,
+    /// `worldToScreen`, `screenToGround`, ...) operate in. The public geographic API
+    /// (`center`, `setCenter`, `coordinateAtScreenPoint`,
+    /// `centerForCoordinateAtScreenPoint`, `fitToRegion`, `distanceToFitPoint`) always
+    /// takes and returns WGS-84: GCJ-02 map providers (AMap) index their imagery on a
+    /// GCJ-02 grid, so the camera projects those tiles while storage and flight data
+    /// stay WGS-84.
+    enum class Datum
+    {
+        Wgs84,
+        Gcj02
+    };
+    Q_ENUM(Datum)
+
     static constexpr qreal kMinDistance = 10.0;
     static constexpr qreal kMaxDistance = 40000000.0;
     static constexpr qreal kMinTilt = 0.0;
@@ -82,8 +96,16 @@ public:
     static constexpr qreal kDefaultFieldOfView = 45.0;
     static constexpr qreal kDefault3DTilt = 55.0;
 
+    Datum datum() const { return _datum; }
+
+    bool isGcj02() const { return _datum == Datum::Gcj02; }
+
+    /// Switch the display datum, keeping the logical (WGS-84) center unchanged: the
+    /// camera's world point moves from one datum's mercator grid to the other's.
+    void setDatum(Datum datum);
+
     QGeoCoordinate center() const;
-    /// The world repeats east-west: the view moves to the copy of center nearest to where it is, so a center
+    /// WGS-84. The world repeats east-west: the view moves to the copy of center nearest to where it is, so a center
     /// across the antimeridian is a short move over it rather than a trip around the world. An invalid center is
     /// ignored: every later one is placed relative to it, so the view could not come back from it.
     void setCenter(const QGeoCoordinate& center);
@@ -343,8 +365,13 @@ private:
     /// Shift the center so the point anchorWorld (at height anchorZ) appears under screenPos
     void _anchorToScreen(const QPointF& anchorWorld, const QPointF& screenPos, double anchorZ = 0.0);
     static qreal _normalizedHeading(qreal heading);
+    /// WGS-84 to the display datum's coordinate (unchanged outside the datum's region)
+    QGeoCoordinate _toDisplayCoordinate(const QGeoCoordinate& wgs84) const;
+    /// Inverse of _toDisplayCoordinate
+    QGeoCoordinate _toWgs84Coordinate(const QGeoCoordinate& display) const;
 
-    QPointF _centerWorld;  // mercator meters
+    QPointF _centerWorld;  // mercator meters on _datum's grid
+    Datum _datum = Datum::Wgs84;
     bool _positioned = false;
     QPointF _sceneOrigin;  // mercator meters
     Mode _mode = Mode::Mode2D;

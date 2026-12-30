@@ -35,6 +35,11 @@ public:
     static int long2tileX(QStringView mapType, double lon, int z);
     static int lat2tileY(QStringView mapType, double lat, int z);
 
+    /// True for providers whose tiles are indexed on a GCJ-02 grid (AMap)
+    static bool isGcj02MapType(QStringView mapType);
+
+    /// Region tile count and range. The bounds are WGS-84; for a GCJ-02 provider they
+    /// are converted to GCJ-02 before the range is computed, so the tiles cover the region.
     static QGCTileSet getTileCount(int zoom, double topleftLon, double topleftLat, double bottomRightLon, double bottomRightLat, QStringView mapType);
 
     static const QList<std::shared_ptr<const MapProvider>>& getProviders() { return _providers; }

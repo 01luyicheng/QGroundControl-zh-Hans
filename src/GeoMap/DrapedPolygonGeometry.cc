@@ -21,14 +21,14 @@ constexpr double kDrapedBoundsMargin = 1.0;
 
 /// Each vertex is the copy nearest to the one before it, the first to referenceX when there is one: an edge takes
 /// the short way, over the antimeridian when that is nearer
-QList<QPointF> worldRing(const QVariantList& coordinates, std::optional<double> referenceX = std::nullopt)
+QList<QPointF> worldRing(const GeoScene* scene, const QVariantList& coordinates, std::optional<double> referenceX = std::nullopt)
 {
     QList<QPointF> ring;
     ring.reserve(coordinates.size());
     for (const QVariant& variant : coordinates) {
         const QGeoCoordinate coordinate = variant.value<QGeoCoordinate>();
         if (coordinate.isValid()) {
-            QPointF world = TileMath::geoToWorld(coordinate);
+            QPointF world = scene ? scene->projectedWorldFor(coordinate) : TileMath::geoToWorld(coordinate);
             if (referenceX) {
                 world.setX(TileMath::unwrapWorldX(world.x(), *referenceX));
             }
@@ -59,12 +59,18 @@ void DrapedPolygonGeometry::setScene(GeoScene* scene)
     if (_scene) {
         // verticalScale follows the origin latitude, so z offsets drift on re-anchor
         connect(_scene, &GeoScene::sceneOriginChanged, this, [this] { _scheduleRebuild(); });
+        // The vertices' world grid follows the display datum (GCJ-02 for AMap)
+        connect(_scene, &GeoScene::datumChanged, this, [this] {
+            _updateRings();
+            _scheduleRebuild();
+        });
         connect(_scene, &QObject::destroyed, this, [this] {
             _scene = nullptr;
             emit sceneChanged();
             _scheduleRebuild();
         });
     }
+    _updateRings();
     emit sceneChanged();
     _scheduleRebuild();
 }
@@ -135,10 +141,10 @@ void DrapedPolygonGeometry::setHoles(const QVariantList& holes)
 
 void DrapedPolygonGeometry::_updateRings()
 {
-    _ring = worldRing(_coordinates);
+    _ring = worldRing(_scene, _coordinates);
     _holeRings.clear();
     for (const QVariant& hole : std::as_const(_holes)) {
-        _holeRings.append(worldRing(hole.toList(), _ring.isEmpty() ? std::nullopt : std::optional(_ring.first().x())));
+        _holeRings.append(worldRing(_scene, hole.toList(), _ring.isEmpty() ? std::nullopt : std::optional(_ring.first().x())));
     }
 }
 
@@ -260,7 +266,7 @@ void DrapedPolygonGeometry::_updateOutline(bool hasPolygon)
                 haveStart = true;
                 startOffsetX = vertex.x - _anchorWorld.x();
             }
-            QGeoCoordinate coordinate = TileMath::worldToGeo(QPointF(vertex.x, vertex.y));
+            QGeoCoordinate coordinate = _scene ? _scene->coordinateForWorld(QPointF(vertex.x, vertex.y)) : TileMath::worldToGeo(QPointF(vertex.x, vertex.y));
             coordinate.setAltitude(vertex.z);
             outline.append(QVariant::fromValue(coordinate));
         }
@@ -312,7 +318,7 @@ void DrapedPolygonGeometry::_rebuild()
 
     QGeoCoordinate anchor;
     if (hasPolygon) {
-        anchor = TileMath::worldToGeo(_anchorWorld);
+        anchor = _scene->coordinateForWorld(_anchorWorld);
         anchor.setAltitude(_anchorHeight);
     }
     // Published before the outline, so its FlightPathGeometry re-anchors before taking the new path

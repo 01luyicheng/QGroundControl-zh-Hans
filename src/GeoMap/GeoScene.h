@@ -11,13 +11,14 @@
 
 #include <QtCore/QObject>
 #include <QtCore/QPointF>
+#include <QtCore/QString>
 #include <QtCore/QVariant>
 #include <QtCore/qnumeric.h>
 #include <QtGui/QVector3D>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class GeoMapCamera;
+#include "GeoMapCamera.h"
 
 Q_MOC_INCLUDE("GeoMapCamera.h")
 
@@ -38,6 +39,7 @@ class GeoScene : public QObject
 
     // clang-format off
     Q_PROPERTY(GeoMapCamera* camera        READ camera        WRITE setCamera       NOTIFY cameraChanged)
+    Q_PROPERTY(QString       mapType       READ mapType       WRITE setMapType      NOTIFY mapTypeChanged)
     Q_PROPERTY(QPointF       sceneOrigin   READ sceneOrigin                         NOTIFY sceneOriginChanged)
     Q_PROPERTY(qreal         verticalScale READ verticalScale                       NOTIFY sceneOriginChanged)
     Q_PROPERTY(qreal         terrainScale  READ terrainScale  WRITE setTerrainScale NOTIFY terrainScaleChanged)
@@ -49,9 +51,26 @@ public:
 
     static constexpr double kReanchorDistance = 50000.0;  ///< scene-origin re-anchor threshold (m)
 
+    /// Horizontal datum of the world grid the displayed map imagery is indexed on.
+    /// Geographic inputs and outputs of this class and its items stay WGS-84; AMap
+    /// ("AMap Road", "AMap Satellite", ...) serves GCJ-02 tiles, so its world grid is
+    /// shifted by the GCJ-02 offset. The datum is per scene: other providers and the
+    /// terrain data keep WGS-84.
+    using Datum = GeoMapCamera::Datum;
+
     GeoMapCamera* camera() const { return _camera; }
 
     void setCamera(GeoMapCamera* camera);
+
+    /// Imagery provider string as GeoMap's mapType ("<Provider> <Type>"), e.g. "AMap Road",
+    /// "AMap Satellite" or "TianDiTu Satellite". Selects the display datum.
+    QString mapType() const { return _mapType; }
+
+    void setMapType(const QString& mapType);
+
+    Datum datum() const { return _datum; }
+
+    Q_INVOKABLE bool isGcj02() const { return _datum == Datum::Gcj02; }
 
     /// Until a camera anchors the scene, the origin is the mercator origin
     /// (0, 0): results stay well-defined but are not precision-safe far from
@@ -83,8 +102,17 @@ public:
     /// coordinate across the antimeridian from the view lands next to it rather than a world away.
     QPointF nearestWorld(const QPointF& world) const;
 
-    /// nearestWorld of a geographic coordinate
+    /// nearestWorld of a geographic coordinate on the scene's datum grid
     QPointF worldFor(const QGeoCoordinate& coordinate) const;
+
+    /// The coordinate's world point on the scene's datum grid (WGS-84, or GCJ-02 for AMap),
+    /// before the scene's east-west unwrapping: for geometry built in world meters that
+    /// must land on the same tile grid the rendered surface uses.
+    QPointF projectedWorldFor(const QGeoCoordinate& coordinate) const;
+
+    /// WGS-84 coordinate of a world point on the scene's datum grid: the inverse of
+    /// projectedWorldFor (worldToGeo, then GCJ-02 to WGS-84 for AMap).
+    QGeoCoordinate coordinateForWorld(const QPointF& displayWorld) const;
 
     /// Scene position for a geographic coordinate (double math internally;
     /// once a camera has anchored the origin the result is origin-relative
@@ -110,6 +138,9 @@ public:
 
 signals:
     void cameraChanged();
+    void mapTypeChanged();
+    /// The display datum changed (mapType switched between GCJ-02 and WGS-84 providers)
+    void datumChanged();
     void sceneOriginChanged();
     void terrainScaleChanged();
     void content3DChanged();
@@ -119,6 +150,8 @@ private slots:
 
 private:
     GeoMapCamera* _camera = nullptr;
+    QString _mapType;
+    Datum _datum = Datum::Wgs84;
     QPointF _origin;
     bool _originSet = false;
     qreal _terrainScale = 0.0;

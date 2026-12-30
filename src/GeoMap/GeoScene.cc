@@ -12,14 +12,52 @@
 #include <cmath>
 
 #include "GeoMapCamera.h"
+#include "Geodesy.h"
 #include "QGCLoggingCategory.h"
 #include "TileMath.h"
 
 QGC_LOGGING_CATEGORY(GeoMapGeoSceneLog, "GeoMap.GeoScene")
 
+namespace {
+
+/// Providers whose tiles are indexed in GCJ-02 ("Mars coordinates")
+bool providerUsesGcj02(const QString& mapType)
+{
+    return mapType.startsWith(QStringLiteral("AMap"), Qt::CaseInsensitive);
+}
+
+}  // namespace
+
 GeoScene::GeoScene(QObject* parent)
     : QObject(parent)
 {}
+
+void GeoScene::setMapType(const QString& mapType)
+{
+    if (mapType == _mapType) {
+        return;
+    }
+    _mapType = mapType;
+    const Datum datum = providerUsesGcj02(_mapType) ? Datum::Gcj02 : Datum::Wgs84;
+    const bool datumChangedNow = (datum != _datum);
+    _datum = datum;
+    qCDebug(GeoMapGeoSceneLog) << "mapType" << _mapType << "datum" << (isGcj02() ? "GCJ-02" : "WGS-84");
+    emit mapTypeChanged();
+    if (!datumChangedNow) {
+        return;
+    }
+    if (_camera) {
+        // The camera's world grid changes with the datum while its logical center holds
+        _camera->setDatum(_datum);
+        if (_camera->isPositioned()) {
+            // The old scene origin is on the previous datum's grid: anchor on the new one
+            _origin = _camera->centerWorld();
+            _originSet = true;
+            emit sceneOriginChanged();
+        }
+    }
+    emit datumChanged();
+}
 
 void GeoScene::setCamera(GeoMapCamera* camera)
 {
@@ -34,6 +72,8 @@ void GeoScene::setCamera(GeoMapCamera* camera)
     _originSet = false;  // new camera anchors fresh; a stale origin breaks float precision silently
 
     if (_camera) {
+        // Match the camera's world grid to this scene's datum before reading its center
+        _camera->setDatum(_datum);
         connect(_camera, &GeoMapCamera::centerChanged, this, &GeoScene::_maybeReanchor);
         connect(_camera, &QObject::destroyed, this, [this] {
             _camera = nullptr;
@@ -88,9 +128,21 @@ QPointF GeoScene::nearestWorld(const QPointF& world) const
     return QPointF(TileMath::unwrapWorldX(world.x(), _origin.x()), world.y());
 }
 
+QPointF GeoScene::projectedWorldFor(const QGeoCoordinate& coordinate) const
+{
+    const QGeoCoordinate displayCoordinate = isGcj02() ? Geodesy::wgs84ToGcj02(coordinate) : coordinate;
+    return TileMath::geoToWorld(displayCoordinate);
+}
+
 QPointF GeoScene::worldFor(const QGeoCoordinate& coordinate) const
 {
-    return nearestWorld(TileMath::geoToWorld(coordinate));
+    return nearestWorld(projectedWorldFor(coordinate));
+}
+
+QGeoCoordinate GeoScene::coordinateForWorld(const QPointF& displayWorld) const
+{
+    const QGeoCoordinate displayCoordinate = TileMath::worldToGeo(displayWorld);
+    return isGcj02() ? Geodesy::gcj02ToWgs84(displayCoordinate) : displayCoordinate;
 }
 
 QVector3D GeoScene::scenePositionFor(const QGeoCoordinate& coordinate) const

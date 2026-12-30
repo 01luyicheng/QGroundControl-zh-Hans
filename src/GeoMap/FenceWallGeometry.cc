@@ -45,6 +45,8 @@ void FenceWallGeometry::setScene(GeoScene* scene)
     if (_scene) {
         // verticalScale follows the origin latitude, so z offsets drift on re-anchor
         connect(_scene, &GeoScene::sceneOriginChanged, this, &FenceWallGeometry::_scheduleRebuild);
+        // The ring's world grid follows the display datum (GCJ-02 for AMap)
+        connect(_scene, &GeoScene::datumChanged, this, &FenceWallGeometry::_scheduleRebuild);
         connect(_scene, &QObject::destroyed, this, [this] {
             _scene = nullptr;
             emit sceneChanged();
@@ -147,10 +149,10 @@ void FenceWallGeometry::_rebuild()
     points.append(points.first());  // close the ring
 
     const QGeoCoordinate& anchor = points.first();
-    const double anchorTerrain = _terrainHeight(anchor);
+    const QPointF anchorWorld = _scene->projectedWorldFor(anchor);
+    const double anchorTerrain = _terrainHeightAtWorld(anchorWorld);
     _setAnchorCoordinate(QGeoCoordinate(anchor.latitude(), anchor.longitude(), anchorTerrain));
 
-    const QPointF anchorWorld = TileMath::geoToWorld(anchor);
     const double verticalScale = _scene->verticalScale();
     const float wallHeight = static_cast<float>(_heightAglMeters * verticalScale);
 
@@ -161,13 +163,13 @@ void FenceWallGeometry::_rebuild()
     QVector3D maxBounds;
     double previousWorldX = anchorWorld.x();
     for (qsizetype i = 0; i < points.size(); i++) {
-        const QPointF world = TileMath::geoToWorld(points[i]);
+        const QPointF world = _scene->projectedWorldFor(points[i]);
         // The copy nearest to the point before: a fence over the antimeridian carries on across it
         const double worldX = TileMath::unwrapWorldX(world.x(), previousWorldX);
         previousWorldX = worldX;
         const float x = static_cast<float>(worldX - anchorWorld.x());
         const float y = static_cast<float>(world.y() - anchorWorld.y());
-        const float zBottom = static_cast<float>((_terrainHeight(points[i]) - anchorTerrain) * verticalScale);
+        const float zBottom = static_cast<float>((_terrainHeightAtWorld(QPointF(worldX, world.y())) - anchorTerrain) * verticalScale);
         *vertex++ = x;
         *vertex++ = y;
         *vertex++ = zBottom;
@@ -194,12 +196,14 @@ void FenceWallGeometry::_rebuild()
     update();
 }
 
-double FenceWallGeometry::_terrainHeight(const QGeoCoordinate& coordinate) const
+double FenceWallGeometry::_terrainHeightAtWorld(const QPointF& world) const
 {
     if (!_surfaceModel) {
         return 0.0;
     }
-    const double height = _surfaceModel->terrainHeightAt(coordinate);
+    // The rendered surface is meshed on the scene's datum grid: ask the field at the
+    // world position itself, so the wall drapes over the mesh the user sees
+    const double height = _surfaceModel->terrainHeightAt(TileMath::worldToGeo(world));
     return std::isfinite(height) ? height : 0.0;
 }
 

@@ -15,4 +15,11 @@ private slots:
     void _screenPositionFor();
     void _centerElevationInMeters();
     void _solveRoundTrip();
+    void _mapTypeSelectsDatum();
+    void _amapWorldForMatchesGcj02Projection();
+    void _wgsMapTypeHasNoOffset();
+    void _amapOverlayShiftIsHundredsOfMeters();
+    void _cameraRoundTripInAmap();
+    void _datumSwitchReprojectsKeepsCenter();
+    void _scenesAreIndependent();
 };

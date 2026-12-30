@@ -7,6 +7,7 @@
 #include <QtCore/QRectF>
 #include <QtCore/QtMath>
 
+#include "Geodesy.h"
 #include "QGCLoggingCategory.h"
 #include "TileMath.h"
 
@@ -117,9 +118,40 @@ GeoMapCamera::GeoMapCamera(QObject* parent)
     : QObject(parent)
 {}
 
+QGeoCoordinate GeoMapCamera::_toDisplayCoordinate(const QGeoCoordinate& wgs84) const
+{
+    return isGcj02() ? Geodesy::wgs84ToGcj02(wgs84) : wgs84;
+}
+
+QGeoCoordinate GeoMapCamera::_toWgs84Coordinate(const QGeoCoordinate& display) const
+{
+    return isGcj02() ? Geodesy::gcj02ToWgs84(display) : display;
+}
+
+void GeoMapCamera::setDatum(Datum datum)
+{
+    if (datum == _datum) {
+        return;
+    }
+    // The logical center is WGS-84: its world point changes grid with the datum
+    const QGeoCoordinate logicalCenter = center();
+    _datum = datum;
+    if (_positioned && logicalCenter.isValid()) {
+        const double half = TileMath::worldSize() / 2.0;
+        const QPointF world = _nearestWorld(TileMath::geoToWorld(_toDisplayCoordinate(logicalCenter)), _centerWorld.x());
+        _centerWorld = QPointF(world.x(), std::clamp(world.y(), -half, half));
+        // Gesture anchors are in the previous datum's world grid
+        _panAnchorWorld.reset();
+        _orbitAnchorWorld.reset();
+        _lookCameraGround.reset();
+        emit centerChanged();
+        emit scenePoseChanged();
+    }
+}
+
 QGeoCoordinate GeoMapCamera::center() const
 {
-    return TileMath::worldToGeo(_centerWorld);
+    return _toWgs84Coordinate(TileMath::worldToGeo(_centerWorld));
 }
 
 void GeoMapCamera::setCenter(const QGeoCoordinate& center)
@@ -127,7 +159,7 @@ void GeoMapCamera::setCenter(const QGeoCoordinate& center)
     if (!center.isValid()) {
         return;
     }
-    _setCenterWorld(_nearestWorld(TileMath::geoToWorld(center), _centerWorld.x()));
+    _setCenterWorld(_nearestWorld(TileMath::geoToWorld(_toDisplayCoordinate(center)), _centerWorld.x()));
 }
 
 QPointF GeoMapCamera::_nearestWorld(const QPointF& world, double referenceX) const
@@ -347,7 +379,7 @@ QGeoCoordinate GeoMapCamera::coordinateAtScreenPoint(const QPointF& screenPos, d
     if (!hit) {
         return QGeoCoordinate();
     }
-    return TileMath::worldToGeo(*hit);
+    return _toWgs84Coordinate(TileMath::worldToGeo(*hit));
 }
 
 std::optional<QPointF> GeoMapCamera::groundPointCapped(const QPointF& screenPos, double maxRange) const
@@ -477,8 +509,9 @@ QGeoCoordinate GeoMapCamera::centerForCoordinateAtScreenPoint(const QGeoCoordina
     }
 
     const QPointF hit(ray.origin.x + (s * ray.dir.x), ray.origin.y + (s * ray.dir.y));
-    const QPointF delta = _nearestWorld(TileMath::geoToWorld(coordinate), hit.x()) - hit;
-    return TileMath::worldToGeo(_centerWorld + delta);
+    const QPointF coordinateWorld = TileMath::geoToWorld(_toDisplayCoordinate(coordinate));
+    const QPointF delta = _nearestWorld(coordinateWorld, hit.x()) - hit;
+    return _toWgs84Coordinate(TileMath::worldToGeo(_centerWorld + delta));
 }
 
 void GeoMapCamera::fitToRegion(const QGeoRectangle& region)
@@ -487,8 +520,8 @@ void GeoMapCamera::fitToRegion(const QGeoRectangle& region)
         return;
     }
 
-    QPointF topLeft = TileMath::geoToWorld(region.topLeft());
-    QPointF bottomRight = TileMath::geoToWorld(region.bottomRight());
+    QPointF topLeft = TileMath::geoToWorld(_toDisplayCoordinate(region.topLeft()));
+    QPointF bottomRight = TileMath::geoToWorld(_toDisplayCoordinate(region.bottomRight()));
     if (bottomRight.x() < topLeft.x()) {
         bottomRight.rx() += TileMath::worldSize();  // the region is over the antimeridian
     }
@@ -544,7 +577,7 @@ double GeoMapCamera::distanceToFitPoint(const QGeoCoordinate& coordinate, double
     }
 
     // Backing away changes only depth. Solve the perspective divide for the two edges facing the point.
-    const auto world = _nearestWorld(TileMath::geoToWorld(coordinate), _centerWorld.x());
+    const auto world = _nearestWorld(TileMath::geoToWorld(_toDisplayCoordinate(coordinate)), _centerWorld.x());
     const auto point = worldToCameraSpace(_centerWorld, _heading, _tilt, 0, _centerElevation, world, worldZ);
     const double width = point.x < 0 ? center.x() - bounds.left() : bounds.right() - center.x();
     const double height = point.y < 0 ? bounds.bottom() - center.y() : center.y() - bounds.top();

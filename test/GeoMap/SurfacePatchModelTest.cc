@@ -684,4 +684,60 @@ void SurfacePatchModelTest::_surfacePickZeroZScaleMatchesPlanePick()
     QCOMPARE_LT(groundDistance(TileMath::geoToWorld(pick), TileMath::geoToWorld(plane)), 0.01);
 }
 
+void SurfacePatchModelTest::_terrainQueriesIgnoreDatum()
+{
+    // Chinese location: the AMap display grid is offset by hundreds of meters from WGS-84
+    const QGeoCoordinate jinhua(29.0208, 119.4375, 0.0);
+    GeoMapCamera camera;
+    GeoScene scene;
+    SurfacePatchModel model;
+    setupCamera(camera, jinhua);
+    scene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    attach(model, scene, camera);
+
+    // Terrain data is keyed and queried in WGS-84, independent of the display datum
+    const TileMath::TileKey key = TileMath::tileForWorld(TileMath::geoToWorld(jinhua), 10);
+    QVERIFY(model.heightField()->insertTile(key, uniformGrid(123.0f)));
+    const double wgsRendered = model.terrainHeightAt(jinhua);
+    const double wgsData = model.terrainDataHeightAt(jinhua);
+    QCOMPARE_LT(std::abs(wgsRendered - 123.0), 1e-3);
+    QCOMPARE_LT(std::abs(wgsData - 123.0), 1e-3);
+
+    // Switching the imagery to AMap (GCJ-02) leaves WGS-84 terrain queries unchanged
+    scene.setMapType(QStringLiteral("AMap Road"));
+    model.drainUpdates();
+    QCOMPARE_LT(std::abs(model.terrainHeightAt(jinhua) - wgsRendered), 1e-9);
+    QCOMPARE_LT(std::abs(model.terrainDataHeightAt(jinhua) - wgsData), 1e-9);
+
+    // And back to a WGS-84 provider: still the same answer
+    scene.setMapType(QStringLiteral("TianDiTu Satellite"));
+    model.drainUpdates();
+    QCOMPARE_LT(std::abs(model.terrainHeightAt(jinhua) - wgsRendered), 1e-9);
+    QCOMPARE_LT(std::abs(model.terrainDataHeightAt(jinhua) - wgsData), 1e-9);
+}
+
+void SurfacePatchModelTest::_surfacePickReturnsWgs84InAmap()
+{
+    const QGeoCoordinate jinhua(29.0208, 119.4375, 0.0);
+    GeoMapCamera camera;
+    GeoScene scene;
+    SurfacePatchModel model;
+    setupCamera(camera, jinhua);
+    scene.setMapType(QStringLiteral("AMap Road"));
+    attach(model, scene, camera);
+
+    const QPointF screenPos(250, 450);
+    const QGeoCoordinate pick = model.surfaceCoordinateAtScreenPoint(&camera, screenPos, 1.0);
+    QVERIFY(pick.isValid());
+    // The flat surface pick agrees with the camera's WGS-84 pick
+    const QGeoCoordinate plane = camera.coordinateAtScreenPoint(screenPos);
+    QVERIFY(plane.isValid());
+    QCOMPARE_LT(pick.distanceTo(plane), 1.0);
+
+    // The returned coordinate is WGS-84: projecting it through the scene lands on the clicked pixel
+    const auto roundTrip = camera.worldToScreen(scene.worldFor(pick), 0.0);
+    QVERIFY(roundTrip.has_value());
+    QCOMPARE_LT(std::hypot(roundTrip->x() - screenPos.x(), roundTrip->y() - screenPos.y()), 0.5);
+}
+
 UT_REGISTER_TEST(SurfacePatchModelTest)

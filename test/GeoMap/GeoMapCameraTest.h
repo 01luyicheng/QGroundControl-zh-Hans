@@ -43,4 +43,5 @@ private slots:
     void _modeSwitch();
     void _tiltLockedIn2D();
     void _scenePose();
+    void _datumSwitchKeepsLogicalCenter();
 };

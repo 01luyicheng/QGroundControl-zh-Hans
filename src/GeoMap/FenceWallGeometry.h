@@ -11,6 +11,7 @@
 
 #include <QtCore/QByteArray>
 #include <QtCore/QList>
+#include <QtCore/QPointF>
 #include <QtCore/QVariantList>
 #include <QtGui/QVector3D>
 #include <QtPositioning/QGeoCoordinate>
@@ -87,7 +88,8 @@ private:
     /// Coalesces rebuild triggers (terrain tiles arrive in bursts) into one
     /// rebuild per event-loop turn
     void _scheduleRebuild();
-    double _terrainHeight(const QGeoCoordinate& coordinate) const;
+    /// Terrain height at a world position on the scene's datum grid (matches the meshed surface)
+    double _terrainHeightAtWorld(const QPointF& world) const;
     void _setAnchorCoordinate(const QGeoCoordinate& anchorCoordinate);
 
     GeoScene* _scene = nullptr;

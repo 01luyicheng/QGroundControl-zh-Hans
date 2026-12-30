@@ -29,4 +29,6 @@ private slots:
     void _surfaceHidesPointBehindIt();
     void _surfacePickSkyInvalid();
     void _surfacePickZeroZScaleMatchesPlanePick();
+    void _terrainQueriesIgnoreDatum();
+    void _surfacePickReturnsWgs84InAmap();
 };
