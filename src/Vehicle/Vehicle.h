@@ -13,6 +13,7 @@
 #include <QtCore/QTime>
 #include <QtCore/QTimer>
 #include <QtCore/QVariantList>
+#include <QtCore/QVariantMap>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -214,6 +215,7 @@ public:
     Q_PROPERTY(bool           sub                                  READ sub                                                           NOTIFY vehicleTypeChanged)
     Q_PROPERTY(QString        prearmError                          READ prearmError                          WRITE setPrearmError     NOTIFY prearmErrorChanged)
     Q_PROPERTY(QString        prearmErrorDisplayText               READ prearmErrorDisplayText               NOTIFY prearmErrorChanged)
+    Q_PROPERTY(QVariantMap    prearmErrorAdvice                    READ prearmErrorAdvice                    NOTIFY prearmErrorChanged)
     Q_PROPERTY(int            sensorsPresentBits                   READ sensorsPresentBits                                            NOTIFY sensorsPresentBitsChanged)
     Q_PROPERTY(int            sensorsEnabledBits                   READ sensorsEnabledBits                                            NOTIFY sensorsEnabledBitsChanged)
     Q_PROPERTY(int            sensorsHealthBits                    READ sensorsHealthBits                                             NOTIFY sensorsHealthBitsChanged)
@@ -486,6 +488,7 @@ public:
 
     QString prearmError() const { return _prearmError; }
     QString prearmErrorDisplayText() const;
+    QVariantMap prearmErrorAdvice() const;
     void setPrearmError(const QString& prearmError);
 
     QmlObjectListModel* cameraTriggerPoints();
@@ -1270,7 +1273,7 @@ signals:
 private slots:
     void _onStatusTextFromEvent(uint8_t compid, int severity, const QString& text, const QString& description);
     void _textMessageReceived(MAV_COMPONENT componentid, MAV_SEVERITY severity, QString text, QString description);
-    void _errorMessageReceived(QString message);
+    void _errorMessageReceived(QString message, QString rawText);
 
 private:
     void _createStatusTextHandler();

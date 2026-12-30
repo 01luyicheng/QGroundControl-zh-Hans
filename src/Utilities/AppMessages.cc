@@ -6,17 +6,17 @@
 
 namespace QGC {
 
-void showAppMessage(const QString& message, const QString& title)
+void showAppMessage(const QString& message, const QString& title, const QString& rawMessage)
 {
     if (auto* const app = qgcApp()) {
-        app->showAppMessage(message, title);
+        app->showAppMessage(message, title, rawMessage);
     }
 }
 
-void showCriticalVehicleMessage(const QString& message)
+void showCriticalVehicleMessage(const QString& message, const QString& rawMessage)
 {
     if (auto* const app = qgcApp()) {
-        app->showCriticalVehicleMessage(message);
+        app->showCriticalVehicleMessage(message, rawMessage);
     }
 }
 

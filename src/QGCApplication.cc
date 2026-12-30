@@ -7,6 +7,7 @@
 #include <QtCore/QMetaMethod>
 #include <QtCore/QMetaObject>
 #include <QtCore/QStandardPaths>
+#include <QtCore/QVariantMap>
 #include <QtCore/private/qthread_p.h>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QIcon>
@@ -21,6 +22,7 @@
 #include "AppSettings.h"
 #include "AudioOutput.h"
 #include "ColoredSvgImageProvider.h"
+#include "ErrorAdviceTranslator.h"
 #include "FollowMe.h"
 #include "GPSManager.h"
 #include "GraphicsSetup.h"
@@ -245,6 +247,9 @@ void QGCApplication::setLanguage()
     // Same language gate for the zh-Hans parameter description dictionary.
     ParamZhTranslator::setLocale(_locale);
 
+    // Same language gate for the zh-Hans error troubleshooting advice table.
+    ErrorAdviceTranslator::setLocale(_locale);
+
     emit languageChanged(_locale);
 }
 
@@ -449,18 +454,21 @@ QObject* QGCApplication::_rootQmlObject()
     return nullptr;
 }
 
-void QGCApplication::showCriticalVehicleMessage(const QString& message)
+void QGCApplication::showCriticalVehicleMessage(const QString& message, const QString& rawMessage)
 {
     // PreArm messages are handled by Vehicle and shown in Map
     if (message.startsWith(QStringLiteral("PreArm")) || message.startsWith(QStringLiteral("preflight"), Qt::CaseInsensitive)) {
         return;
     }
 
+    const QVariantMap advice = ErrorAdviceTranslator::adviceFor(rawMessage.isEmpty() ? message : rawMessage);
+
     QObject* const rootQmlObject = _rootQmlObject();
     if (rootQmlObject && _showErrorsInToolbar) {
         QVariant varReturn;
         QVariant varMessage = QVariant::fromValue(message);
-        QMetaObject::invokeMethod(rootQmlObject, "showCriticalVehicleMessage", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, varMessage));
+        QVariant varAdvice = QVariant::fromValue(advice);
+        QMetaObject::invokeMethod(rootQmlObject, "showCriticalVehicleMessage", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, varMessage), Q_ARG(QVariant, varAdvice));
     } else if (QGC::runningUnitTests() || !_showErrorsInToolbar) {
         // Unit tests can run without UI
         qCDebug(QGCApplicationLog) << "QGCApplication::showCriticalVehicleMessage unittest" << message;
@@ -469,9 +477,10 @@ void QGCApplication::showCriticalVehicleMessage(const QString& message)
     }
 }
 
-void QGCApplication::showAppMessage(const QString& message, const QString& title)
+void QGCApplication::showAppMessage(const QString& message, const QString& title, const QString& rawMessage)
 {
     const QString dialogTitle = title.isEmpty() ? applicationName() : title;
+    const QVariantMap advice = ErrorAdviceTranslator::adviceFor(rawMessage.isEmpty() ? message : rawMessage);
 
     if (QGC::runningUnitTests()) {
         // Logged under QGCAppMessageLog so tests can assert expected dialogs via
@@ -490,10 +499,12 @@ void QGCApplication::showAppMessage(const QString& message, const QString& title
     if (rootQmlObject) {
         QVariant varReturn;
         QVariant varMessage = QVariant::fromValue(message);
-        QMetaObject::invokeMethod(rootQmlObject, "_showMessageDialog", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, dialogTitle), Q_ARG(QVariant, varMessage));
+        QVariant varAdvice = QVariant::fromValue(advice);
+        QMetaObject::invokeMethod(
+            rootQmlObject, "_showMessageDialog", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, dialogTitle), Q_ARG(QVariant, varMessage), Q_ARG(QVariant, varAdvice));
     } else {
         // UI isn't ready yet
-        _delayedAppMessages.append(QPair<QString, QString>(dialogTitle, message));
+        _delayedAppMessages.append({dialogTitle, message, rawMessage});
         QTimer::singleShot(200, this, &QGCApplication::_showDelayedAppMessages);
     }
 }
@@ -519,8 +530,8 @@ void QGCApplication::showRebootAppMessage(const QString& message, const QString&
 void QGCApplication::_showDelayedAppMessages()
 {
     if (_rootQmlObject()) {
-        for (const QPair<QString, QString>& appMsg : _delayedAppMessages) {
-            showAppMessage(appMsg.second, appMsg.first);
+        for (const DelayedAppMessage& appMsg : _delayedAppMessages) {
+            showAppMessage(appMsg.message, appMsg.title, appMsg.rawMessage);
         }
         _delayedAppMessages.clear();
     } else {

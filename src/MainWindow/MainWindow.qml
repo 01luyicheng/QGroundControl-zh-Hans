@@ -182,14 +182,14 @@ ApplicationWindow {
     //-------------------------------------------------------------------------
     //-- Global simple message dialog
 
-    function _showMessageDialogWorker(owner, dialogTitle, dialogText, buttons = Dialog.Ok, acceptFunction = null, closeFunction = null, bypassNavigationCheck = false) {
-        let dialog = simpleMessageDialogComponent.createObject(owner, { title: dialogTitle, text: dialogText, buttons: buttons, acceptFunction: acceptFunction, closeFunction: closeFunction, bypassNavigationCheck: bypassNavigationCheck })
+    function _showMessageDialogWorker(owner, dialogTitle, dialogText, buttons = Dialog.Ok, acceptFunction = null, closeFunction = null, bypassNavigationCheck = false, errorAdvice = undefined) {
+        let dialog = simpleMessageDialogComponent.createObject(owner, { title: dialogTitle, text: dialogText, buttons: buttons, acceptFunction: acceptFunction, closeFunction: closeFunction, bypassNavigationCheck: bypassNavigationCheck, errorAdvice: errorAdvice })
         dialog.open()
     }
 
     // This variant is only meant to be called by QGCApplication
-    function _showMessageDialog(dialogTitle, dialogText) {
-        _showMessageDialogWorker(mainWindow, dialogTitle, dialogText)
+    function _showMessageDialog(dialogTitle, dialogText, errorAdvice = undefined) {
+        _showMessageDialogWorker(mainWindow, dialogTitle, dialogText, Dialog.Ok, null, null, false, errorAdvice)
     }
 
     Connections {
@@ -542,7 +542,7 @@ ApplicationWindow {
     //-------------------------------------------------------------------------
     //-- Critical Vehicle Message Popup
 
-    function showCriticalVehicleMessage(message) {
+    function showCriticalVehicleMessage(message, errorAdvice = undefined) {
         if (suppressCriticalVehicleMessages) {
             return
         }
@@ -558,6 +558,7 @@ ApplicationWindow {
             }
         } else {
             criticalVehicleMessagePopup.criticalVehicleMessage      = message
+            criticalVehicleMessagePopup.errorAdvice                 = errorAdvice
             criticalVehicleMessagePopup.shownMessageCount           = 1
             criticalVehicleMessagePopup.additionalCriticalMessagesReceived = false
             criticalVehicleMessagePopup.open()
@@ -571,13 +572,14 @@ ApplicationWindow {
         y:                  ScreenTools.toolbarHeight + ScreenTools.defaultFontPixelHeight - topInset
         x:                  Math.round((mainWindow.width - width) * 0.5)
         width:              mainWindow.width  * 0.55
-        height:             criticalVehicleMessageText.contentHeight + _chromeHeight
+        height:             criticalMessageColumn.height + _chromeHeight
         topInset:           vehicleWarningHeading.height / 2
         topPadding:         padding + topInset
         modal:              false
         closePolicy:        Popup.CloseOnPressOutside
 
         property alias  criticalVehicleMessage:             criticalVehicleMessageText.text
+        property var    errorAdvice:                        ({})
         property bool   additionalCriticalMessagesReceived: false
         property int    shownMessageCount:                  0
         readonly property int maxShownMessages:             5
@@ -591,7 +593,7 @@ ApplicationWindow {
             }
             const previousMessages = criticalVehicleMessage
             criticalVehicleMessage += "<br/>" + message
-            if (criticalVehicleMessageText.contentHeight + _chromeHeight > _maxHeight) {
+            if (criticalMessageColumn.height + _chromeHeight > _maxHeight) {
                 criticalVehicleMessage = previousMessages
                 return false
             }
@@ -652,14 +654,27 @@ ApplicationWindow {
             }
         }
 
-        QGCLabel {
-            id:                 criticalVehicleMessageText
-            objectName:         "criticalVehicleMessage_text"
-            width:              criticalVehicleMessagePopup.width - ScreenTools.defaultFontPixelHeight
+        Column {
+            id:                 criticalMessageColumn
             anchors.centerIn:   parent
-            wrapMode:           Text.WordWrap
-            color:              qgcPal.alertText
-            textFormat:         TextEdit.RichText
+            width:              criticalVehicleMessagePopup.width - ScreenTools.defaultFontPixelHeight
+            spacing:            ScreenTools.defaultFontPixelHeight / 2
+
+            QGCLabel {
+                id:                 criticalVehicleMessageText
+                objectName:         "criticalVehicleMessage_text"
+                width:              parent.width
+                wrapMode:           Text.WordWrap
+                color:              qgcPal.alertText
+                textFormat:         TextEdit.RichText
+            }
+
+            ErrorAdviceSection {
+                id:                 criticalAdviceSection
+                objectName:         "criticalVehicleMessage_advice"
+                width:              parent.width
+                advice:             criticalVehicleMessagePopup.errorAdvice
+            }
         }
 
         // Plain close, not acknowledge(): a timeout must not drop the status indicator drawer.

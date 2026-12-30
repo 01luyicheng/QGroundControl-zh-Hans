@@ -17,7 +17,7 @@ class StatusTextHandler;
 class StatusText
 {
 public:
-    StatusText(MAV_COMPONENT componentid, MAV_SEVERITY severity, const QString& text);
+    StatusText(MAV_COMPONENT componentid, MAV_SEVERITY severity, const QString& text, const QString& rawText = QString());
 
     bool severityIsError() const;
     bool severityIsWarning() const;
@@ -25,6 +25,8 @@ public:
     MAV_COMPONENT getComponentID() const { return m_compId; }
     MAV_SEVERITY getSeverity() const { return m_severity; }
     QString getText() const { return m_text; }
+    /// Original firmware text before display translation; used only to look up display advice.
+    QString getRawText() const { return m_rawText; }
     QString getFormattedText() const { return m_formatedText; }
 
     bool isRead() const { return m_read; }
@@ -37,6 +39,7 @@ private:
     MAV_COMPONENT m_compId;
     MAV_SEVERITY m_severity;
     QString m_text;
+    QString m_rawText;
     QString m_formatedText;
     bool m_read = false;
 };
@@ -50,7 +53,7 @@ public:
     ~StatusTextHandler();
 
     void mavlinkMessageReceived(const mavlink_message_t& message);
-    void handleHTMLEscapedTextMessage(MAV_COMPONENT componentid, MAV_SEVERITY severity, const QString& text, const QString& description);
+    void handleHTMLEscapedTextMessage(MAV_COMPONENT componentid, MAV_SEVERITY severity, const QString& text, const QString& description, const QString& rawText = QString());
 
     void clearMessages();
     void markAllRead();
@@ -83,7 +86,7 @@ signals:
     void hasUnreadMessagesChanged();
     void unreadMessageCountChanged();
     void formattedMessagesChanged();
-    void newErrorMessage(QString message);
+    void newErrorMessage(QString message, QString rawText);
 
 private:
     void _handleStatusText(const mavlink_message_t& message);

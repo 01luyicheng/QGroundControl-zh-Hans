@@ -30,10 +30,11 @@ void appendMissingChunk(QList<std::optional<QByteArray>>& chunks)
 
 }  // namespace
 
-StatusText::StatusText(MAV_COMPONENT componentid, MAV_SEVERITY severity, const QString& text)
+StatusText::StatusText(MAV_COMPONENT componentid, MAV_SEVERITY severity, const QString& text, const QString& rawText)
     : m_compId(componentid)
     , m_severity(severity)
     , m_text(text)
+    , m_rawText(rawText)
 {
     // qCDebug(StatusTextHandlerLog) << Q_FUNC_INFO << this;
 }
@@ -160,7 +161,7 @@ void StatusTextHandler::_resetUnreadSeverityCounts()
     }
 }
 
-void StatusTextHandler::handleHTMLEscapedTextMessage(MAV_COMPONENT compId, MAV_SEVERITY severity, const QString& text, const QString& description)
+void StatusTextHandler::handleHTMLEscapedTextMessage(MAV_COMPONENT compId, MAV_SEVERITY severity, const QString& text, const QString& description, const QString& rawText)
 {
     QString htmlText(text);
 
@@ -254,7 +255,7 @@ void StatusTextHandler::handleHTMLEscapedTextMessage(MAV_COMPONENT compId, MAV_S
 
     const QString formatText = QString("<font style=\"%1\">%2[%3 %4] %5: %6%7</font><br/>").arg(style, kUnreadStart, dateString, compString, severityText, htmlText, kUnreadEnd);
 
-    StatusText* const message = new StatusText(compId, severity, text);
+    StatusText* const message = new StatusText(compId, severity, text, rawText);
     message->setFormatedText(formatText);
 
     (void) m_messages.append(message);
@@ -269,7 +270,7 @@ void StatusTextHandler::handleHTMLEscapedTextMessage(MAV_COMPONENT compId, MAV_S
     if (message->severityIsError()) {
         m_unreadCriticalMessageCount++;
         emit unreadCriticalMessageCountChanged();
-        emit newErrorMessage(message->getText());
+        emit newErrorMessage(message->getText(), message->getRawText());
     } else if (message->severityIsWarning()) {
         m_unreadWarningMessageCount++;
         emit unreadWarningMessageCountChanged();

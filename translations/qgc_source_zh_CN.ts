@@ -6716,6 +6716,40 @@ Click Ok to start the auto-tuning process.
     </message>
   </context>
   <context>
+    <name>ErrorAdviceDialog</name>
+    <message>
+      <location filename="../src/QmlControls/ErrorAdviceDialog.qml" line="11"/>
+      <source>Troubleshooting Advice</source>
+      <translation>排查建议</translation>
+    </message>
+  </context>
+  <context>
+    <name>ErrorAdvicePanel</name>
+    <message>
+      <location filename="../src/QmlControls/ErrorAdvicePanel.qml" line="65"/>
+      <source>Related parameters: %1</source>
+      <translation>相关参数：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/ErrorAdvicePanel.qml" line="72"/>
+      <source>References: %1</source>
+      <translation>参考链接：%1</translation>
+    </message>
+  </context>
+  <context>
+    <name>ErrorAdviceSection</name>
+    <message>
+      <location filename="../src/QmlControls/ErrorAdviceSection.qml" line="21"/>
+      <source>Hide Troubleshooting Advice</source>
+      <translation>隐藏排查建议</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/ErrorAdviceSection.qml" line="21"/>
+      <source>Show Troubleshooting Advice</source>
+      <translation>显示排查建议</translation>
+    </message>
+  </context>
+  <context>
     <name>EscIndicator</name>
     <message>
       <location filename="../src/Toolbar/EscIndicator.qml" line="94"/>
@@ -28636,14 +28670,19 @@ If a vehicle still has this key configured, you will no longer be able to commun
   <context>
     <name>VehicleWarnings</name>
     <message>
-      <location filename="../src/FlyView/VehicleWarnings.qml" line="27"/>
+      <location filename="../src/FlyView/VehicleWarnings.qml" line="29"/>
       <source>No GPS Lock for Vehicle</source>
       <translation>载具未获得 GPS 定位</translation>
     </message>
     <message>
-      <location filename="../src/FlyView/VehicleWarnings.qml" line="46"/>
+      <location filename="../src/FlyView/VehicleWarnings.qml" line="48"/>
       <source>The vehicle has failed a pre-arm check. In order to arm the vehicle, resolve the failure.</source>
       <translation>载具未通过解锁前检查。请先解决故障，方可解锁载具。</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/VehicleWarnings.qml" line="55"/>
+      <source>View Troubleshooting Advice</source>
+      <translation>查看排查建议</translation>
     </message>
   </context>
   <context>

@@ -1,0 +1,1791 @@
+{
+  "schema": 1,
+  "locale": "zh_Hans",
+  "note": "本地错误/告警 → 中文排查建议表（80 条）。match.value 优先原样取自 qgroundcontrol/src/MAVLink/statustext_zhHans.json 与 statustext_px4.json；少数 QGC 自身错误串（Comms Lost、Parameter read/write failed、Receiver configuration failed、Mission write failed、Flash failed）不在 STATUSTEXT 语料中，在校验脚本中显式豁免。建议仅用于显示层，不改变飞控/QGC 行为；涉及电池/动力/解锁的建议保持保守。",
+  "entries": [
+    {
+      "id": "prearm_baro_not_healthy",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Baro: not healthy"
+      },
+      "title": "气压计不健康",
+      "severity": "critical",
+      "category": "system",
+      "why": "飞控检测到气压计读数异常或未连接，解锁前检查未通过。",
+      "steps": [
+        "检查气压计是否被遮挡、进水或受热，远离强气流和阳光直射。",
+        "断电重启飞控，在「载具配置 → 传感器」确认气压计状态正常。",
+        "仍报错时在「载具配置 → 传感器」重新校准气压计，并检查飞控板型号与固件是否匹配。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "docs:troubleshooting/prearm"
+      ]
+    },
+    {
+      "id": "prearm_compass_not_calibrated",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Compass not calibrated"
+      },
+      "title": "罗盘未校准",
+      "severity": "critical",
+      "category": "compass",
+      "why": "飞控没有可用的罗盘校准数据，无法信任航向，禁止解锁。",
+      "steps": [
+        "把飞行器移到远离金属、磁铁和钢筋的位置。",
+        "进入「载具配置 → 传感器 → 罗盘」，按提示旋转飞行器完成校准。",
+        "检查外置罗盘的 COMPASS_ORIENT 与飞控 AHRS_ORIENTATION 是否与实际安装方向一致。",
+        "校准完成后重启飞控再解锁。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:COMPASS_ORIENT"
+      ],
+      "relatedParams": [
+        "COMPASS_ORIENT",
+        "AHRS_ORIENTATION",
+        "COMPASS_DEV_ID"
+      ]
+    },
+    {
+      "id": "prearm_compass_cal_running",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Compass calibration running"
+      },
+      "title": "罗盘校准进行中",
+      "severity": "critical",
+      "category": "compass",
+      "why": "罗盘校准正在进行，飞控在完成前不允许解锁。",
+      "steps": [
+        "等待「载具配置 → 传感器 → 罗盘」页面提示校准完成，不要中途断电。",
+        "若长时间卡住，检查旋转动作是否到位、周围是否有强磁干扰。",
+        "仍无进展时取消校准，重启飞控后重新开始，不要在校准中强行解锁。"
+      ],
+      "links": [
+        "docs:setup/sensors"
+      ]
+    },
+    {
+      "id": "prearm_compass_not_found",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: Compass (\\d+) not found$"
+      },
+      "title": "未检测到罗盘",
+      "severity": "critical",
+      "category": "compass",
+      "why": "飞控没有检测到指定编号的罗盘，可能是接线、ID 或驱动问题。",
+      "steps": [
+        "检查罗盘接线和供电，确认插头没有松动或插错总线。",
+        "在「载具配置 → 参数」确认 COMPASS_DEV_ID 等配置与实际设备一致。",
+        "总线罗盘检查 COMPASS_BUS 与固件支持的罗盘驱动，必要时重新扫描或重启。",
+        "使用外置罗盘时确认 COMPASS_ORIENT 与安装方向一致后重新校准。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:COMPASS_DEV_ID"
+      ],
+      "relatedParams": [
+        "COMPASS_DEV_ID",
+        "COMPASS_BUS",
+        "COMPASS_ORIENT"
+      ]
+    },
+    {
+      "id": "prearm_compass_not_healthy",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: Compass (\\d+) not healthy$"
+      },
+      "title": "罗盘状态异常",
+      "severity": "critical",
+      "category": "compass",
+      "why": "指定罗盘读数异常或离线，解锁前检查未通过。",
+      "steps": [
+        "检查罗盘模块接线、供电与附近是否有金属或强磁干扰。",
+        "重启飞控后查看罗盘状态是否恢复。",
+        "在「载具配置 → 传感器 → 罗盘」重新校准；仍失败时检查 COMPASS_DEV_ID 与总线配置。",
+        "外置罗盘确认 COMPASS_ORIENT 方向正确。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:COMPASS_DEV_ID"
+      ]
+    },
+    {
+      "id": "prearm_compass_offsets_high",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Compass offsets too high"
+      },
+      "title": "罗盘偏移量过大",
+      "severity": "critical",
+      "category": "compass",
+      "why": "罗盘校准得到的零偏过大，通常是因为校准环境有磁干扰或安装位置靠近金属/大电流线束。",
+      "steps": [
+        "把飞行器移到远离钢筋、磁铁、扬声器和大电流线束的室外位置。",
+        "在「载具配置 → 传感器 → 罗盘」重新执行校准，旋转时覆盖所有姿态。",
+        "检查罗盘是否被电机或电池线束包围，必要时垫高或改用外置罗盘。",
+        "校准后确认 COMPASS_OFS_X/Y/Z 数值明显下降，再检查解锁提示。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:COMPASS_ORIENT"
+      ],
+      "relatedParams": [
+        "COMPASS_OFS_X",
+        "COMPASS_OFS_Y",
+        "COMPASS_OFS_Z",
+        "COMPASS_ORIENT"
+      ]
+    },
+    {
+      "id": "prearm_compasses_inconsistent",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Compasses inconsistent"
+      },
+      "title": "罗盘指向不一致",
+      "severity": "critical",
+      "category": "compass",
+      "why": "多个罗盘的方向或数据不一致，飞控无法确定可信航向。",
+      "steps": [
+        "在「载具配置 → 传感器 → 罗盘」查看各罗盘朝向与置信度，确认每个罗盘的 COMPASS_ORIENT 与实际安装一致。",
+        "远离磁干扰后重新校准全部罗盘。",
+        "检查是否存在已拆除或故障罗盘的残留配置，必要时核对 COMPASS_DEV_ID 后重启。",
+        "若某个罗盘硬件损坏，先修复或更换并重新校准，不要仅靠忽略告警解锁。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:COMPASS_ORIENT"
+      ],
+      "relatedParams": [
+        "COMPASS_ORIENT",
+        "COMPASS_DEV_ID"
+      ]
+    },
+    {
+      "id": "prearm_magfield",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: Check mag field:\\s{1,2}(\\d+), max (\\d+), min (\\d+)$"
+      },
+      "title": "磁场强度异常",
+      "severity": "critical",
+      "category": "compass",
+      "why": "罗盘测得的磁场强度超出正常范围，通常是磁干扰、未校准或方向配置错误。",
+      "steps": [
+        "远离金属、磁铁和大电流线束，检查罗盘是否贴近电机或电池线。",
+        "在「载具配置 → 传感器 → 罗盘」重新校准并确认 COMPASS_ORIENT 正确。",
+        "检查 COMPASS_MOT 电机干扰补偿，确认校准过程覆盖所有姿态。",
+        "仍异常时检查罗盘硬件与 COMPASS_DEV_ID 配置。"
+      ],
+      "links": [
+        "docs:troubleshooting/compass",
+        "param:COMPASS_ORIENT"
+      ],
+      "relatedParams": [
+        "COMPASS_ORIENT",
+        "COMPASS_MOT"
+      ]
+    },
+    {
+      "id": "prearm_magfield_xy",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: Check mag field \\(xy diff:([0-9.]+)>(\\d+)\\)$"
+      },
+      "title": "水平磁场差过大",
+      "severity": "critical",
+      "category": "compass",
+      "why": "水平方向磁场差异过大，说明罗盘受到局部磁干扰或方向配置不对。",
+      "steps": [
+        "把飞行器移到远离金属和电磁干扰的位置。",
+        "在「载具配置 → 传感器 → 罗盘」重新校准并核对 COMPASS_ORIENT。",
+        "检查多个罗盘是否互相矛盾，必要时逐个确认安装方向。",
+        "仍报警时检查罗盘安装位置与硬件。"
+      ],
+      "links": [
+        "docs:troubleshooting/compass",
+        "param:COMPASS_ORIENT"
+      ]
+    },
+    {
+      "id": "prearm_gyros_not_calibrated",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Gyros not calibrated"
+      },
+      "title": "陀螺仪未校准",
+      "severity": "critical",
+      "category": "calibration",
+      "why": "陀螺仪尚未校准，飞控不信任角速度与姿态数据。",
+      "steps": [
+        "把飞行器水平静置在稳定平面，不要移动。",
+        "进入「载具配置 → 传感器 → 陀螺仪」完成校准，期间保持静止。",
+        "校准后重启飞控，确认「传感器」页状态正常。",
+        "若校准失败，检查飞控供电与是否处于强振动环境。"
+      ],
+      "links": [
+        "docs:setup/sensors"
+      ]
+    },
+    {
+      "id": "prearm_accel_3d_cal_needed",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: 3D Accel calibration needed"
+      },
+      "title": "需3D校准加速度计",
+      "severity": "critical",
+      "category": "calibration",
+      "why": "加速度计需要完成 3D（六面）校准后才能解锁。",
+      "steps": [
+        "进入「载具配置 → 传感器 → 加速度计」，按提示依次把飞控摆到六个面并保持静止。",
+        "不要在倾斜、振动或带磁性的台面上操作。",
+        "校准完成后再执行「校平地平线」，然后重启飞控。",
+        "若提示方向错误，检查 AHRS_ORIENTATION 是否与实际安装一致。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:AHRS_ORIENTATION"
+      ],
+      "relatedParams": [
+        "AHRS_ORIENTATION"
+      ]
+    },
+    {
+      "id": "prearm_accels_cal_reboot",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Accels calibrated requires reboot"
+      },
+      "title": "加速度计校准需重启",
+      "severity": "critical",
+      "category": "calibration",
+      "why": "加速度计校准刚完成，需要重启飞控使新校准参数生效。",
+      "steps": [
+        "断开并重新上电（或通过 QGC 发送重启），不要直接解锁。",
+        "重启后进入「载具配置 → 传感器 → 加速度计」确认状态为已完成。",
+        "若再次提示校准，重新执行校准并核对 AHRS_ORIENTATION。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:AHRS_ORIENTATION"
+      ]
+    },
+    {
+      "id": "prearm_accels_not_healthy",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Accels not healthy"
+      },
+      "title": "加速度计不健康",
+      "severity": "critical",
+      "category": "calibration",
+      "why": "加速度计读数异常或未连接，飞控无法信任姿态。",
+      "steps": [
+        "断电重启飞控，确认加速度计在「载具配置 → 传感器」中显示正常。",
+        "检查飞控固定是否松动、是否受到强烈振动或撞击。",
+        "重新执行「载具配置 → 传感器 → 加速度计」校准。",
+        "仍报错则检查固件与硬件是否支持该 IMU，必要时联系厂家。"
+      ],
+      "links": [
+        "docs:setup/sensors"
+      ]
+    },
+    {
+      "id": "prearm_rc_not_found",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: RC not found"
+      },
+      "title": "未找到遥控接收机",
+      "severity": "critical",
+      "category": "radio",
+      "why": "飞控没有收到遥控接收机信号，无法确认飞手控制。",
+      "steps": [
+        "确认遥控器已开机、接收机已对频且飞控有供电。",
+        "检查接收机接线与飞控串口/总线设置，确认 RC_PROTOCOLS 包含实际协议（如 SBUS、CRSF）。",
+        "在「载具配置 → 遥控器」完成校准，并确认各通道随摇杆变化。",
+        "检查飞行模式通道与 RCMAP_* 映射是否正确。"
+      ],
+      "links": [
+        "docs:setup/radio",
+        "param:RC_PROTOCOLS"
+      ],
+      "relatedParams": [
+        "RC_PROTOCOLS",
+        "RCMAP_ROLL",
+        "RCMAP_PITCH",
+        "RCMAP_THROTTLE",
+        "RCMAP_YAW"
+      ]
+    },
+    {
+      "id": "prearm_rc_calibrating",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: RC calibrating"
+      },
+      "title": "遥控校准进行中",
+      "severity": "critical",
+      "category": "radio",
+      "why": "遥控器校准正在进行，完成前飞控禁止解锁。",
+      "steps": [
+        "按「载具配置 → 遥控器」页面提示把各摇杆和开关拨到最大、最小位置并居中。",
+        "校准完成后确认通道条能随摇杆摆动，再退出页面。",
+        "若卡住，检查接收机信号与通道映射后重试，不要强行解锁。"
+      ],
+      "links": [
+        "docs:setup/radio"
+      ]
+    },
+    {
+      "id": "prearm_rc_not_neutral",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: (Roll|Pitch|Throttle|Yaw) \\(RC(\\d+)\\) is not neutral$"
+      },
+      "title": "摇杆不在中位",
+      "severity": "critical",
+      "category": "radio",
+      "why": "起飞前摇杆不在中位或油门未回到最小，飞控出于安全禁止解锁。",
+      "steps": [
+        "松开摇杆让横滚/俯仰/偏航回到中位。",
+        "把油门拉到最低位置，确认通道条显示符合预期。",
+        "若摇杆已回中仍报错，在「载具配置 → 遥控器」检查 RC1_MIN/RC1_TRIM/RC1_MAX 并重新校准。"
+      ],
+      "links": [
+        "docs:setup/radio",
+        "param:RC1_TRIM"
+      ]
+    },
+    {
+      "id": "prearm_radio_failsafe_on",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Radio failsafe on"
+      },
+      "title": "遥控故障保护触发",
+      "severity": "critical",
+      "category": "failsafe",
+      "why": "遥控链路故障保护处于触发状态（未收到遥控信号或链路异常）。",
+      "steps": [
+        "检查遥控器开关位置，确认接收机信号已恢复。",
+        "在「载具配置 → 遥控器」检查接收机连接与通道，在「载具配置 → 故障保护」查看遥控故障保护设置。",
+        "确认 FS_THR_VALUE 与实际遥控通道最小值匹配；不要通过改参数绕过故障保护。",
+        "等待故障保护解除后再解锁。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FS_THR_VALUE"
+      ],
+      "relatedParams": [
+        "FS_THR_VALUE",
+        "FS_OPTIONS"
+      ]
+    },
+    {
+      "id": "prearm_gcs_failsafe_on",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: GCS failsafe on"
+      },
+      "title": "地面站故障保护触发",
+      "severity": "critical",
+      "category": "failsafe",
+      "why": "地面站链路故障保护处于触发状态，飞控禁止解锁。",
+      "steps": [
+        "确认 QGC 连接稳定（USB 或数传），心跳正常。",
+        "在「载具配置 → 故障保护」检查地面站故障保护相关设置（FS_GCS_ENABLE/FS_OPTIONS）是否合理。",
+        "若不需要地面站失效保护，应按正常流程确认设置，不要在解锁前临时关闭检查。",
+        "链路恢复且故障保护解除后再解锁。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FS_GCS_ENABLE"
+      ],
+      "relatedParams": [
+        "FS_GCS_ENABLE",
+        "FS_OPTIONS"
+      ]
+    },
+    {
+      "id": "prearm_battery_failsafe",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Battery failsafe"
+      },
+      "title": "电池故障保护触发",
+      "severity": "critical",
+      "category": "battery",
+      "why": "电池电压或容量低于故障保护阈值，飞控禁止解锁。",
+      "steps": [
+        "给电池充满电或更换已充满的健康电池。",
+        "在「载具配置 → 电源」检查 BATT_MONITOR、BATT_CAPACITY、BATT_LOW_VOLT/BATT_LOW_MAH 设置。",
+        "核对 BATT_VOLT_MULT 与实际电池/分压模块匹配，避免电压读数误报。",
+        "确认故障保护解除后再解锁。"
+      ],
+      "links": [
+        "docs:setup/power",
+        "param:BATT_LOW_VOLT"
+      ],
+      "relatedParams": [
+        "BATT_LOW_VOLT",
+        "BATT_CRT_VOLT",
+        "BATT_LOW_MAH",
+        "BATT_FS_LOW_ACT",
+        "BATT_MONITOR"
+      ]
+    },
+    {
+      "id": "prearm_battery_unhealthy",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: Battery (\\d+) unhealthy$"
+      },
+      "title": "电池状态异常",
+      "severity": "critical",
+      "category": "battery",
+      "why": "指定电池状态异常（电压、电流或通信异常），解锁前检查未通过。",
+      "steps": [
+        "检查电池插头、电源模块接线与保险丝是否松动。",
+        "在「载具配置 → 电源」核对 BATT_MONITOR、BATT_VOLT_MULT、BATT_AMP_PERVLT 与实际硬件匹配。",
+        "给电池充电或更换电池后重启飞控观察状态。",
+        "若仍异常，检查电池与电源模块硬件，不要忽略告警飞行。"
+      ],
+      "links": [
+        "docs:setup/power",
+        "param:BATT_MONITOR"
+      ],
+      "relatedParams": [
+        "BATT_MONITOR",
+        "BATT_VOLT_MULT",
+        "BATT_AMP_PERVLT"
+      ]
+    },
+    {
+      "id": "prearm_no_sd_card",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: No SD card"
+      },
+      "title": "未检测到SD卡",
+      "severity": "critical",
+      "category": "system",
+      "why": "解锁前检查要求日志可写入，但飞控没有检测到 SD 卡。",
+      "steps": [
+        "断电检查 SD 卡是否插紧、卡座是否损坏，必要时更换 FAT32 格式的卡。",
+        "重启飞控后在「分析工具」确认能列出机载日志。",
+        "检查 LOG_BACKEND_TYPE 是否包含文件后端。",
+        "不要靠关闭解锁检查来绕过日志要求；飞行前必须恢复检查。"
+      ],
+      "links": [
+        "docs:setup/firmware",
+        "param:LOG_BACKEND_TYPE"
+      ],
+      "relatedParams": [
+        "LOG_BACKEND_TYPE"
+      ]
+    },
+    {
+      "id": "prearm_logging_failed",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Logging failed"
+      },
+      "title": "日志记录失败",
+      "severity": "critical",
+      "category": "system",
+      "why": "飞控无法初始化日志记录，解锁前检查未通过。",
+      "steps": [
+        "检查 SD 卡是否插好、格式是否为 FAT32、剩余空间是否充足。",
+        "重启飞控，必要时更换 SD 卡。",
+        "检查 LOG_BACKEND_TYPE 等日志相关参数。",
+        "不要关闭解锁检查来跳过日志记录要求。"
+      ],
+      "links": [
+        "docs:setup/firmware",
+        "param:LOG_BACKEND_TYPE"
+      ],
+      "relatedParams": [
+        "LOG_BACKEND_TYPE"
+      ]
+    },
+    {
+      "id": "prearm_need_position",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Need Position Estimate"
+      },
+      "title": "需要位置估计",
+      "severity": "critical",
+      "category": "gps",
+      "why": "当前飞行模式或任务需要位置估计，但飞控还没有可信的 GPS/位置解。",
+      "steps": [
+        "到室外开阔处等待 GPS 定位，查看卫星数、HDOP 与 GPS 状态。",
+        "确认 GPS 天线朝上无遮挡，检查 GPS_TYPE/GPS_GNSS_MODE 配置。",
+        "室内调试可换到自稳/定高，或使用 SITL/MockLink 仿真。",
+        "检查 EKF 是否已完成初始化并接受 GPS。"
+      ],
+      "links": [
+        "docs:setup/gps",
+        "param:GPS_TYPE"
+      ],
+      "relatedParams": [
+        "GPS_TYPE",
+        "GPS_GNSS_MODE",
+        "EK3_ENABLE"
+      ]
+    },
+    {
+      "id": "prearm_ekf3_still_init",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: AHRS: EKF3 still initialising"
+      },
+      "title": "EKF3仍在初始化",
+      "severity": "critical",
+      "category": "ekf",
+      "why": "EKF3 仍在初始化，姿态与位置估计尚未就绪。",
+      "steps": [
+        "等待 10–30 秒让飞控完成初始化，期间保持静止。",
+        "到室外开阔处获取 GPS 定位，确认 GPS 与罗盘状态正常。",
+        "若长时间卡住，重启飞控；仍失败时检查 EK3_ENABLE、IMU 与罗盘健康状态。",
+        "不要在有 EKF 初始化告警时强行解锁。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:EK3_ENABLE"
+      ],
+      "relatedParams": [
+        "EK3_ENABLE"
+      ]
+    },
+    {
+      "id": "prearm_ekf3_no_gps",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: AHRS: EKF3 init failure: No GPS lock"
+      },
+      "title": "EKF3初始化无GPS",
+      "severity": "critical",
+      "category": "ekf",
+      "why": "EKF3 初始化失败：没有 GPS 定位，无法建立位置与航向估计。",
+      "steps": [
+        "到室外开阔处等待 GPS 定位，确认卫星数与 HDOP 正常。",
+        "检查 GPS 天线、供电与 GPS_TYPE/GPS_GNSS_MODE 配置。",
+        "若在室内调试，可改用不依赖 GPS 的模式或 SITL/MockLink。",
+        "重启飞控后查看 EKF 与 GPS 状态是否恢复。"
+      ],
+      "links": [
+        "docs:troubleshooting/gps",
+        "param:GPS_TYPE"
+      ],
+      "relatedParams": [
+        "GPS_TYPE",
+        "GPS_GNSS_MODE"
+      ]
+    },
+    {
+      "id": "prearm_ahrs_not_healthy",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: AHRS not healthy"
+      },
+      "title": "AHRS不健康",
+      "severity": "critical",
+      "category": "ekf",
+      "why": "姿态航向参考系统（AHRS/EKF）状态异常，无法提供可信姿态。",
+      "steps": [
+        "重启飞控并保持静止，查看「载具配置 → 传感器」各传感器状态。",
+        "检查罗盘、加速度计、陀螺仪是否健康并已校准。",
+        "检查是否刚经历强振动、磁干扰或温度剧烈变化。",
+        "仍异常时查看 EKF 告警（振动、罗盘方差、GPS 等）逐项排查。"
+      ],
+      "links": [
+        "docs:troubleshooting/prearm"
+      ]
+    },
+    {
+      "id": "prearm_ekf_compass_variance",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: EKF compass variance"
+      },
+      "title": "EKF罗盘方差超限",
+      "severity": "critical",
+      "category": "ekf",
+      "why": "EKF 认为罗盘数据与其它传感器不一致，航向估计不可信。",
+      "steps": [
+        "远离金属和磁干扰，重新校准罗盘并确认 COMPASS_ORIENT 正确。",
+        "检查罗盘是否靠近电机或电池线束，必要时做 COMPASS_MOT 补偿或移远。",
+        "若多个罗盘互相矛盾，先解决不一致的那个罗盘。",
+        "重启飞控等待 EKF 重新收敛后再解锁。"
+      ],
+      "links": [
+        "docs:troubleshooting/compass",
+        "param:COMPASS_ORIENT"
+      ],
+      "relatedParams": [
+        "COMPASS_ORIENT",
+        "COMPASS_MOT"
+      ]
+    },
+    {
+      "id": "prearm_gps_bad_fix",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: GPS (\\d+): Bad fix$"
+      },
+      "title": "GPS定位无效",
+      "severity": "critical",
+      "category": "gps",
+      "why": "指定 GPS 定位质量差（未定位或卫星数不足），解锁前检查未通过。",
+      "steps": [
+        "到室外开阔处等待定位，避免楼宇或树荫遮挡。",
+        "检查 GPS 天线位置与朝向，确认电源和接线正常。",
+        "查看 HDOP 与卫星数，必要时等待更长时间或更换更好的天线。",
+        "室内调试可改用 SITL/MockLink。"
+      ],
+      "links": [
+        "docs:troubleshooting/gps",
+        "param:GPS_TYPE"
+      ]
+    },
+    {
+      "id": "prearm_gps_hdop_high",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: High GPS HDOP"
+      },
+      "title": "GPS精度不足",
+      "severity": "critical",
+      "category": "gps",
+      "why": "GPS 水平精度因子过高，定位精度不足以安全飞行。",
+      "steps": [
+        "到开阔处继续等待 GPS 收敛，直到 HDOP 降到合理范围。",
+        "检查天线是否被遮挡或离飞控噪声源过近。",
+        "确认 GPS 模块与固件支持多星座（GPS_GNSS_MODE）。",
+        "若长期 HDOP 偏高，检查天线与 GPS 模块硬件。"
+      ],
+      "links": [
+        "docs:troubleshooting/gps",
+        "param:GPS_HDOP_GOOD"
+      ],
+      "relatedParams": [
+        "GPS_HDOP_GOOD",
+        "GPS_GNSS_MODE"
+      ]
+    },
+    {
+      "id": "prearm_safety_switch",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Safety Switch"
+      },
+      "title": "安全开关未解除",
+      "severity": "critical",
+      "category": "arming",
+      "why": "飞控安全开关处于保护状态，解锁前需要先解除。",
+      "steps": [
+        "找到飞控上的安全开关或外置安全按钮并按下/长按解除保护。",
+        "确认 QGC 提示安全开关已解除、解锁检查通过。",
+        "若找不到安全开关，检查 BRD_SAFETY_DEFLT 等安全开关参数配置（属于硬件配置，先确认再改）。",
+        "不要在未解除保护的情况下强行解锁。"
+      ],
+      "links": [
+        "docs:setup/firmware",
+        "param:BRD_SAFETY_DEFLT"
+      ],
+      "relatedParams": [
+        "BRD_SAFETY_DEFLT"
+      ],
+      "note": "needs-review"
+    },
+    {
+      "id": "prearm_leaning",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Leaning"
+      },
+      "title": "机体倾斜过大",
+      "severity": "critical",
+      "category": "arming",
+      "why": "飞控检测到机体倾斜超过阈值，可能放置不平或加速度计校准/安装方向有误。",
+      "steps": [
+        "把飞行器放到水平表面，松开后确认不会倾倒。",
+        "重新执行「载具配置 → 传感器 → 加速度计」校准与「校平地平线」。",
+        "检查 AHRS_ORIENTATION 是否与实际安装方向一致。",
+        "若加速度计读数仍异常，检查飞控固定与硬件。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:AHRS_ORIENTATION"
+      ],
+      "relatedParams": [
+        "AHRS_ORIENTATION"
+      ]
+    },
+    {
+      "id": "prearm_system_not_initialised",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: System not initialised"
+      },
+      "title": "系统未初始化",
+      "severity": "critical",
+      "category": "system",
+      "why": "飞控系统尚未完成初始化，解锁前检查被拒绝。",
+      "steps": [
+        "等待几秒让飞控完成启动，期间保持静止。",
+        "若持续报错，断电重启飞控并观察传感器与日志状态。",
+        "检查是否刚改过参数或刷过固件导致配置未就绪。",
+        "初始化完成后再次解锁。"
+      ],
+      "links": [
+        "docs:troubleshooting/prearm"
+      ]
+    },
+    {
+      "id": "prearm_mode_not_armable",
+      "match": {
+        "type": "regex",
+        "value": "^PreArm: ([A-Z0-9_]+) mode not armable$"
+      },
+      "title": "当前模式不可解锁",
+      "severity": "critical",
+      "category": "arming",
+      "why": "当前飞行模式不允许解锁（例如某些需要位置或任务的高级模式）。",
+      "steps": [
+        "切换到自稳（Stabilize）或定高（AltHold）等允许解锁的模式。",
+        "检查「载具配置 → 飞行模式」的通道映射与当前开关位置。",
+        "确认 GPS/位置估计已就绪后再切回高级模式。"
+      ],
+      "links": [
+        "docs:setup/flight-modes"
+      ]
+    },
+    {
+      "id": "prearm_missing_takeoff_item",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Missing mission item: takeoff"
+      },
+      "title": "任务缺少起飞项",
+      "severity": "critical",
+      "category": "mission",
+      "why": "自动模式任务缺少起飞（takeoff）航点，飞控不允许解锁执行。",
+      "steps": [
+        "打开「任务」规划页，在任务开头添加起飞航点并设置合理高度。",
+        "确认任务已上传到飞控且航点顺序正确。",
+        "保存任务后重新检查解锁提示。"
+      ],
+      "links": [
+        "docs:plan/mission"
+      ]
+    },
+    {
+      "id": "prearm_polygon_fence_invalid",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Polygon fence(s) invalid"
+      },
+      "title": "多边形围栏无效",
+      "severity": "critical",
+      "category": "fence",
+      "why": "多边形围栏配置无效（点数不足、自相交或围栏未正确上传）。",
+      "steps": [
+        "在「载具配置 → 故障保护」或规划页重新绘制多边形围栏，确保至少 3 个点且边不自相交。",
+        "重新上传围栏到飞控，确认上传成功。",
+        "检查围栏点是否超出范围或与 Home 位置关系异常。",
+        "不要通过关闭围栏来绕过检查。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FENCE_ENABLE"
+      ],
+      "relatedParams": [
+        "FENCE_ENABLE"
+      ]
+    },
+    {
+      "id": "prearm_arming_checks_disabled",
+      "match": {
+        "type": "exact",
+        "value": "Warning: Arming Checks Disabled"
+      },
+      "title": "解锁检查已禁用",
+      "severity": "warning",
+      "category": "arming",
+      "why": "解锁检查被关闭，飞控在缺少保护的情况下允许解锁，风险很高。",
+      "steps": [
+        "进入「载具配置 → 参数」，把 ARMING_CHECK 恢复为 1（全开）。",
+        "确认所有传感器校准、遥控、电池、EKF 等检查重新生效。",
+        "重启飞控后再次查看解锁前检查提示。",
+        "不要为了解锁而关闭 ARMING_CHECK；应逐项解决解锁前检查报错。"
+      ],
+      "links": [
+        "docs:setup/parameters",
+        "param:ARMING_CHECK"
+      ],
+      "relatedParams": [
+        "ARMING_CHECK",
+        "ARMING_SKIPCHK"
+      ],
+      "note": "needs-review"
+    },
+    {
+      "id": "prearm_throttle_too_high",
+      "match": {
+        "type": "exact",
+        "value": "PreArm: Throttle too high"
+      },
+      "title": "油门过高",
+      "severity": "critical",
+      "category": "radio",
+      "why": "油门通道高于安全值，飞控禁止解锁以防电机突然启动。",
+      "steps": [
+        "把油门摇杆拉到最低，确认遥控器油门方向与行程设置正确。",
+        "在「载具配置 → 遥控器」查看油门通道最小值并重新校准。",
+        "检查遥控器油门微调与安全开关。",
+        "油门回到底部后再解锁。"
+      ],
+      "links": [
+        "docs:setup/radio",
+        "param:RC3_MIN"
+      ]
+    },
+    {
+      "id": "px4_arming_denied_calibrating",
+      "match": {
+        "type": "exact",
+        "value": "Arming denied: calibrating"
+      },
+      "title": "校准中禁止解锁",
+      "severity": "critical",
+      "category": "calibration",
+      "why": "传感器校准正在进行，PX4 禁止解锁。",
+      "steps": [
+        "等待「载具配置 → 传感器」校准完成，期间不要断电或移动。",
+        "若校准卡住，取消后重启飞控重新校准。",
+        "不要在提示校准中时强行解锁。"
+      ],
+      "links": [
+        "docs:setup/sensors"
+      ]
+    },
+    {
+      "id": "px4_arming_denied_throttle",
+      "match": {
+        "type": "exact",
+        "value": "Arming denied: throttle not in safe position"
+      },
+      "title": "油门不在安全位",
+      "severity": "critical",
+      "category": "radio",
+      "why": "油门不在安全位置，PX4 拒绝解锁。",
+      "steps": [
+        "把油门摇杆拉到最低并松开。",
+        "在「载具配置 → 遥控器」确认油门通道方向与行程正确后重新校准。",
+        "检查遥控器是否开启了油门保护或怠速设置。",
+        "油门回位后重试解锁。"
+      ],
+      "links": [
+        "docs:setup/radio"
+      ]
+    },
+    {
+      "id": "px4_arming_denied_multi",
+      "match": {
+        "type": "regex",
+        "value": "^Arming denied: Resolve system health failures first\n((- .+\n?)+)$"
+      },
+      "title": "多项系统检查失败",
+      "severity": "critical",
+      "category": "arming",
+      "why": "PX4 列出多项系统健康检查失败，需要逐项解决后才能解锁。",
+      "steps": [
+        "展开消息中的明细列表，逐项对应到「载具配置」对应页面处理（传感器、遥控器、电源、故障保护等）。",
+        "先完成加速度计/陀螺仪/罗盘校准与遥控器校准。",
+        "检查 GPS、电池、EKF 状态是否正常。",
+        "全部通过后重启飞控再解锁，不要忽略明细直接解锁。"
+      ],
+      "links": [
+        "docs:troubleshooting/prearm"
+      ]
+    },
+    {
+      "id": "px4_arming_denied_manual_control",
+      "match": {
+        "type": "exact",
+        "value": "Arming denied! manual control lost"
+      },
+      "title": "手动控制丢失",
+      "severity": "critical",
+      "category": "radio",
+      "why": "PX4 没有收到遥控或手动控制信号，拒绝解锁。",
+      "steps": [
+        "确认遥控器开机、接收机对频且飞控串口配置正确。",
+        "在「载具配置 → 遥控器」完成校准并观察通道条响应。",
+        "检查接收机协议与连线，必要时更换接收机。",
+        "信号恢复后再解锁。"
+      ],
+      "links": [
+        "docs:setup/radio"
+      ]
+    },
+    {
+      "id": "px4_arming_denied_usb",
+      "match": {
+        "type": "exact",
+        "value": "Arming denied! Flying with USB is not safe"
+      },
+      "title": "USB连接时禁止解锁",
+      "severity": "critical",
+      "category": "arming",
+      "why": "PX4 检测到 USB 连接，出于安全禁止带 USB 解锁。",
+      "steps": [
+        "断开 USB 线，确认飞行器由电池正常供电。",
+        "等待飞控完成检查后再解锁。",
+        "台架调试时保持螺旋桨拆除，不要为了解锁修改 USB 安全检查。"
+      ],
+      "links": [
+        "docs:setup/firmware"
+      ],
+      "note": "needs-review"
+    },
+    {
+      "id": "px4_arming_denied_home",
+      "match": {
+        "type": "exact",
+        "value": "Arming denied! Home position invalid"
+      },
+      "title": "Home点无效",
+      "severity": "critical",
+      "category": "gps",
+      "why": "没有有效的 Home 点（GPS 定位或 Home 设置失败），PX4 拒绝解锁。",
+      "steps": [
+        "到室外开阔处等待 GPS 定位并确认 HDOP 正常。",
+        "检查 GPS 状态与 EKF 位置估计是否有效。",
+        "等待 Home 点自动设置成功，或在地图上重新设置 Home。",
+        "定位稳定后再解锁。"
+      ],
+      "links": [
+        "docs:setup/gps"
+      ]
+    },
+    {
+      "id": "px4_pf_accel_uncalibrated",
+      "match": {
+        "type": "regex",
+        "value": "^Preflight Fail: Accel (\\d+) uncalibrated$"
+      },
+      "title": "加速度计未校准",
+      "severity": "critical",
+      "category": "calibration",
+      "why": "PX4 起飞前检查发现加速度计未校准。",
+      "steps": [
+        "进入「载具配置 → 传感器 → 加速度计」按提示完成六面校准。",
+        "校准完成后重启飞控。",
+        "若重复提示未校准，检查是否刷写过参数或固件导致校准数据丢失。",
+        "不要通过关闭起飞前检查来绕过。"
+      ],
+      "links": [
+        "docs:setup/sensors"
+      ]
+    },
+    {
+      "id": "px4_pf_mag_uncalibrated",
+      "match": {
+        "type": "regex",
+        "value": "^Preflight Fail: Compass (\\d+) uncalibrated$"
+      },
+      "title": "罗盘未校准",
+      "severity": "critical",
+      "category": "compass",
+      "why": "PX4 起飞前检查发现罗盘未校准。",
+      "steps": [
+        "远离金属和磁干扰，进入「载具配置 → 传感器 → 罗盘」完成校准。",
+        "检查罗盘朝向参数与安装方向一致。",
+        "校准完成后重启飞控再检查。"
+      ],
+      "links": [
+        "docs:setup/sensors",
+        "param:COMPASS_ORIENT"
+      ]
+    },
+    {
+      "id": "px4_pf_baro_no_data",
+      "match": {
+        "type": "regex",
+        "value": "^Preflight Fail: [Nn]o valid data from Baro (\\d+)$"
+      },
+      "title": "气压计无有效数据",
+      "severity": "critical",
+      "category": "system",
+      "why": "PX4 起飞前检查没有收到气压计有效数据。",
+      "steps": [
+        "重启飞控，确认气压计在「载具配置 → 传感器」中在线。",
+        "检查飞控是否被遮挡、进水或受热。",
+        "若使用外置气压计，检查接线与驱动配置。",
+        "仍无数据则检查固件是否支持该气压计硬件。"
+      ],
+      "links": [
+        "docs:setup/sensors"
+      ]
+    },
+    {
+      "id": "px4_pf_power_module_missing",
+      "match": {
+        "type": "exact",
+        "value": "Preflight Fail: Power module not connected"
+      },
+      "title": "未连接电源模块",
+      "severity": "critical",
+      "category": "battery",
+      "why": "PX4 没有检测到电源模块，无法监测电池电压和电流。",
+      "steps": [
+        "检查电源模块接线、电池插头与分电板连接。",
+        "确认电源模块型号与固件兼容，必要时核对「载具配置 → 电池」中的电池检测配置。",
+        "更换电源模块后重启，确认页面能显示电压。",
+        "不要忽略此告警直接解锁。"
+      ],
+      "links": [
+        "docs:setup/battery",
+        "param:BAT1_N_CELLS"
+      ],
+      "relatedParams": [
+        "BAT1_N_CELLS",
+        "BAT1_V_CHARGED",
+        "BAT1_V_EMPTY"
+      ]
+    },
+    {
+      "id": "px4_pf_sdcard_missing",
+      "match": {
+        "type": "exact",
+        "value": "Preflight Fail: Missing FMU SD Card"
+      },
+      "title": "未检测到SD卡",
+      "severity": "critical",
+      "category": "system",
+      "why": "PX4 未检测到 FMU SD 卡，日志记录与部分存储功能不可用。",
+      "steps": [
+        "断电检查 SD 卡是否插紧，必要时更换 FAT32 格式卡。",
+        "重启飞控确认能读取 SD 卡。",
+        "检查卡座是否损坏、卡是否被上位机占用。",
+        "不要通过关闭检查来绕过 SD 卡要求。"
+      ],
+      "links": [
+        "docs:setup/firmware"
+      ]
+    },
+    {
+      "id": "px4_pf_safety_button",
+      "match": {
+        "type": "exact",
+        "value": "Preflight Fail: Press safety button first"
+      },
+      "title": "请先按安全按钮",
+      "severity": "critical",
+      "category": "arming",
+      "why": "安全开关未解除，PX4 拒绝解锁。",
+      "steps": [
+        "找到飞控安全按钮或安全开关并长按直至指示灯常亮。",
+        "确认 QGC 提示安全开关已解除。",
+        "若仍报错，检查安全开关接线与硬件状态。"
+      ],
+      "links": [
+        "docs:setup/firmware"
+      ]
+    },
+    {
+      "id": "batt_failsafe",
+      "match": {
+        "type": "exact",
+        "value": "Battery Failsafe"
+      },
+      "title": "电池故障保护触发",
+      "severity": "critical",
+      "category": "battery",
+      "why": "飞行中电池电压或容量低于故障保护阈值，飞控已触发保护动作。",
+      "steps": [
+        "立即准备降落或返航，不要在低电量下继续执行任务。",
+        "检查电池是否老化、单节压差是否过大。",
+        "降落后在「载具配置 → 电源」核对 BATT_LOW_VOLT/BATT_CRT_VOLT/BATT_CAPACITY 与电源模块增益。",
+        "更换已充满的健康电池。"
+      ],
+      "links": [
+        "docs:setup/power",
+        "param:BATT_LOW_VOLT"
+      ],
+      "relatedParams": [
+        "BATT_LOW_VOLT",
+        "BATT_CRT_VOLT",
+        "BATT_FS_LOW_ACT",
+        "BATT_CAPACITY"
+      ]
+    },
+    {
+      "id": "batt_low",
+      "match": {
+        "type": "regex",
+        "value": "^Battery (\\d+) is low ([0-9.]+)V used (\\d+) mAh$"
+      },
+      "title": "电池电压偏低",
+      "severity": "warning",
+      "category": "battery",
+      "why": "指定电池电压偏低、剩余容量下降，飞控已发低电量告警。",
+      "steps": [
+        "规划尽快返航或降落，停止长航时任务。",
+        "查看单节电压与压差，判断电池是否老化或负载过大。",
+        "降落后检查 BATT_LOW_VOLT、BATT_LOW_MAH 阈值是否适合当前电池。",
+        "充电或更换电池后再飞。"
+      ],
+      "links": [
+        "docs:setup/power",
+        "param:BATT_LOW_VOLT"
+      ],
+      "relatedParams": [
+        "BATT_LOW_VOLT",
+        "BATT_LOW_MAH"
+      ]
+    },
+    {
+      "id": "batt_critical",
+      "match": {
+        "type": "regex",
+        "value": "^Battery (\\d+) is critical ([0-9.]+)V used (\\d+) mAh$"
+      },
+      "title": "电池电压严重偏低",
+      "severity": "critical",
+      "category": "battery",
+      "why": "指定电池电压达到严重偏低阈值，随时可能掉电。",
+      "steps": [
+        "立即执行返航或就近降落，避免继续大油门飞行。",
+        "降低负载和油门，观察电压是否继续下降。",
+        "降落后检查电池健康与压差，必要时更换电池。",
+        "核对 BATT_CRT_VOLT 与 BATT_FS_CRT_ACT 设置。"
+      ],
+      "links": [
+        "docs:setup/power",
+        "param:BATT_CRT_VOLT"
+      ],
+      "relatedParams": [
+        "BATT_CRT_VOLT",
+        "BATT_FS_CRT_ACT"
+      ]
+    },
+    {
+      "id": "batt_missing",
+      "match": {
+        "type": "regex",
+        "value": "^Battery (\\d+) is missing, last: ([0-9.]+)V used (\\d+) mAh$"
+      },
+      "title": "电池数据缺失",
+      "severity": "critical",
+      "category": "battery",
+      "why": "指定电池数据丢失（可能断电、插头松动或电源模块异常），电压与容量不可信。",
+      "steps": [
+        "立即谨慎返航或降落，避免继续依赖电池估计。",
+        "降落后检查电池插头、电源模块接线与保险丝。",
+        "重启后确认「载具配置 → 电源」能正常显示电压。",
+        "若电源模块损坏，更换后再飞。"
+      ],
+      "links": [
+        "docs:setup/power"
+      ]
+    },
+    {
+      "id": "px4_bat_critical_return",
+      "match": {
+        "type": "exact",
+        "value": "Critical battery level, return now"
+      },
+      "title": "电量危急立即返航",
+      "severity": "critical",
+      "category": "battery",
+      "why": "PX4 判断电量危急，提示立即返航。",
+      "steps": [
+        "立即切到返航（Return）或就近安全降落，不要再执行任务。",
+        "降低油门并监控电压变化。",
+        "降落后检查电池与单节压差，更换健康电池。",
+        "核对 BAT1_N_CELLS、BAT1_V_CHARGED、BAT1_V_EMPTY 设置。"
+      ],
+      "links": [
+        "docs:setup/battery",
+        "param:BAT1_N_CELLS"
+      ],
+      "relatedParams": [
+        "BAT1_N_CELLS",
+        "BAT1_V_CHARGED",
+        "BAT1_V_EMPTY",
+        "COM_LOW_BAT_ACT"
+      ]
+    },
+    {
+      "id": "px4_bat_failure_land",
+      "match": {
+        "type": "exact",
+        "value": "Battery failure detected, land and check battery"
+      },
+      "title": "电池故障请降落",
+      "severity": "critical",
+      "category": "battery",
+      "why": "PX4 检测到电池或电源异常（电压突降或供电故障），要求立即降落检查。",
+      "steps": [
+        "立即就近降落，不要继续任务或爬升。",
+        "降落后检查电池插头、电源模块、电压与单节压差。",
+        "更换电池或电源模块后重启再检查。",
+        "不要忽略该告警再次起飞。"
+      ],
+      "links": [
+        "docs:setup/battery"
+      ]
+    },
+    {
+      "id": "mode_radio_failsafe",
+      "match": {
+        "type": "exact",
+        "value": "Radio Failsafe"
+      },
+      "title": "遥控故障保护触发",
+      "severity": "warning",
+      "category": "failsafe",
+      "why": "遥控信号丢失触发故障保护，飞控按配置执行返航、降落或继续任务。",
+      "steps": [
+        "检查遥控器电量、天线与接收机连接，确认失联原因。",
+        "恢复信号后切回可控模式，确认飞控提示故障保护解除。",
+        "在「载具配置 → 故障保护」核对遥控失联动作与 FS_THR_VALUE。",
+        "不要在故障保护触发时误判为操控异常，先恢复链路。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FS_THR_VALUE"
+      ],
+      "relatedParams": [
+        "FS_THR_VALUE",
+        "FS_OPTIONS"
+      ]
+    },
+    {
+      "id": "mode_gcs_failsafe",
+      "match": {
+        "type": "exact",
+        "value": "GCS Failsafe"
+      },
+      "title": "地面站故障保护触发",
+      "severity": "warning",
+      "category": "failsafe",
+      "why": "地面站链路丢失触发 GCS 故障保护，飞控按配置动作。",
+      "steps": [
+        "检查 QGC 连接（USB/数传/UDP）与数传供电、天线。",
+        "链路恢复后确认故障保护已解除。",
+        "在「载具配置 → 故障保护」确认地面站失联动作与超时设置。",
+        "飞行中不要把链路中断当作正常，按预案处置。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FS_GCS_ENABLE"
+      ],
+      "relatedParams": [
+        "FS_GCS_ENABLE",
+        "FS_OPTIONS"
+      ]
+    },
+    {
+      "id": "ekf_failsafe",
+      "match": {
+        "type": "exact",
+        "value": "EKF Failsafe"
+      },
+      "title": "EKF故障保护触发",
+      "severity": "critical",
+      "category": "ekf",
+      "why": "EKF 状态估计不可信，飞控触发 EKF 故障保护并切换模式。",
+      "steps": [
+        "保持冷静，观察当前模式与位置漂移，必要时手动接管。",
+        "检查 GPS、罗盘、振动与 IMU 健康状态。",
+        "降落后查看日志中的 EKF 告警（罗盘方差、GPS glitch、振动）。",
+        "重新校准传感器并修复干扰后再飞。"
+      ],
+      "links": [
+        "docs:troubleshooting/ekf"
+      ]
+    },
+    {
+      "id": "ekf_variance_over_thresholds",
+      "match": {
+        "type": "exact",
+        "value": "EKF variance: over thresholds"
+      },
+      "title": "EKF方差超限",
+      "severity": "critical",
+      "category": "ekf",
+      "why": "EKF 方差超过阈值，位置与姿态估计不可靠。",
+      "steps": [
+        "检查是否在强磁干扰或 GPS 遮挡环境飞行。",
+        "降落后重新校准罗盘和加速度计，检查飞控减振。",
+        "查看 EKF 方差告警与振动数据，必要时调整 EKF 参数。",
+        "不要在估计不可信时继续自动任务。"
+      ],
+      "links": [
+        "docs:troubleshooting/ekf"
+      ]
+    },
+    {
+      "id": "px4_failsafe_enabled",
+      "match": {
+        "type": "regex",
+        "value": "^Failsafe enabled: (.+)$"
+      },
+      "title": "故障保护已触发",
+      "severity": "critical",
+      "category": "failsafe",
+      "why": "PX4 触发故障保护，具体原因由消息给出（遥控丢失、数据链丢失、低电量等）。",
+      "steps": [
+        "根据原因检查对应环节：遥控器与接收机、数传、电池或 GPS。",
+        "在「载具配置 → 故障保护」核对对应失联动作与阈值。",
+        "恢复链路后确认故障保护解除。",
+        "若原因不明，降落后查看日志再处置。"
+      ],
+      "links": [
+        "docs:setup/failsafes"
+      ]
+    },
+    {
+      "id": "px4_rc_loss_switch_hold",
+      "match": {
+        "type": "exact",
+        "value": "Manual control lost: switching to Hold"
+      },
+      "title": "遥控丢失切入悬停",
+      "severity": "warning",
+      "category": "failsafe",
+      "why": "遥控信号丢失，PX4 自动切到 Hold（悬停）模式等待恢复。",
+      "steps": [
+        "检查遥控器电量、天线与接收机对频。",
+        "恢复信号后通过摇杆或模式开关接管控制。",
+        "核对遥控失联动作（NAV_RCL_ACT）与接收机配置。",
+        "若频繁失联，检查接收机安装位置与干扰源。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:NAV_RCL_ACT"
+      ],
+      "relatedParams": [
+        "NAV_RCL_ACT"
+      ]
+    },
+    {
+      "id": "gps_glitch_or_compass",
+      "match": {
+        "type": "exact",
+        "value": "GPS Glitch or Compass error"
+      },
+      "title": "GPS或罗盘异常",
+      "severity": "critical",
+      "category": "gps",
+      "why": "GPS 位置跳变或罗盘航向不一致，飞控无法判断可信航向与位置。",
+      "steps": [
+        "检查 GPS 天线遮挡、多路径反射与供电。",
+        "远离磁干扰，重新校准罗盘。",
+        "等待 GPS 定位稳定，查看 HDOP 与卫星数。",
+        "若反复出现，检查 GPS、罗盘硬件与接线。"
+      ],
+      "links": [
+        "docs:troubleshooting/gps"
+      ]
+    },
+    {
+      "id": "px4_gnss_jammed",
+      "match": {
+        "type": "exact",
+        "value": "GNSS signal jammed"
+      },
+      "title": "GNSS信号受干扰",
+      "severity": "warning",
+      "category": "gps",
+      "why": "PX4 检测到 GNSS 信号疑似被压制干扰，定位可能失效。",
+      "steps": [
+        "远离强干扰源（高压线、雷达、信号干扰器）。",
+        "切换飞控到不依赖 GPS 的模式并目视飞行。",
+        "检查 GPS 天线与接线，等待 GNSS 信号恢复。",
+        "恢复后核对 EKF 位置估计是否可信再继续任务。"
+      ],
+      "links": [
+        "docs:troubleshooting/gps"
+      ]
+    },
+    {
+      "id": "px4_ekf_low_pos_accuracy",
+      "match": {
+        "type": "exact",
+        "value": "Position estimate has low accuracy"
+      },
+      "title": "位置估计精度低",
+      "severity": "warning",
+      "category": "ekf",
+      "why": "位置估计精度低，可能是 GPS 质量差、传感器不一致或 EKF 未收敛。",
+      "steps": [
+        "到开阔处等待 GPS 定位与 EKF 收敛。",
+        "检查 HDOP、卫星数与罗盘健康状态。",
+        "避免在室内或强干扰环境下依赖位置模式飞行。",
+        "若持续低精度，降落后查看日志并检查传感器。"
+      ],
+      "links": [
+        "docs:troubleshooting/ekf"
+      ]
+    },
+    {
+      "id": "fence_breached_maxalt",
+      "match": {
+        "type": "exact",
+        "value": "Max Alt fence breached"
+      },
+      "title": "突破最大高度围栏",
+      "severity": "warning",
+      "category": "fence",
+      "why": "飞行器超过最大高度围栏，飞控已触发越界动作。",
+      "steps": [
+        "立即降低高度回到围栏范围内。",
+        "在「载具配置 → 故障保护」核对 FENCE_ALT_MAX 与 FENCE_ACTION 设置。",
+        "检查气压计与高度估计是否准确，避免误触发。",
+        "不要通过关闭围栏来消除告警。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FENCE_ALT_MAX"
+      ],
+      "relatedParams": [
+        "FENCE_ALT_MAX",
+        "FENCE_ACTION",
+        "FENCE_ENABLE"
+      ]
+    },
+    {
+      "id": "fence_breached_circle",
+      "match": {
+        "type": "exact",
+        "value": "Circle fence breached"
+      },
+      "title": "突破圆形围栏",
+      "severity": "warning",
+      "category": "fence",
+      "why": "飞行器越过圆形围栏半径，飞控触发越界动作。",
+      "steps": [
+        "立即操纵飞行器回到围栏圆内或按预案返航。",
+        "在「载具配置 → 故障保护」检查 FENCE_RADIUS 与 Home 位置是否设置正确。",
+        "确认 Home 点与 GPS 位置准确，避免因定位漂移误报。",
+        "不要关闭围栏来绕过告警。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FENCE_RADIUS"
+      ],
+      "relatedParams": [
+        "FENCE_RADIUS",
+        "FENCE_ACTION",
+        "FENCE_ENABLE"
+      ]
+    },
+    {
+      "id": "fence_margin_breach",
+      "match": {
+        "type": "regex",
+        "value": "^(Max Alt|Circle|Polygon|Min Alt) fence in ([0-9.]+)m$"
+      },
+      "title": "接近围栏边界",
+      "severity": "warning",
+      "category": "fence",
+      "why": "飞行器接近围栏边界（进入预警裕度），飞控发出预警。",
+      "steps": [
+        "减速并操纵飞行器回到围栏中心方向。",
+        "检查 FENCE_MARGIN 与围栏半径、高度设置是否合理。",
+        "确认 GPS 定位漂移是否导致误报。",
+        "准备切换到返航或降落，避免真正越界。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:FENCE_MARGIN"
+      ],
+      "relatedParams": [
+        "FENCE_MARGIN",
+        "FENCE_RADIUS",
+        "FENCE_ALT_MAX"
+      ]
+    },
+    {
+      "id": "px4_gf_violation_altitude",
+      "match": {
+        "type": "exact",
+        "value": "Geofence violation: exceeding maximum altitude above Home"
+      },
+      "title": "超出地理围栏高度",
+      "severity": "warning",
+      "category": "fence",
+      "why": "飞行器相对 Home 高度超过最大高度地理围栏，PX4 触发越界处理。",
+      "steps": [
+        "立即降低高度回到允许范围。",
+        "检查「载具配置 → 故障保护」中 GF_ACTION 与最大高度设置。",
+        "确认 Home 点高度与气压计读数准确。",
+        "不要关闭地理围栏规避告警。"
+      ],
+      "links": [
+        "docs:setup/failsafes",
+        "param:GF_ACTION"
+      ],
+      "relatedParams": [
+        "GF_ACTION"
+      ]
+    },
+    {
+      "id": "mission_no_nav_giveup",
+      "match": {
+        "type": "exact",
+        "value": "Mission: no nav command found, giving up"
+      },
+      "title": "任务无导航指令",
+      "severity": "warning",
+      "category": "mission",
+      "why": "任务中没有可执行的导航指令（只有动作或航点无效），飞控放弃执行。",
+      "steps": [
+        "回到「任务」规划页，检查任务是否包含起飞、航点等导航项。",
+        "删除无效或空的航点，重新上传任务。",
+        "确认任务上传成功后再次开始任务。"
+      ],
+      "links": [
+        "docs:plan/mission"
+      ]
+    },
+    {
+      "id": "px4_mission_no_valid_refuse_takeoff",
+      "match": {
+        "type": "exact",
+        "value": "No valid mission available, refusing takeoff"
+      },
+      "title": "无有效任务拒绝起飞",
+      "severity": "critical",
+      "category": "mission",
+      "why": "PX4 没有收到有效任务，拒绝起飞执行任务模式。",
+      "steps": [
+        "在「任务」页重新规划并上传有效任务（至少包含一个航点）。",
+        "确认上传成功且飞控收到任务计数。",
+        "若不需要任务，改用起飞或手动模式，不要强行切任务模式。"
+      ],
+      "links": [
+        "docs:plan/mission"
+      ]
+    },
+    {
+      "id": "px4_mission_waypoint_read_failed",
+      "match": {
+        "type": "regex",
+        "value": "^Waypoint (\\d+) could not be read from storage$"
+      },
+      "title": "航点读取失败",
+      "severity": "critical",
+      "category": "mission",
+      "why": "PX4 无法从存储读取指定航点，任务数据可能损坏或未完整上传。",
+      "steps": [
+        "在「任务」页重新上传任务。",
+        "检查飞控存储与 SD 卡是否正常。",
+        "若仍失败，清除任务后重新创建并上传。",
+        "降落后检查日志中是否有存储错误。"
+      ],
+      "links": [
+        "docs:plan/mission"
+      ]
+    },
+    {
+      "id": "mission_landing_seq_start_failed",
+      "match": {
+        "type": "exact",
+        "value": "Unable to start landing sequence"
+      },
+      "title": "无法开始降落程序",
+      "severity": "warning",
+      "category": "mission",
+      "why": "飞控无法开始降落程序（缺少降落航点、LAND_TYPE 配置错误或条件不满足）。",
+      "steps": [
+        "检查任务中是否包含有效的降落航点或 DO_LAND_START 序列。",
+        "在「载具配置 → 参数」核对 LAND_TYPE 等降落相关参数。",
+        "重新上传任务并确认航点顺序。",
+        "紧急情况下使用手动降落，不要等待程序自行恢复。"
+      ],
+      "links": [
+        "docs:plan/mission",
+        "param:LAND_TYPE"
+      ],
+      "relatedParams": [
+        "LAND_TYPE"
+      ]
+    },
+    {
+      "id": "sys_takeoff_blocked_cpu",
+      "match": {
+        "type": "regex",
+        "value": "^Takeoff blocked: CPU overload \\(([0-9. ]+)%\\)$"
+      },
+      "title": "CPU过载禁止起飞",
+      "severity": "critical",
+      "category": "system",
+      "why": "飞控 CPU 负载过高，起飞被阻止以防控制循环超时。",
+      "steps": [
+        "等待负载下降后再尝试起飞，避免同时启用过多脚本、日志或功能。",
+        "检查是否运行了过多 Lua 脚本或高频日志。",
+        "降低日志速率或关闭非必要功能后重启飞控。",
+        "若持续高负载，检查固件版本与硬件是否匹配。"
+      ],
+      "links": [
+        "docs:troubleshooting/prearm"
+      ]
+    },
+    {
+      "id": "other_thrust_loss",
+      "match": {
+        "type": "regex",
+        "value": "^Potential Thrust Loss \\((\\d+)\\)$"
+      },
+      "title": "疑似推力损失",
+      "severity": "critical",
+      "category": "system",
+      "why": "飞控检测到某电机推力不足或电流异常，可能导致失控。",
+      "steps": [
+        "立即降低高度并就近降落，不要继续爬升或执行任务。",
+        "降落后检查对应电机、螺旋桨、电调与接线。",
+        "检查桨叶是否装反、损坏或松动。",
+        "修复后在地面测试电机输出再飞。"
+      ],
+      "links": [
+        "docs:troubleshooting/motors"
+      ]
+    },
+    {
+      "id": "qgc_comms_lost",
+      "match": {
+        "type": "exact",
+        "value": "Comms Lost"
+      },
+      "title": "与飞行器通信中断",
+      "severity": "critical",
+      "category": "connection",
+      "why": "地面站超过心跳超时没有收到飞控心跳，链路可能中断。",
+      "steps": [
+        "检查数传/USB 线缆、供电与飞控是否上电。",
+        "检查连接设置（串口、波特率、UDP）是否正确，确认没有其他程序占用端口。",
+        "检查天线连接与周围干扰，等待自动重连或重新选择链路。",
+        "重新连接后确认飞控状态与参数已重新加载。"
+      ],
+      "links": [
+        "docs:troubleshooting/comm"
+      ]
+    },
+    {
+      "id": "qgc_param_read_failed",
+      "match": {
+        "type": "regex",
+        "value": "^Parameter read failed: param: .+$"
+      },
+      "title": "参数读取失败",
+      "severity": "warning",
+      "category": "parameter",
+      "why": "地面站读取某个参数超时或被飞控拒绝。",
+      "steps": [
+        "保持连接稳定，在「载具配置 → 参数」点击刷新重试。",
+        "使用数传时降低链路速率或缩短距离，排除丢包；可先用 USB 直连验证。",
+        "确认固件版本与地面站参数元数据匹配（尤其刚升级固件后）。",
+        "若个别参数持续失败，检查该参数是否在当前固件与载具上存在。"
+      ],
+      "links": [
+        "docs:troubleshooting/parameters"
+      ]
+    },
+    {
+      "id": "qgc_param_write_failed",
+      "match": {
+        "type": "regex",
+        "value": "^Parameter write failed: param: .+$"
+      },
+      "title": "参数写入失败",
+      "severity": "warning",
+      "category": "parameter",
+      "why": "地面站写入某个参数失败（超时、被拒绝或值超出范围）。",
+      "steps": [
+        "确认写入值在参数允许范围内，查看参数说明与单位。",
+        "保持链路稳定后重试写入，必要时重启飞控再试。",
+        "部分参数需要在飞控上锁或特定状态下才能修改，先确认载具状态。",
+        "若持续失败，查看日志与参数页错误详情，不要反复刷写。"
+      ],
+      "links": [
+        "docs:troubleshooting/parameters"
+      ]
+    },
+    {
+      "id": "qgc_receiver_config_failed",
+      "match": {
+        "type": "regex",
+        "value": "^Receiver configuration failed"
+      },
+      "title": "接收机配置失败",
+      "severity": "warning",
+      "category": "gps",
+      "why": "GPS/RTK 接收机配置失败（类型、波特率、基准站模式或闪存保存失败）。",
+      "steps": [
+        "检查接收机类型、波特率与基准站模式设置是否与硬件一致。",
+        "检查 USB/串口连接与线缆，确认没有其他程序占用设备。",
+        "重新连接接收机；自动连接不会把设置保存到接收机闪存，需要手动连接并允许保存重启。",
+        "若提示协议错误，确认接收机型号与固件支持该协议。"
+      ],
+      "links": [
+        "docs:setup/gps"
+      ],
+      "note": "needs-review"
+    },
+    {
+      "id": "qgc_mission_write_failed",
+      "match": {
+        "type": "regex",
+        "value": "^Mission write failed, .+\\.$"
+      },
+      "title": "任务上传失败",
+      "severity": "critical",
+      "category": "mission",
+      "why": "地面站向飞控上传任务失败（最终确认超时或飞控拒绝）。",
+      "steps": [
+        "确认链路稳定后重新点击「上传」，避免高延迟链路。",
+        "检查飞控是否已上锁、是否处于可写入任务状态。",
+        "减少航点数量或简化任务后重试。",
+        "检查飞控存储与 SD 卡是否正常，必要时重启飞控再上传。"
+      ],
+      "links": [
+        "docs:plan/mission"
+      ]
+    },
+    {
+      "id": "qgc_flash_failed",
+      "match": {
+        "type": "regex",
+        "value": "^Flash failed: .+$"
+      },
+      "title": "固件刷写失败",
+      "severity": "critical",
+      "category": "firmware",
+      "why": "固件刷写过程中擦除或写入闪存失败，可能是线缆、供电或目标不匹配。",
+      "steps": [
+        "使用 USB 直连并确保供电稳定，刷写期间不要断开或断电。",
+        "确认选择了与飞控硬件匹配的正确固件。",
+        "重新进入引导程序（bootloader）后重试刷写。",
+        "若反复失败，检查 USB 线、端口与飞控状态，必要时联系厂家。"
+      ],
+      "links": [
+        "docs:setup/firmware"
+      ]
+    }
+  ]
+}

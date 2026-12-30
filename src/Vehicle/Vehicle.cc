@@ -15,6 +15,7 @@
 #include "BatteryFactGroupListModel.h"
 #include "ComponentInformationManager.h"
 #include "CoordinateUnits.h"
+#include "ErrorAdviceTranslator.h"
 #include "EscStatusFactGroupListModel.h"
 #include "FTPManager.h"
 #include "FirmwarePlugin.h"
@@ -2264,6 +2265,11 @@ void Vehicle::cancelRequestMessage(void* resultHandlerData)
     }
 }
 
+QVariantMap Vehicle::prearmErrorAdvice() const
+{
+    return ErrorAdviceTranslator::adviceFor(_prearmError);
+}
+
 QString Vehicle::prearmErrorDisplayText() const
 {
     return StatusTextTranslator::translate(_prearmError, px4Firmware());
@@ -3469,7 +3475,7 @@ void Vehicle::_onStatusTextFromEvent(uint8_t compid, int severity, const QString
 {
     // Event text is purely for display.
     const QString displayText = StatusTextTranslator::translate(text, px4Firmware());
-    m_statusTextHandler->handleHTMLEscapedTextMessage(static_cast<MAV_COMPONENT>(compid), static_cast<MAV_SEVERITY>(severity), displayText, description);
+    m_statusTextHandler->handleHTMLEscapedTextMessage(static_cast<MAV_COMPONENT>(compid), static_cast<MAV_SEVERITY>(severity), displayText, description, text);
 }
 
 void Vehicle::_textMessageReceived(MAV_COMPONENT componentid, MAV_SEVERITY severity, QString text, QString description)
@@ -3525,17 +3531,17 @@ void Vehicle::_textMessageReceived(MAV_COMPONENT componentid, MAV_SEVERITY sever
 
     emit textMessageReceived(id(), componentid, severity, text, description);
 
-    m_statusTextHandler->handleHTMLEscapedTextMessage(componentid, severity, displayText.toHtmlEscaped(), description);
+    m_statusTextHandler->handleHTMLEscapedTextMessage(componentid, severity, displayText.toHtmlEscaped(), description, text);
 }
 
-void Vehicle::_errorMessageReceived(QString message)
+void Vehicle::_errorMessageReceived(QString message, QString rawText)
 {
     QString vehicleIdPrefix;
 
     if (MultiVehicleManager::instance()->vehicles()->count() > 1) {
         vehicleIdPrefix = tr("Vehicle %1: ").arg(id());
     }
-    QGC::showCriticalVehicleMessage(vehicleIdPrefix + message);
+    QGC::showCriticalVehicleMessage(vehicleIdPrefix + message, rawText.isEmpty() ? message : rawText);
 }
 
 /*---------------------------------------------------------------------------*/

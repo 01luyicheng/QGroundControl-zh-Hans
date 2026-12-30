@@ -417,7 +417,10 @@ void ParameterManager::_mavlinkParamSet(int componentId, const QString& paramNam
         const QString msg = errorDetail.isEmpty()
             ? tr("Parameter write failed: param: %1 %2").arg(paramName, _vehicleAndComponentString(componentId))
             : tr("Parameter write failed: param: %1 %2 - %3").arg(paramName, _vehicleAndComponentString(componentId), errorDetail);
-        QGC::showAppMessage(msg);
+        const QString rawMsg = errorDetail.isEmpty()
+            ? QStringLiteral("Parameter write failed: param: %1 %2").arg(paramName, _vehicleAndComponentString(componentId))
+            : QStringLiteral("Parameter write failed: param: %1 %2 - %3").arg(paramName, _vehicleAndComponentString(componentId), errorDetail);
+        QGC::showAppMessage(msg, QString(), rawMsg);
     });
     auto logSuccessState = new FunctionState(QStringLiteral("ParameterManager log success"), stateMachine, [this, componentId, paramName]() {
         qCDebug(ParameterManagerLog) << "Parameter write succeeded: param:" << paramName << _vehicleAndComponentString(componentId);
@@ -1097,7 +1100,10 @@ void ParameterManager::_mavlinkParamRequestRead(int componentId, const QString& 
         const QString msg = errorDetail.isEmpty()
             ? tr("Parameter read failed: param: %1 %2").arg(paramName, _vehicleAndComponentString(componentId))
             : tr("Parameter read failed: param: %1 %2 - %3").arg(paramName, _vehicleAndComponentString(componentId), errorDetail);
-        QGC::showAppMessage(msg);
+        const QString rawMsg = errorDetail.isEmpty()
+            ? QStringLiteral("Parameter read failed: param: %1 %2").arg(paramName, _vehicleAndComponentString(componentId))
+            : QStringLiteral("Parameter read failed: param: %1 %2 - %3").arg(paramName, _vehicleAndComponentString(componentId), errorDetail);
+        QGC::showAppMessage(msg, QString(), rawMsg);
     });
     auto logSuccessState = new FunctionState(QStringLiteral("Log success"), stateMachine, [this, componentId, paramName, paramIndex]() {
         qCDebug(ParameterManagerLog) << "PARAM_REQUEST_READ succeeded: name:" << paramName << "index" << paramIndex << _vehicleAndComponentString(componentId);

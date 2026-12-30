@@ -114,11 +114,13 @@ public slots:
     /// Get current language
     QLocale getCurrentLanguage() const { return _locale; }
 
-    /// Show non-modal vehicle message to the user
-    void showCriticalVehicleMessage(const QString& message);
+    /// Show non-modal vehicle message to the user. rawMessage is the untranslated
+    /// English message used only to look up troubleshooting advice for display.
+    void showCriticalVehicleMessage(const QString& message, const QString& rawMessage = QString());
 
-    /// Show modal application message to the user
-    void showAppMessage(const QString& message, const QString& title = QString());
+    /// Show modal application message to the user. rawMessage is the untranslated
+    /// English message used only to look up troubleshooting advice for display.
+    void showAppMessage(const QString& message, const QString& title = QString(), const QString& rawMessage = QString());
 
     /// Show modal application message to the user about the need for a reboot. Multiple messages will be supressed if they occur
     /// one after the other.
@@ -171,7 +173,13 @@ private:
     bool _videoManagerInitialized = false;
     bool _bootTestPassed = true;
 
-    QList<QPair<QString /* title */, QString /* message */>> _delayedAppMessages;
+    struct DelayedAppMessage
+    {
+        QString title;
+        QString message;
+        QString rawMessage;
+    };
+    QList<DelayedAppMessage> _delayedAppMessages;
 
     class CompressedSignalList
     {

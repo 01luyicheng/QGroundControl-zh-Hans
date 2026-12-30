@@ -14,6 +14,8 @@ Rectangle {
     property var  _activeVehicle:       QGroundControl.multiVehicleManager.activeVehicle
     property bool _noGPSLockVisible:    _activeVehicle && _activeVehicle.requiresGpsFix && !_activeVehicle.coordinate.isValid
     property bool _prearmErrorVisible:  _activeVehicle && !_activeVehicle.armed && _activeVehicle.prearmError && !_activeVehicle.healthAndArmingCheckReport.supported
+    property var  _prearmAdvice:        _activeVehicle ? _activeVehicle.prearmErrorAdvice : ({})
+    property bool _hasPrearmAdvice:     _prearmAdvice && _prearmAdvice.title !== undefined && _prearmAdvice.title !== ""
 
     Column {
         id:         warningsCol
@@ -44,6 +46,26 @@ Rectangle {
             color:                      "black"
             font.pointSize:             ScreenTools.largeFontPointSize
             text:                       qsTr("The vehicle has failed a pre-arm check. In order to arm the vehicle, resolve the failure.")
+        }
+
+        QGCButton {
+            objectName:                 "vehicleWarnings_errorAdviceButton"
+            anchors.horizontalCenter:   parent.horizontalCenter
+            visible:                    _prearmErrorVisible && _hasPrearmAdvice
+            text:                       qsTr("View Troubleshooting Advice")
+            onClicked:                  errorAdviceDialogFactory.open({ advice: _prearmAdvice })
+        }
+    }
+
+    QGCPopupDialogFactory {
+        id:                 errorAdviceDialogFactory
+        dialogComponent:    errorAdviceDialogComponent
+    }
+
+    Component {
+        id: errorAdviceDialogComponent
+
+        ErrorAdviceDialog {
         }
     }
 }

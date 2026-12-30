@@ -8,6 +8,8 @@ target_sources(
     PRIVATE
         AppMessages.cc
         AppMessages.h
+        ErrorAdviceTranslator.cc
+        ErrorAdviceTranslator.h
         QGCCommandLineParser.cc
         QGCCommandLineParser.h
         QGCVersionCheck.cc
@@ -47,3 +49,11 @@ add_subdirectory(Platform)
 add_subdirectory(SDL)
 add_subdirectory(Sensors)
 add_subdirectory(StateMachine)
+
+# Error/warning troubleshooting advice corpus (read by ErrorAdviceTranslator)
+qt_add_resources(
+    ${CMAKE_PROJECT_NAME} error_advice_zh
+    PREFIX "/ErrorAdvice"
+    FILES
+        error-advice-zh.json
+)

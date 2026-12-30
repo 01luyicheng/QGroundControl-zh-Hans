@@ -6,11 +6,15 @@
 namespace QGC {
 
 /// Modal application message. Queued if the UI isn't ready yet.
-void showAppMessage(const QString& message, const QString& title = QString());
+/// rawMessage is the untranslated English message used only to look up troubleshooting
+/// advice for display; it does not replace message.
+void showAppMessage(const QString& message, const QString& title = QString(), const QString& rawMessage = QString());
 
 /// Non-modal vehicle message. PreArm/preflight messages are suppressed
 /// here; they're routed through the Vehicle path instead.
-void showCriticalVehicleMessage(const QString& message);
+/// rawMessage is the untranslated English message used only to look up troubleshooting
+/// advice for display; it does not replace message.
+void showCriticalVehicleMessage(const QString& message, const QString& rawMessage = QString());
 
 /// Modal reboot-required message. Debounced within 2 minutes.
 void showRebootAppMessage(const QString& message, const QString& title = QString());

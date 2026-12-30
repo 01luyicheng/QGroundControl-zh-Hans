@@ -110,6 +110,9 @@ qt_add_qml_module(
         DropButton.qml
         DropPanel.qml
         EditPositionDialog.qml
+        ErrorAdviceDialog.qml
+        ErrorAdvicePanel.qml
+        ErrorAdviceSection.qml
         ExclusiveGroupItem.qml
         FactSlider.qml
         FileButton.qml
