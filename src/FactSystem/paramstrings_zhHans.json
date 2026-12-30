@@ -10,11 +10,11 @@
     "catalog": "ArduPilot/ParameterRepository Copter-4.7/apm.pdef.json + Plane-4.7/apm.pdef.json",
     "commit": "6a2d10be5c74e8231fec5df6a55d576d8d124437",
     "date": "2026-12-30",
-    "note": "Keys use ArduPilot 4.7 canonical names (SI-unit renames such as GPS1_TYPE, RTL_ALT_M, LAND_SPD_MS, PSC_NE_*), with the pre-4.7 names in aliases for 4.6 compatibility. Network access to the pdef catalog was blocked in this environment (TLS reset), so names/defaults were cross-checked against the QGC-pinned Copter/Plane.OfflineEditing.params (ArduPilot 4.7.0, git 181f41576c) and parameter descriptions/enums against MissionPlanner/ParameterMetaDataBackup.xml (older snapshot, pre-4.7 names); see VALIDATION.md for the exact fallback and items still needing verification against the real 4.7 pdef.",
+    "note": "Keys use ArduPilot 4.7 canonical names (SI-unit renames such as GPS1_TYPE, RTL_ALT_M, LAND_SPD_MS, PSC_NE_*), with pre-4.7 names in aliases for 4.6 compatibility. 2026-12-30: the real pdef catalogs were successfully downloaded from ArduPilot/ParameterRepository @ 6a2d10be (raw.githubusercontent.com) and the dictionary was validated/fixed against them (Copter-4.7, Plane-4.7, Copter-4.6; see VALIDATION.md). Earlier in the same day the network was blocked (TLS reset) and names/defaults were cross-checked against the QGC-pinned OfflineEditing.params and MissionPlanner/ParameterMetaDataBackup.xml instead.",
     "localFallback": {
       "names": "qgroundcontrol/src/FirmwarePlugin/APM/{Copter,Plane}.OfflineEditing.params (ArduPilot 4.7.0)",
       "metadata": "MissionPlanner/ParameterMetaDataBackup.xml (older parameter metadata snapshot; pre-4.7 names)",
-      "retry": "2026-12-30: cdn.jsdelivr.net / raw.githubusercontent.com / fastly / gcore / statically all failed with TLS unexpected EOF, with and without local proxy 127.0.0.1:7890"
+      "retry": "2026-12-30 first attempt: cdn.jsdelivr.net / raw.githubusercontent.com / fastly / gcore / statically all failed with TLS unexpected EOF; second attempt the same day succeeded via raw.githubusercontent.com (direct connection), see VALIDATION.md for the commands"
     }
   },
   "glossary": {
@@ -194,7 +194,12 @@
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "values": {
+        "0": "禁用",
+        "1": "DCM 使用 GPS 定位",
+        "2": "DCM 使用 GPS 定位与高度"
+      }
     },
     "AHRS_ORIENTATION": {
       "shortDesc": "飞控安装方向",
@@ -295,12 +300,11 @@
         "Plane"
       ]
     },
-    "ARMING_CHECK": {
+    "ARMING_SKIPCHK": {
       "shortDesc": "解锁前检查项",
-      "longDesc": "解锁电机前要执行的检查位掩码。默认 1 表示启用全部检查；设为 0 会跳过所有检查，仅用于调试，实机不要关闭。",
+      "longDesc": "解锁电机前的检查项位掩码。4.7 起本参数为 ARMING_SKIPCHK：勾选=跳过该检查；4.6 及更早为 ARMING_CHECK：勾选=执行该检查、0=全部执行，两者语义相反，务必按固件版本确认。仅调试时临时跳过检查，实机不要随意跳过。",
       "confidence": "needs-review",
       "bitmask": {
-        "0": "全部",
         "1": "气压计",
         "2": "罗盘",
         "3": "GPS 定位",
@@ -320,24 +324,28 @@
         "18": "视觉里程计",
         "19": "FFT"
       },
-      "note": "安全相关：各检查项措辞和位值需按所用固件版本复核。",
+      "note": "4.7 将 ARMING_CHECK（勾选=执行检查，位 0=全部）重构为 ARMING_SKIPCHK（勾选=跳过检查），语义相反；已对照真实 4.7/4.6 pdef（4.7 无位 0，Copter 无位 9，Plane 无位 18）。安全相关：需复核。",
       "vehicles": [
         "Copter"
+      ],
+      "aliases": [
+        "ARMING_CHECK"
       ]
     },
     "ARMING_OPTIONS": {
       "shortDesc": "解锁选项",
       "longDesc": "改变解锁行为的选项位掩码，例如禁止显示解锁失败提示。一般保持 0。",
       "confidence": "needs-review",
-      "values": {
-        "0": "无",
-        "1": "不显示解锁前错误提示"
-      },
-      "note": "安全相关：按固件版本复核位值。",
+      "note": "4.6/4.7 真实 pdef 均为位掩码（0/1/2），原 values 键 0/1 为旧本地元数据误植，已修正为 bitmask。安全相关：按固件版本复核位值。",
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "bitmask": {
+        "0": "禁用解锁前信息显示",
+        "1": "状态变化时不发送文本消息",
+        "2": "内燃机运转时跳过 IMU 一致性检查"
+      }
     },
     "ARMING_RUDDER": {
       "shortDesc": "方向舵解锁/上锁",
@@ -728,7 +736,8 @@
       "values": {
         "-1": "禁用/全部探测",
         "0": "总线 0",
-        "1": "总线 1"
+        "1": "总线 1",
+        "6": "总线 6"
       },
       "note": "板型/总线相关。",
       "vehicles": [
@@ -807,7 +816,8 @@
         "3": "智能返航或返航",
         "4": "智能返航或降落",
         "5": "终止飞行",
-        "6": "自动执行 DO_LAND_START 或返航"
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
       },
       "note": "安全相关。",
       "vehicles": [
@@ -825,7 +835,8 @@
         "3": "智能返航或返航",
         "4": "智能返航或降落",
         "5": "终止飞行",
-        "6": "自动执行 DO_LAND_START 或返航"
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
       },
       "note": "安全相关。",
       "vehicles": [
@@ -942,14 +953,9 @@
       "longDesc": "电池电流检测所用的模拟输入引脚号（-1 禁用）；引脚编号取决于飞控板。",
       "confidence": "needs-review",
       "values": {
-        "-1": "禁用",
-        "1": "A1",
-        "2": "A2",
-        "3": "Pixhawk/Pixracer/Navio2 等",
-        "14": "Pixhawk2 PM2",
-        "101": "PX4-v1"
+        "-1": "禁用"
       },
-      "note": "引脚号随飞控板变化，需按板型核对。",
+      "note": "4.7 真实 pdef 仅枚举 -1=禁用，其余引脚号依板型而定；4.6 pdef 另枚举部分板型引脚（3=Pixhawk/Pixracer/Navio2/Pixhawk2_PM1、4、14、15、17、101）。原 1/2 键在任何版本 pdef 中均不存在，已删除。",
       "vehicles": [
         "Copter"
       ]
@@ -965,7 +971,8 @@
         "3": "智能返航或返航",
         "4": "智能返航或降落",
         "5": "终止飞行",
-        "6": "自动执行 DO_LAND_START 或返航"
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
       },
       "note": "安全相关：需飞控工程师复核。",
       "vehicles": [
@@ -983,7 +990,8 @@
         "3": "智能返航或返航",
         "4": "智能返航或降落",
         "5": "终止飞行",
-        "6": "自动执行 DO_LAND_START 或返航"
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
       },
       "note": "安全相关：需飞控工程师复核。",
       "vehicles": [
@@ -1086,14 +1094,9 @@
       "longDesc": "电池电压检测所用的模拟输入引脚号（-1 禁用）；引脚编号取决于飞控板。",
       "confidence": "needs-review",
       "values": {
-        "-1": "禁用",
-        "0": "A0",
-        "1": "A1",
-        "2": "Pixhawk/Pixracer/Navio2 等",
-        "13": "Pixhawk2 PM2",
-        "100": "PX4-v1"
+        "-1": "禁用"
       },
-      "note": "引脚号随飞控板变化，需按板型核对。",
+      "note": "4.7 真实 pdef 仅枚举 -1=禁用，其余引脚号依板型而定；4.6 pdef 另枚举部分板型引脚（2=Pixhawk/Pixracer/Navio2/Pixhawk2_PM1、13、14、16、5、100）。原 0/1 键在任何版本 pdef 中均不存在，已删除。",
       "vehicles": [
         "Copter"
       ]
@@ -1118,7 +1121,9 @@
         "3": "启用调试引脚",
         "4": "重启时解锁闪存",
         "5": "重启时写保护固件闪存",
-        "6": "重启时写保护引导程序闪存"
+        "6": "重启时写保护引导程序闪存",
+        "7": "跳过板型校验",
+        "8": "解锁/上锁时不改变板载解锁 GPIO 输出"
       },
       "note": "涉及硬件与启动行为，修改前需确认板型。",
       "vehicles": [
@@ -1319,18 +1324,18 @@
     },
     "COMPASS_LEARN": {
       "shortDesc": "自动学习罗盘偏移",
-      "longDesc": "启用自动学习罗盘偏移：1 为仅罗盘内置学习（适合固定翼），2 为使用 EKF 学习，3 为飞行中学习（需解锁，学习期间不能用位置控制模式）。",
-      "confidence": "high",
+      "longDesc": "启用自动学习罗盘偏移：2 为使用 EKF 学习，3 为飞行中学习（需解锁，学习期间不能用位置控制模式）。4.6 另有 1=仅罗盘内部学习（适合固定翼），4.7 已移除该值。",
+      "confidence": "needs-review",
       "values": {
         "0": "禁用",
-        "1": "内部学习",
         "2": "EKF 学习",
         "3": "飞行中学习"
       },
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "note": "4.6 有键 1=内部学习（Internal-Learning），4.7 真实 pdef 已移除（仅存 0/2/3）；为通过 4.7 校验删除键 1。"
     },
     "COMPASS_ORIENT": {
       "shortDesc": "第 1 罗盘安装方向",
@@ -1543,7 +1548,9 @@
         "0": "第 1 个 EKF",
         "1": "第 2 个 EKF",
         "2": "第 3 个 EKF",
-        "3": "第 4 个 EKF"
+        "3": "第 4 个 EKF",
+        "4": "第 5 个 EKF",
+        "5": "第 6 个 EKF"
       },
       "note": "多核心冗余配置，需按固件文档复核。",
       "vehicles": [
@@ -1818,7 +1825,8 @@
       "longDesc": "位置/速度源选项位掩码，例如融合所有速度源。",
       "confidence": "high",
       "bitmask": {
-        "0": "融合所有速度源"
+        "0": "融合所有速度源",
+        "1": "使用光流时对齐外部导航位置"
       },
       "vehicles": [
         "Copter",
@@ -1949,9 +1957,8 @@
       "shortDesc": "围栏返航高度",
       "longDesc": "围栏被触发时飞行器返航所使用的高度，单位米；0 表示使用默认返航高度。",
       "confidence": "needs-review",
-      "note": "高度参考系需按固件版本确认。",
+      "note": "仅 Plane 含此参数（4.7 pdef Units: m）；Copter 4.6/4.7 pdef 均无此参数。高度参考系需按固件版本确认。",
       "vehicles": [
-        "Copter",
         "Plane"
       ]
     },
@@ -1963,9 +1970,8 @@
         "0": "围栏返航点",
         "1": "最近集结点"
       },
-      "note": "安全相关：需复核。",
+      "note": "仅 Plane 含此参数；Copter 4.6/4.7 pdef 均无此参数。安全相关：需复核。",
       "vehicles": [
-        "Copter",
         "Plane"
       ]
     },
@@ -2410,7 +2416,8 @@
         "3": "智能返航或返航",
         "4": "智能返航或降落",
         "5": "降落",
-        "6": "自动执行 DO_LAND_START 或返航"
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
       },
       "note": "安全相关：需飞控工程师复核。",
       "vehicles": [
@@ -2428,13 +2435,15 @@
     },
     "FS_LONG_ACTN": {
       "shortDesc": "长故障保护动作",
-      "longDesc": "长故障保护触发时的动作：0 继续，1 返航，2 滑翔，3 释放降落伞。",
+      "longDesc": "长故障保护触发时的动作：0 继续，1 返航，2 滑翔，3 释放降落伞，4 自动（Auto），5 自动降落（AUTOLAND）。",
       "confidence": "needs-review",
       "values": {
         "0": "继续",
         "1": "返航",
         "2": "滑翔",
-        "3": "释放降落伞"
+        "3": "释放降落伞",
+        "4": "自动（Auto）",
+        "5": "自动降落（AUTOLAND）"
       },
       "note": "安全相关：需飞控工程师复核。",
       "vehicles": [
@@ -2443,9 +2452,9 @@
     },
     "FS_LONG_TIMEOUT": {
       "shortDesc": "长故障保护超时",
-      "longDesc": "长故障保护条件持续多久后触发，单位秒，默认约 5 秒。",
+      "longDesc": "长故障保护条件持续多久后触发，单位秒，默认约 5 秒；超时后按 FS_LONG_ACTN 执行动作。",
       "confidence": "needs-review",
-      "note": "安全相关：需飞控工程师复核。",
+      "note": "安全相关：需飞控工程师复核。4.7 Plane 仅保留 FS_LONG_TIMEOUT；4.6 的 FS_SHORT_TIMEOUT（短故障保护超时）在 4.7 已移除，本字典不再收录。",
       "vehicles": [
         "Plane"
       ]
@@ -2483,15 +2492,6 @@
         "Plane"
       ]
     },
-    "FS_SHORT_TIMEOUT": {
-      "shortDesc": "短故障保护超时",
-      "longDesc": "短故障保护条件持续多久后触发，单位秒，默认约 1.5 秒。",
-      "confidence": "needs-review",
-      "note": "安全相关：需飞控工程师复核。",
-      "vehicles": [
-        "Plane"
-      ]
-    },
     "FS_THR_ENABLE": {
       "shortDesc": "油门失控保护",
       "longDesc": "遥控器油门信号丢失或低于阈值时的软件故障保护动作。常用：1 始终返航，3 始终降落。",
@@ -2503,7 +2503,8 @@
         "3": "启用，始终降落",
         "4": "启用，始终智能返航或返航",
         "5": "启用，始终智能返航或降落",
-        "6": "启用，自动执行 DO_LAND_START 或返航"
+        "6": "启用，自动执行 DO_LAND_START 或返航",
+        "7": "启用，始终刹停或降落"
       },
       "note": "安全相关：需飞控工程师复核。",
       "vehicles": [
@@ -2660,7 +2661,10 @@
         "1": "SBF 使用基准站获取 GPS 航向",
         "2": "使用 115200 波特率",
         "3": "GPS 间使用专用 CAN 口做动基线",
-        "4": "uBlox 使用椭球高而非海拔高"
+        "4": "uBlox 使用椭球高而非海拔高",
+        "5": "用 L1 健康度覆盖 L5 频段卫星健康度",
+        "6": "单频段也启用 RTCM 完整解析",
+        "7": "多频段 RTCM 时禁用自动完整 RTCM 解析"
       },
       "note": "驱动/板型相关，按实际硬件复核。",
       "vehicles": [
@@ -2794,7 +2798,8 @@
         "2": "第 3 个 IMU",
         "3": "第 4 个 IMU",
         "4": "第 5 个 IMU",
-        "5": "第 6 个 IMU"
+        "5": "第 6 个 IMU",
+        "6": "第 7 个 IMU"
       },
       "note": "板型相关，按实际 IMU 布局复核。",
       "vehicles": [
@@ -2898,11 +2903,12 @@
     },
     "INS_LOG_BAT_OPT": {
       "shortDesc": "批采样选项",
-      "longDesc": "批采样记录选项：按传感器原始速率记录或记录滤波后数据，两者不能同时使用。",
+      "longDesc": "批采样记录选项：按传感器原始速率记录、记录滤波后数据、或同时记录滤波前后数据。",
       "confidence": "needs-review",
       "bitmask": {
         "0": "按传感器速率记录",
-        "1": "记录滤波后数据"
+        "1": "记录滤波后数据",
+        "2": "同时记录滤波前后数据"
       },
       "note": "调试参数。",
       "vehicles": [
@@ -3092,31 +3098,40 @@
         "Plane"
       ]
     },
-    "LIM_PITCH_MAX": {
+    "PTCH_LIM_MAX_DEG": {
       "shortDesc": "最大抬头角",
-      "longDesc": "稳定限幅模式下指令的最大抬头角，单位百分之一度（cdeg）。",
-      "confidence": "high",
-      "note": "单位 cdeg（0.01°）。",
+      "longDesc": "稳定限幅模式下指令的最大抬头角，单位度（°）。",
+      "confidence": "needs-review",
+      "note": "4.7 由 LIM_PITCH_MAX（单位 cdeg，0.01°）改名为 PTCH_LIM_MAX_DEG 并改用度（真实 pdef Units: deg）。",
       "vehicles": [
         "Plane"
+      ],
+      "aliases": [
+        "LIM_PITCH_MAX"
       ]
     },
-    "LIM_PITCH_MIN": {
+    "PTCH_LIM_MIN_DEG": {
       "shortDesc": "最大低头角",
-      "longDesc": "稳定限幅模式下指令的最大低头角，单位百分之一度（cdeg）。",
-      "confidence": "high",
-      "note": "单位 cdeg（0.01°）。",
+      "longDesc": "稳定限幅模式下指令的最大低头角，单位度（°）。",
+      "confidence": "needs-review",
+      "note": "4.7 由 LIM_PITCH_MIN（单位 cdeg，0.01°）改名为 PTCH_LIM_MIN_DEG 并改用度（真实 pdef Units: deg）。",
       "vehicles": [
         "Plane"
+      ],
+      "aliases": [
+        "LIM_PITCH_MIN"
       ]
     },
-    "LIM_ROLL_CD": {
+    "ROLL_LIMIT_DEG": {
       "shortDesc": "最大坡度角",
-      "longDesc": "稳定限幅模式下指令的最大坡度角，单位百分之一度（cdeg，4500 即 45°）；越大转弯越急，但需防加速失速。",
-      "confidence": "high",
-      "note": "单位 cdeg（0.01°）。",
+      "longDesc": "稳定限幅模式下指令的最大坡度角，单位度（°）；越大转弯越急，但需防加速失速。",
+      "confidence": "needs-review",
+      "note": "4.7 由 LIM_ROLL_CD（单位 cdeg，0.01°）改名为 ROLL_LIMIT_DEG 并改用度（真实 pdef Units: deg）。",
       "vehicles": [
         "Plane"
+      ],
+      "aliases": [
+        "LIM_ROLL_CD"
       ]
     },
     "LOG_BACKEND_TYPE": {
@@ -3156,7 +3171,8 @@
         "17": "电机/电池",
         "18": "快速 IMU",
         "19": "原始 IMU",
-        "20": "视频增稳"
+        "20": "视频增稳",
+        "21": "快速陷波器记录"
       },
       "vehicles": [
         "Copter"
@@ -3178,7 +3194,9 @@
       "confidence": "high",
       "values": {
         "0": "禁用",
-        "1": "启用"
+        "1": "启用",
+        "2": "USB 连接时禁用",
+        "3": "重启时若从未解锁则丢弃日志"
       },
       "vehicles": [
         "Copter",
@@ -3447,7 +3465,8 @@
         "5": "DShot300",
         "6": "DShot600",
         "7": "DShot1200",
-        "8": "PWM 范围"
+        "8": "PWM 范围",
+        "9": "PWM 角度（PWMAngle）"
       },
       "vehicles": [
         "Copter"
@@ -3524,7 +3543,7 @@
       "values": {
         "0.0": "低",
         "0.15": "默认",
-        "0.3": "高"
+        "0.25": "高"
       },
       "vehicles": [
         "Copter"
@@ -3629,7 +3648,14 @@
         "8": "NeoPixel",
         "9": "ProfiLED",
         "10": "脚本",
-        "11": "DShot"
+        "11": "DShot",
+        "12": "ProfiLED SPI",
+        "13": "LP5562 外部",
+        "14": "LP5562 内部",
+        "15": "IS31FL3195 外部",
+        "16": "IS31FL3195 内部",
+        "17": "分立 RGB",
+        "18": "NeoPixel RGB"
       },
       "vehicles": [
         "Copter",
@@ -3880,7 +3906,9 @@
         "7": "三旋翼",
         "10": "单/双旋翼",
         "12": "十二旋翼",
-        "14": "十旋翼"
+        "14": "十旋翼",
+        "15": "脚本矩阵（Scripting Matrix）",
+        "17": "动态脚本矩阵（Dynamic Scripting Matrix）"
       },
       "note": "4.7 参数值与垂起机架配置需按固件复核。",
       "vehicles": [
@@ -3904,18 +3932,12 @@
         "13": "DJI X",
         "14": "顺时针 X",
         "15": "I 形",
-        "18": "BetaFlight X 反向"
+        "18": "BetaFlight X 反向",
+        "16": "NYT+",
+        "17": "NYT X",
+        "19": "Y4"
       },
       "note": "需按固件复核。",
-      "vehicles": [
-        "Plane"
-      ]
-    },
-    "Q_LAND_SPEED": {
-      "shortDesc": "垂起着陆速度",
-      "longDesc": "QuadPlane 最终着陆阶段的下降速度，单位 cm/s。",
-      "confidence": "needs-review",
-      "note": "4.7 单位是否改为 m/s 需按固件复核。",
       "vehicles": [
         "Plane"
       ]
@@ -4397,7 +4419,10 @@
         "10": "ST24",
         "11": "FPORT",
         "12": "FPORT2",
-        "13": "FastSBUS"
+        "13": "FastSBUS",
+        "14": "DroneCAN",
+        "15": "Ghost",
+        "16": "MAVRadio"
       },
       "vehicles": [
         "Copter",
@@ -4463,13 +4488,14 @@
     },
     "RTL_AUTOLAND": {
       "shortDesc": "返航后自动着陆",
-      "longDesc": "到达返航点后是否自动开始着陆：1 先到家再降落，2 直接前往着陆序列，3 仅复飞时使用。",
+      "longDesc": "到达返航点后是否自动开始着陆：1 先到家再降落，2 直接前往着陆序列，3 仅复飞时使用，4 经 DO_RETURN_PATH_START 直接进入着陆序列。",
       "confidence": "needs-review",
       "values": {
         "0": "禁用",
         "1": "先到家再降落",
         "2": "直接前往着陆序列",
-        "3": "仅复飞时使用"
+        "3": "仅复飞时使用",
+        "4": "经 DO_RETURN_PATH_START 直接进入着陆序列"
       },
       "note": "需配合 DO_LAND_START 任务项，按机型复核。",
       "vehicles": [
@@ -4568,7 +4594,9 @@
         "460": "460800",
         "500": "500000",
         "921": "921600",
-        "1500": "1500000"
+        "1500": "1500000",
+        "2000": "2000000（2M）",
+        "12500000": "12500000（12.5M）"
       },
       "note": "板型相关。",
       "vehicles": [
@@ -4608,7 +4636,9 @@
         "460": "460800",
         "500": "500000",
         "921": "921600",
-        "1500": "1500000"
+        "1500": "1500000",
+        "2000": "2000000（2M）",
+        "12500000": "12500000（12.5M）"
       },
       "note": "与连接设备匹配，按实际硬件复核。",
       "vehicles": [
@@ -4647,7 +4677,26 @@
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "values": {
+        "1": "1200",
+        "2": "2400",
+        "4": "4800",
+        "9": "9600",
+        "19": "19200",
+        "38": "38400",
+        "57": "57600",
+        "111": "111100",
+        "115": "115200",
+        "230": "230400",
+        "256": "256000",
+        "460": "460800",
+        "500": "500000",
+        "921": "921600",
+        "1500": "1500000",
+        "2000": "2000000（2M）",
+        "12500000": "12500000（12.5M）"
+      }
     },
     "SERIAL2_PROTOCOL": {
       "shortDesc": "Telem2 协议",
@@ -4667,7 +4716,26 @@
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "values": {
+        "1": "1200",
+        "2": "2400",
+        "4": "4800",
+        "9": "9600",
+        "19": "19200",
+        "38": "38400",
+        "57": "57600",
+        "111": "111100",
+        "115": "115200",
+        "230": "230400",
+        "256": "256000",
+        "460": "460800",
+        "500": "500000",
+        "921": "921600",
+        "1500": "1500000",
+        "2000": "2000000（2M）",
+        "12500000": "12500000（12.5M）"
+      }
     },
     "SERIAL3_PROTOCOL": {
       "shortDesc": "GPS 串口协议",
@@ -4687,7 +4755,26 @@
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "values": {
+        "1": "1200",
+        "2": "2400",
+        "4": "4800",
+        "9": "9600",
+        "19": "19200",
+        "38": "38400",
+        "57": "57600",
+        "111": "111100",
+        "115": "115200",
+        "230": "230400",
+        "256": "256000",
+        "460": "460800",
+        "500": "500000",
+        "921": "921600",
+        "1500": "1500000",
+        "2000": "2000000（2M）",
+        "12500000": "12500000（12.5M）"
+      }
     },
     "SERIAL4_PROTOCOL": {
       "shortDesc": "Serial4 协议",
@@ -4707,7 +4794,26 @@
       "vehicles": [
         "Copter",
         "Plane"
-      ]
+      ],
+      "values": {
+        "1": "1200",
+        "2": "2400",
+        "4": "4800",
+        "9": "9600",
+        "19": "19200",
+        "38": "38400",
+        "57": "57600",
+        "111": "111100",
+        "115": "115200",
+        "230": "230400",
+        "256": "256000",
+        "460": "460800",
+        "500": "500000",
+        "921": "921600",
+        "1500": "1500000",
+        "2000": "2000000（2M）",
+        "12500000": "12500000（12.5M）"
+      }
     },
     "SERIAL5_PROTOCOL": {
       "shortDesc": "Serial5 协议",
@@ -4886,7 +4992,9 @@
       "values": {
         "0": "无",
         "1": "BLHeli32/KISS",
-        "2": "BLHeli_S"
+        "2": "BLHeli_S",
+        "3": "BLHeli32/AM32/Kiss + EDT",
+        "4": "BLHeli_S/BlueJay + EDT"
       },
       "vehicles": [
         "Copter",
@@ -4994,7 +5102,7 @@
     },
     "TECS_PITCH_MAX": {
       "shortDesc": "TECS 最大俯仰",
-      "longDesc": "自动油门模式下覆盖 LIM_PITCH_MAX 的俯仰上限，单位度；0 表示使用 LIM_PITCH_MAX。",
+      "longDesc": "自动油门模式下覆盖 PTCH_LIM_MAX_DEG 的俯仰上限，单位度；0 表示使用 PTCH_LIM_MAX_DEG。",
       "confidence": "high",
       "vehicles": [
         "Plane"
@@ -5002,7 +5110,7 @@
     },
     "TECS_PITCH_MIN": {
       "shortDesc": "TECS 最小俯仰",
-      "longDesc": "自动油门模式下覆盖 LIM_PITCH_MIN 的俯仰下限，单位度；0 表示使用 LIM_PITCH_MIN。",
+      "longDesc": "自动油门模式下覆盖 PTCH_LIM_MIN_DEG 的俯仰下限，单位度；0 表示使用 PTCH_LIM_MIN_DEG。",
       "confidence": "high",
       "vehicles": [
         "Plane"
@@ -5335,7 +5443,11 @@
         "9": "通道 9",
         "10": "通道 10",
         "11": "通道 11",
-        "12": "通道 12"
+        "12": "通道 12",
+        "13": "通道 13",
+        "14": "通道 14",
+        "15": "通道 15",
+        "16": "通道 16"
       },
       "vehicles": [
         "Plane"
@@ -5479,6 +5591,15 @@
       },
       "vehicles": [
         "Copter"
+      ]
+    },
+    "Q_LAND_FINAL_SPD": {
+      "shortDesc": "垂起最终段降落速度",
+      "longDesc": "QuadPlane 降到 Q_LAND_FINAL_ALT 后最终着陆阶段的下降速度。",
+      "confidence": "needs-review",
+      "note": "4.7 pdef 单位 m/s。4.7 移除了 4.6 的初始段降落速度参数 Q_LAND_SPEED（本字典不再收录）；4.6 中本参数单位为 cm/s（未下载 Plane-4.6 pdef，按 4.7 SI 化惯例推断，需复核）。",
+      "vehicles": [
+        "Plane"
       ]
     }
   }
