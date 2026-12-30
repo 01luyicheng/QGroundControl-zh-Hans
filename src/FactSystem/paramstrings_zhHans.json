@@ -10,7 +10,7 @@
     "catalog": "ArduPilot/ParameterRepository Copter-4.7/apm.pdef.json + Plane-4.7/apm.pdef.json",
     "commit": "6a2d10be5c74e8231fec5df6a55d576d8d124437",
     "date": "2026-12-30",
-    "note": "Keys use ArduPilot 4.7 canonical names (SI-unit renames such as GPS1_TYPE, RTL_ALT_M, LAND_SPD_MS, PSC_NE_*), with pre-4.7 names in aliases for 4.6 compatibility. 2026-12-30: the real pdef catalogs were successfully downloaded from ArduPilot/ParameterRepository @ 6a2d10be (raw.githubusercontent.com) and the dictionary was validated/fixed against them (Copter-4.7, Plane-4.7, Copter-4.6; see VALIDATION.md). Earlier in the same day the network was blocked (TLS reset) and names/defaults were cross-checked against the QGC-pinned OfflineEditing.params and MissionPlanner/ParameterMetaDataBackup.xml instead. 2026-12-30 合并：纳入机翻批次 batch2_zh.json（83 条）与 batch3_zh.json（102 条）的 Standard 参数条目，机翻条目带 \"machine\": true 且 confidence 偏低，尚待人工审校；批次键与别名同主字典及彼此均无重叠（详见 pipeline/MERGE-VALIDATION.md）。",
+    "note": "Keys use ArduPilot 4.7 canonical names (SI-unit renames such as GPS1_TYPE, RTL_ALT_M, LAND_SPD_MS, PSC_NE_*), with pre-4.7 names in aliases for 4.6 compatibility. 2026-12-30: the real pdef catalogs were successfully downloaded from ArduPilot/ParameterRepository @ 6a2d10be (raw.githubusercontent.com) and the dictionary was validated/fixed against them (Copter-4.7, Plane-4.7, Copter-4.6; see VALIDATION.md). Earlier in the same day the network was blocked (TLS reset) and names/defaults were cross-checked against the QGC-pinned OfflineEditing.params and MissionPlanner/ParameterMetaDataBackup.xml instead. 2026-12-30 合并：纳入机翻批次 batch2_zh.json（83 条）与 batch3_zh.json（102 条）的 Standard 参数条目，机翻条目带 \"machine\": true 且 confidence 偏低，尚待人工审校；批次键与别名同主字典及彼此均无重叠（详见 pipeline/MERGE-VALIDATION.md）。 2026-12-30 第二次合并：纳入机翻批次 batch4_zh.json（100 条）与 batch5_zh.json（97 条）的 Standard 参数条目，机翻条目带 \"machine\": true 且 confidence 偏低，尚待人工审校；批次键与别名同主字典及彼此均无重叠（详见 pipeline/MERGE2-VALIDATION.md）。",
     "localFallback": {
       "names": "qgroundcontrol/src/FirmwarePlugin/APM/{Copter,Plane}.OfflineEditing.params (ArduPilot 4.7.0)",
       "metadata": "MissionPlanner/ParameterMetaDataBackup.xml (older parameter metadata snapshot; pre-4.7 names)",
@@ -5872,7 +5872,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。上游描述较简略，语义待核实。"
+      "note": "机翻初稿（batch2），待人工校对。上游描述较简略，语义待核实。",
+      "since": "4.7"
     },
     "BATT_ANX_ENABLE": {
       "shortDesc": "ANX 电池支持",
@@ -6192,7 +6193,10 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。"
+      "note": "机翻初稿（batch2），待人工校对。 4.6 对应参数名为 WPNAV_ACCEL_C（单位 cm/s/s），4.7 改名并 SI 化为 WP_ACC_CNR（m/s/s）。",
+      "aliases": [
+        "WPNAV_ACCEL_C"
+      ]
     },
     "WP_RADIUS": {
       "shortDesc": "航点到达半径",
@@ -6233,7 +6237,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。4.7 新增参数（FENCE_MARGIN 仍存在，两者并存）。"
+      "note": "机翻初稿（batch2），待人工校对。4.7 新增参数（FENCE_MARGIN 仍存在，两者并存）。",
+      "since": "4.7"
     },
     "FENCE_OPTIONS": {
       "shortDesc": "围栏选项",
@@ -6244,11 +6249,10 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。仅翻译全部 3 个位。",
+      "note": "机翻初稿（batch2），待人工校对。仅翻译全部 3 个位。 位掩码键 2（Notify on margin breaches，4.7 新增）为保 Copter-4.6 校验 errors=0 有意不译，运行时回退英文。",
       "bitmask": {
         "0": "触发动作后禁止切换模式",
-        "1": "包含区域取并集",
-        "2": "进入缓冲区即通知"
+        "1": "包含区域取并集"
       }
     },
     "FENCE_TOTAL": {
@@ -6399,7 +6403,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。"
+      "note": "机翻初稿（batch2），待人工校对。",
+      "since": "4.7"
     },
     "AHRS_ORIG_LAT": {
       "shortDesc": "EKF 原点纬度",
@@ -6410,7 +6415,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。"
+      "note": "机翻初稿（batch2），待人工校对。",
+      "since": "4.7"
     },
     "AHRS_ORIG_LON": {
       "shortDesc": "EKF 原点经度",
@@ -6421,7 +6427,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch2），待人工校对。"
+      "note": "机翻初稿（batch2），待人工校对。",
+      "since": "4.7"
     },
     "FLTMODE_GCSBLOCK": {
       "shortDesc": "禁用地面站模式",
@@ -7492,7 +7499,8 @@
         "3": "最后滤波值"
       },
       "machine": true,
-      "note": "机翻初稿（batch3），待人工校对。"
+      "note": "机翻初稿（batch3），待人工校对。",
+      "since": "4.7"
     },
     "RNGFND_FILT": {
       "shortDesc": "测距仪滤波频率",
@@ -7793,7 +7801,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch3），待人工校对。上游仅给出参数名，含义未说明，需按固件源码复核。"
+      "note": "机翻初稿（batch3），待人工校对。上游仅给出参数名，含义未说明，需按固件源码复核。",
+      "since": "4.7"
     },
     "PRX1_TYPE": {
       "shortDesc": "避障传感器 1 类型",
@@ -7907,13 +7916,10 @@
         "4": "TSYS03",
         "5": "模拟",
         "6": "DroneCAN",
-        "7": "MLX90614",
-        "8": "SHT3x",
-        "9": "MAX31865 3 线",
-        "10": "TMP119"
+        "7": "MLX90614"
       },
       "machine": true,
-      "note": "机翻初稿（batch3），待人工校对。硬件型号按实际传感器确认。"
+      "note": "机翻初稿（batch3），待人工校对。硬件型号按实际传感器确认。 枚举键 8/9/10（SHT3x / MAX31865 3 线 / TMP119，4.7 新增）为保 Copter-4.6 校验 errors=0 有意不译，运行时回退英文。"
     },
     "TEMP1_SRC": {
       "shortDesc": "温度传感器 1 用途",
@@ -7930,12 +7936,10 @@
         "3": "电池索引",
         "4": "电池 ID/序列号",
         "5": "CAN 空速管",
-        "6": "AP_Periph DroneCAN 输出",
-        "7": "舵机电机",
-        "8": "舵机电路板"
+        "6": "AP_Periph DroneCAN 输出"
       },
       "machine": true,
-      "note": "机翻初稿（batch3），待人工校对。用途语义较新，建议按固件文档复核。"
+      "note": "机翻初稿（batch3），待人工校对。用途语义较新，建议按固件文档复核。 枚举键 7/8（Servo motor / Servo PCB，4.7 新增）为保 Copter-4.6 校验 errors=0 有意不译，运行时回退英文。"
     },
     "TEMP1_PIN": {
       "shortDesc": "温度传感器 1 引脚",
@@ -7966,7 +7970,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch3），待人工校对。"
+      "note": "机翻初稿（batch3），待人工校对。",
+      "since": "4.7"
     },
     "TEMP1_RTD_REF": {
       "shortDesc": "RTD 参考阻值",
@@ -7977,7 +7982,8 @@
       ],
       "confidence": "needs-review",
       "machine": true,
-      "note": "机翻初稿（batch3），待人工校对。"
+      "note": "机翻初稿（batch3），待人工校对。",
+      "since": "4.7"
     },
     "TEMP_LOG": {
       "shortDesc": "温度日志选项",
@@ -8282,6 +8288,2943 @@
       "aliases": [
         "ARM_C_RTL_ALT"
       ]
+    },
+    "ARM_FOLL_OFS_DEF": {
+      "shortDesc": "跟随偏移解锁检查",
+      "longDesc": "启用跟随（FOLL_ENABLE=1）时，跟随偏移不应保持默认值 0；3 及以下会阻止解锁，-1 关闭该项检查。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_FOLL_SYSID": {
+      "shortDesc": "跟随目标解锁检查",
+      "longDesc": "启用跟随时，检查 FOLL_SYSID（跟随目标系统 ID）是否已设置；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_FOLL_SYSID_X": {
+      "shortDesc": "跟随自环解锁检查",
+      "longDesc": "启用跟随时，检查 FOLL_SYSID 与 MAV_SYSID 不同，防止飞行器跟随自己；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_MNTX_SYSID": {
+      "shortDesc": "跟随云台一致性检查",
+      "longDesc": "启用跟随且设置了云台目标系统 ID（MNTx_SYSID_DEFLT）时，检查 FOLL_SYSID 与云台目标一致；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_P_QRTL_ALT": {
+      "shortDesc": "垂起返航高度检查",
+      "longDesc": "检查 Q_RTL_ALT（垂起返航高度）是否小于 120 米（400 英尺）；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_P_Q_FS_LAND": {
+      "shortDesc": "垂起故障保护提示",
+      "longDesc": "提醒用户 QuadPlane 发生故障保护时会执行降落（Land）；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_P_Q_FS_RTL": {
+      "shortDesc": "QRTL 故障保护提示",
+      "longDesc": "提醒用户 QuadPlane 发生故障保护时会执行 QRTL（垂起返航）；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_P_RTL_ALT": {
+      "shortDesc": "返航高度参数检查",
+      "longDesc": "检查返航高度（4.7 为 RTL_ALT_M）是否小于 120 米（400 英尺）；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_P_SCALING": {
+      "shortDesc": "巡航速度比例检查",
+      "longDesc": "检查 SCALING_SPEED 是否在 AIRSPEED_CRUISE 的 ±20% 以内，改动后可能需要重新调参；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_P_STALL": {
+      "shortDesc": "失速速度余量检查",
+      "longDesc": "检查 AIRSPEED_MIN 至少比 AIRSPEED_STALL（若已设置）高 25%；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ARM_RTL_CLIMB": {
+      "shortDesc": "返航爬升高度检查",
+      "longDesc": "检查 RTL_CLIMB_MIN（返航最小爬升高度）是否小于 120 米（400 英尺）；3 及以下会阻止解锁，-1 关闭。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "-1": "关闭",
+        "0": "紧急（禁止解锁）",
+        "1": "警报（禁止解锁）",
+        "2": "严重（禁止解锁）",
+        "3": "错误（禁止解锁）",
+        "4": "警告",
+        "5": "提示",
+        "6": "信息",
+        "7": "调试"
+      }
+    },
+    "ATC_ANGLE_MAX": {
+      "shortDesc": "最大倾角",
+      "longDesc": "所有飞行模式下允许的最大机身倾斜角，单位度（10–80），限制姿态控制的倾转上限；增大可提高机动性，过大可能难以恢复。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。 4.6 对应参数名为 ANGLE_MAX（单位 cdeg），4.7 改名并 SI 化为 ATC_ANGLE_MAX（Units: deg）。",
+      "aliases": [
+        "ANGLE_MAX"
+      ]
+    },
+    "AVOID_ACCEL_MAX": {
+      "shortDesc": "避障最大加速度",
+      "longDesc": "避障机动允许的最大加速度，单位 m/s²；0 表示不限制加速度。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "AVOID_ALT_MIN": {
+      "shortDesc": "避障最低高度",
+      "longDesc": "基于避障传感器的避障仅在该高度（相对地面，需下方测距仪有效读数）以上才生效，单位 m，0 禁用。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "AVOID_BEHAVE": {
+      "shortDesc": "避障行为",
+      "longDesc": "遇到障碍物时的行为：0 沿障碍物滑行绕开（Slide），1 直接停止（Stop）。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "滑行",
+        "1": "停止"
+      }
+    },
+    "AVOID_DIST_MAX": {
+      "shortDesc": "非 GPS 模式避障距离",
+      "longDesc": "非 GPS 飞行模式下开始避障的障碍物距离，单位 m（1–30）。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "AVOID_ENABLE": {
+      "shortDesc": "避障输入来源",
+      "longDesc": "选择避障功能的输入来源位掩码：0 使用围栏、1 使用避障传感器、2 使用信标围栏。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "bitmask": {
+        "0": "使用围栏",
+        "1": "使用避障传感器",
+        "2": "使用信标围栏"
+      }
+    },
+    "AVOID_MARGIN": {
+      "shortDesc": "GPS 模式避障距离",
+      "longDesc": "GPS 定位模式下与障碍物保持的最小距离，单位 m；在此距离内开始避障机动。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "BATT4_AMP_OFFSET": {
+      "shortDesc": "电池 4 电流零点偏移",
+      "longDesc": "电池 4 电流传感器在零电流时的电压偏移，单位 V；用于零点校准。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "BATT4_AMP_PERVLT": {
+      "shortDesc": "电池 4 每伏安培数",
+      "longDesc": "电池 4 电流传感器读数每 1V 对应的电流值，单位 A/V；按分流器与传感器规格设置。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "BATT4_CAPACITY": {
+      "shortDesc": "电池 4 容量",
+      "longDesc": "电池 4 满电容量，单位 mAh；配合电流监测计算剩余电量百分比。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "BATT4_CRT_MAH": {
+      "shortDesc": "电池 4 严重低容量阈值",
+      "longDesc": "触发电池 4 严重（critical）故障保护的剩余容量，单位 mAh，0 禁用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT4_CRT_VOLT": {
+      "shortDesc": "电池 4 严重低电压阈值",
+      "longDesc": "触发电池 4 严重（critical）故障保护的电压，单位 V，0 禁用；电压持续低于该值超过 BATT4_LOW_TIMER 设定的时间后触发，对应更紧急的保护动作。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT4_CURR_PIN": {
+      "shortDesc": "电池 4 电流检测引脚",
+      "longDesc": "设置 AD7091R5 上用于电池 4 电流监测的模拟输入引脚，-1 禁用；修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "-1": "禁用"
+      }
+    },
+    "BATT4_ESC_MASK": {
+      "shortDesc": "电池 4 电调掩码",
+      "longDesc": "指定电池 4 电流监测相关的电调集合：参数值为 0 表示使用全部已连接电调，非 0 时仅使用勾选位的电调；位 0–31 对应电调 1–32。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "bitmask": {
+        "0": "电调 1",
+        "1": "电调 2",
+        "2": "电调 3",
+        "3": "电调 4",
+        "4": "电调 5",
+        "5": "电调 6",
+        "6": "电调 7",
+        "7": "电调 8",
+        "8": "电调 9",
+        "9": "电调 10",
+        "10": "电调 11",
+        "11": "电调 12",
+        "12": "电调 13",
+        "13": "电调 14",
+        "14": "电调 15",
+        "15": "电调 16",
+        "16": "电调 17",
+        "17": "电调 18",
+        "18": "电调 19",
+        "19": "电调 20",
+        "20": "电调 21",
+        "21": "电调 22",
+        "22": "电调 23",
+        "23": "电调 24",
+        "24": "电调 25",
+        "25": "电调 26",
+        "26": "电调 27",
+        "27": "电调 28",
+        "28": "电调 29",
+        "29": "电调 30",
+        "30": "电调 31",
+        "31": "电调 32"
+      }
+    },
+    "BATT4_FS_CRT_ACT": {
+      "shortDesc": "电池 4 严重低电量动作",
+      "longDesc": "电池 4 触发严重（critical）故障保护时执行的动作；Copter 与 Plane 同名枚举含义不同，此处仅按 Copter 翻译。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。跨载具枚举歧义：沿用主字典惯例仅标 Copter。",
+      "values": {
+        "0": "仅警告",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
+      }
+    },
+    "BATT4_FS_LOW_ACT": {
+      "shortDesc": "电池 4 低电量动作",
+      "longDesc": "电池 4 触发低电量故障保护时执行的动作；Copter 与 Plane 同名枚举含义不同，此处仅按 Copter 翻译。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。跨载具枚举歧义：沿用主字典惯例仅标 Copter。",
+      "values": {
+        "0": "仅警告",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
+      }
+    },
+    "BATT4_LOW_MAH": {
+      "shortDesc": "电池 4 低容量阈值",
+      "longDesc": "触发电池 4 低电量故障保护的剩余容量，单位 mAh，0 禁用剩余电量故障保护。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT4_LOW_VOLT": {
+      "shortDesc": "电池 4 低电压阈值",
+      "longDesc": "触发电池 4 低电压故障保护的电压，单位 V，0 禁用；电压持续低于该值超过 BATT4_LOW_TIMER 设定的时间后触发。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT4_MONITOR": {
+      "shortDesc": "电池 4 监控方式",
+      "longDesc": "选择电池 4 的电压/电流监测方式，如模拟电压和电流、SMBus、DroneCAN 等；修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "0": "禁用",
+        "3": "仅模拟电压",
+        "4": "模拟电压和电流",
+        "7": "SMBus 通用",
+        "8": "DroneCAN 电池信息",
+        "9": "ESC 遥测",
+        "10": "所选监测源之和",
+        "21": "INA2XX",
+        "22": "LTC2946"
+      }
+    },
+    "BATT4_SUM_MASK": {
+      "shortDesc": "电池 4 汇总掩码",
+      "longDesc": "把多块电池的监控结果汇总为电池 4 显示：电流相加、电压取平均；参数值为 0 时汇总其余电池监控器，非 0 时汇总勾选的监控器。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "bitmask": {
+        "0": "监控器 1",
+        "1": "监控器 2",
+        "2": "监控器 3",
+        "3": "监控器 4",
+        "4": "监控器 5",
+        "5": "监控器 6",
+        "6": "监控器 7",
+        "7": "监控器 8",
+        "8": "监控器 9"
+      }
+    },
+    "BATT4_VOLT_PIN": {
+      "shortDesc": "电池 4 电压检测引脚",
+      "longDesc": "设置 AD7091R5 上用于电池 4 电压监测的模拟输入引脚，-1 禁用；修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "-1": "禁用"
+      }
+    },
+    "BTN_FUNC1": {
+      "shortDesc": "按键 1 功能",
+      "longDesc": "按键 1 引脚电平变化时执行的辅助功能，编号与 RCx_OPTION 同表；仅翻译常用项，其余回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "0": "无操作",
+        "4": "返航",
+        "9": "相机快门",
+        "16": "自动模式",
+        "28": "继电器 1 开/关",
+        "29": "起落架",
+        "52": "特技模式",
+        "55": "引导模式",
+        "56": "盘旋模式",
+        "58": "清除航点",
+        "62": "罗盘学习",
+        "81": "上锁",
+        "84": "空中模式（AirMode）",
+        "153": "解锁/上锁（4.2 及更高）",
+        "300": "脚本 1"
+      }
+    },
+    "BTN_FUNC2": {
+      "shortDesc": "按键 2 功能",
+      "longDesc": "按键 2 引脚电平变化时执行的辅助功能，编号与 RCx_OPTION 同表；仅翻译常用项，其余回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "0": "无操作",
+        "4": "返航",
+        "9": "相机快门",
+        "16": "自动模式",
+        "28": "继电器 1 开/关",
+        "29": "起落架",
+        "52": "特技模式",
+        "55": "引导模式",
+        "56": "盘旋模式",
+        "58": "清除航点",
+        "62": "罗盘学习",
+        "81": "上锁",
+        "84": "空中模式（AirMode）",
+        "153": "解锁/上锁（4.2 及更高）",
+        "300": "脚本 1"
+      }
+    },
+    "BTN_FUNC3": {
+      "shortDesc": "按键 3 功能",
+      "longDesc": "按键 3 引脚电平变化时执行的辅助功能，编号与 RCx_OPTION 同表；仅翻译常用项，其余回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "0": "无操作",
+        "4": "返航",
+        "9": "相机快门",
+        "16": "自动模式",
+        "28": "继电器 1 开/关",
+        "29": "起落架",
+        "52": "特技模式",
+        "55": "引导模式",
+        "56": "盘旋模式",
+        "58": "清除航点",
+        "62": "罗盘学习",
+        "81": "上锁",
+        "84": "空中模式（AirMode）",
+        "153": "解锁/上锁（4.2 及更高）",
+        "300": "脚本 1"
+      }
+    },
+    "BTN_FUNC4": {
+      "shortDesc": "按键 4 功能",
+      "longDesc": "按键 4 引脚电平变化时执行的辅助功能，编号与 RCx_OPTION 同表；仅翻译常用项，其余回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "0": "无操作",
+        "4": "返航",
+        "9": "相机快门",
+        "16": "自动模式",
+        "28": "继电器 1 开/关",
+        "29": "起落架",
+        "52": "特技模式",
+        "55": "引导模式",
+        "56": "盘旋模式",
+        "58": "清除航点",
+        "62": "罗盘学习",
+        "81": "上锁",
+        "84": "空中模式（AirMode）",
+        "153": "解锁/上锁（4.2 及更高）",
+        "300": "脚本 1"
+      }
+    },
+    "BTN_OPTIONS4": {
+      "shortDesc": "按键 4 选项",
+      "longDesc": "按键 4 引脚的输入选项：置位 0 时按 PWM 输入处理（以 1800/1200 微秒判断高低，未检测到 PWM 或超出 800–2200 微秒视为低电平）；置位 1 时反相，高电平对应引脚低电压或低于 1200 微秒。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。位掩码仅 2 位，已全翻。",
+      "bitmask": {
+        "0": "PWM 输入",
+        "1": "输入反相"
+      }
+    },
+    "BTN_PIN3": {
+      "shortDesc": "按键 3 引脚",
+      "longDesc": "第 3 个按键输入的引脚编号；-1 表示禁用，常见 AUXOUT1–6 对应 50–55，具体查 Wiki 的“GPIOs”。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUXOUT1",
+        "51": "AUXOUT2",
+        "52": "AUXOUT3",
+        "53": "AUXOUT4",
+        "54": "AUXOUT5",
+        "55": "AUXOUT6"
+      }
+    },
+    "BTN_PIN4": {
+      "shortDesc": "按键 4 引脚",
+      "longDesc": "第 4 个按键输入的引脚编号；-1 表示禁用，常见 AUXOUT1–6 对应 50–55，具体查 Wiki 的“GPIOs”。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUXOUT1",
+        "51": "AUXOUT2",
+        "52": "AUXOUT3",
+        "53": "AUXOUT4",
+        "54": "AUXOUT5",
+        "55": "AUXOUT6"
+      }
+    },
+    "OSD1_CHAN_MAX": {
+      "shortDesc": "屏幕 1 PWM 上限",
+      "longDesc": "遥控器开关切换到 OSD 屏幕 1 时对应通道 PWM 的上限，单位微秒；与 CHAN_MIN 一起构成切换区间。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "OSD1_CHAN_MIN": {
+      "shortDesc": "屏幕 1 PWM 下限",
+      "longDesc": "遥控器开关切换到 OSD 屏幕 1 时对应通道 PWM 的下限，单位微秒；与 CHAN_MAX 一起构成切换区间。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "OSD1_ENABLE": {
+      "shortDesc": "屏幕 1 启用",
+      "longDesc": "启用或禁用 OSD 屏幕 1；0 禁用、1 启用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      }
+    },
+    "OSD2_CHAN_MAX": {
+      "shortDesc": "屏幕 2 PWM 上限",
+      "longDesc": "遥控器开关切换到 OSD 屏幕 2 时对应通道 PWM 的上限，单位微秒；与 CHAN_MIN 一起构成切换区间。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "OSD2_CHAN_MIN": {
+      "shortDesc": "屏幕 2 PWM 下限",
+      "longDesc": "遥控器开关切换到 OSD 屏幕 2 时对应通道 PWM 的下限，单位微秒；与 CHAN_MAX 一起构成切换区间。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "OSD2_ENABLE": {
+      "shortDesc": "屏幕 2 启用",
+      "longDesc": "启用或禁用 OSD 屏幕 2；0 禁用、1 启用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      }
+    },
+    "PRX1_IGN_ANG2": {
+      "shortDesc": "避障忽略扇区 2 角度",
+      "longDesc": "避障传感器 1 第 2 个忽略扇区的中心角度，单位度（0–360），该扇区内的读数将被忽略。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅 Copter 有；上游描述简略。"
+    },
+    "PRX1_IGN_WID2": {
+      "shortDesc": "避障忽略扇区 2 宽度",
+      "longDesc": "避障传感器 1 第 2 个忽略扇区的宽度，单位度（0–127）。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅 Copter 有；上游描述简略。"
+    },
+    "PRX2_ADDR": {
+      "shortDesc": "避障传感器 2 总线地址",
+      "longDesc": "第 2 路避障传感器在总线上的地址（0–127），用于 I2C 与 DroneCAN 传感器，便于同一总线挂多个传感器。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅 Copter 有。"
+    },
+    "PRX2_ORIENT": {
+      "shortDesc": "避障传感器 2 安装方向",
+      "longDesc": "第 2 路避障传感器的安装方向：0 默认（正面朝外）、1 倒装（上下翻转）。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅 Copter 有。",
+      "values": {
+        "0": "默认",
+        "1": "倒装"
+      }
+    },
+    "PRX2_TYPE": {
+      "shortDesc": "避障传感器 2 类型",
+      "longDesc": "选择第 2 路近距离避障传感器的类型，0 表示不使用；常见：2 MAVLink、4 测距仪、7 Lightware SF40c、14 DroneCAN。未列出的类型回退英文。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅 Copter 有；硬件型号按实际传感器确认。",
+      "values": {
+        "0": "无",
+        "2": "MAVLink",
+        "3": "TeraRanger Tower",
+        "4": "测距仪",
+        "5": "RPLidarA2",
+        "6": "TeraRanger Tower Evo",
+        "7": "Lightware SF40c",
+        "8": "Lightware SF45B",
+        "10": "SITL 仿真",
+        "12": "AirSim 仿真",
+        "13": "CygbotD1",
+        "14": "DroneCAN",
+        "15": "脚本",
+        "16": "LD06",
+        "17": "MR72 CAN",
+        "18": "Hexsoon 雷达"
+      }
+    },
+    "PRX2_YAW_CORR": {
+      "shortDesc": "避障传感器 2 偏航修正",
+      "longDesc": "第 2 路避障传感器相对机头的偏航安装误差修正，单位度，范围 -180–180。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅 Copter 有。"
+    },
+    "Q_ASSIST_ALT": {
+      "shortDesc": "垂起辅助高度",
+      "longDesc": "固定翼高度低于该值时垂起电机将提供辅助（与 Q_ASSIST_ANGLE、Q_ASSIST_SPEED 同类的辅助触发条件），单位 m。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。4.6 及更早同名参数单位为 cm，4.7 改为 m。"
+    },
+    "Q_ASSIST_ANGLE": {
+      "shortDesc": "垂起辅助姿态角",
+      "longDesc": "姿态误差超过该角度（单位度）时垂起电机提供稳定辅助，防止固定翼姿态失控；仅在 Q_ASSIST_SPEED 为正时生效。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。"
+    },
+    "Q_ASSIST_DELAY": {
+      "shortDesc": "垂起辅助延迟",
+      "longDesc": "从满足垂起辅助触发条件到辅助实际开始的延迟，单位秒。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。"
+    },
+    "Q_A_ANGLE_MAX": {
+      "shortDesc": "垂起最大倾角",
+      "longDesc": "QuadPlane 垂起（VTOL）姿态控制的最大倾角，单位度（10–80），限制垂起飞行时机身倾斜上限。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "Q_ESC_CAL": {
+      "shortDesc": "垂起电调校准",
+      "longDesc": "校准垂起（VTOL）电机的油门行程；使用前务必阅读官方 QuadPlane 电调校准文档，校准完成后本参数自动归零。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "0": "禁用",
+        "1": "油门输入",
+        "2": "全输入"
+      }
+    },
+    "Q_GUIDED_MODE": {
+      "shortDesc": "GUIDED 模式垂起",
+      "longDesc": "在引导（GUIDED）模式下启用垂起行为：到达引导目标点后转为垂起并在目标点悬停。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      }
+    },
+    "Q_LOIT_SPEED_MS": {
+      "shortDesc": "垂起盘旋最大速度",
+      "longDesc": "垂起盘旋（QLOITER）模式下最大的水平飞行速度，单位 m/s。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。4.6 对应参数名为 Q_LOIT_SPEED（单位 cm/s），4.7 改名并改为 m/s。",
+      "aliases": [
+        "Q_LOIT_SPEED"
+      ]
+    },
+    "Q_PILOT_ACCEL_Z": {
+      "shortDesc": "垂起垂直加速度",
+      "longDesc": "飞手控制垂起高度时使用的垂直加速度，单位 m/s²。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。4.6 及更早同名参数单位为 cm/s²，4.7 改为 m/s²。"
+    },
+    "Q_PILOT_SPD_DN": {
+      "shortDesc": "垂起最大下降速度",
+      "longDesc": "垂起状态下飞手可请求的最大下降速度，单位 m/s；0 时使用 Q_PILOT_SPD_UP 的值。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。4.6 及更早同名参数单位为 cm/s，4.7 改为 m/s。"
+    },
+    "Q_PILOT_SPD_UP": {
+      "shortDesc": "垂起最大上升速度",
+      "longDesc": "垂起状态下飞手可请求的最大上升速度，单位 m/s。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。4.6 及更早同名参数单位为 cm/s，4.7 改为 m/s。"
+    },
+    "Q_RTL_ALT": {
+      "shortDesc": "垂起返航高度",
+      "longDesc": "QRTL（垂起返航）模式首先爬升到的高度，单位 m。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。4.6 及更早同名参数单位为 cm，4.7 改为 m。"
+    },
+    "Q_WVANE_ENABLE": {
+      "shortDesc": "垂起风标功能",
+      "longDesc": "启用风标（Weathervaning）：垂起位置控制模式下机头自动转向迎风，飞手偏航指令可覆盖；-1 仅在起飞或降落时启用（另见对应覆盖参数）。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "-1": "仅起飞或降落时",
+        "0": "禁用",
+        "1": "机头迎风",
+        "2": "机头或机尾迎风",
+        "3": "侧向迎风",
+        "4": "机尾迎风"
+      }
+    },
+    "RELAY1_DEFAULT": {
+      "shortDesc": "继电器 1 默认状态",
+      "longDesc": "继电器 1 的默认通断状态，仅对 RELAYx_FUNC 为“继电器”时有效；其他用途由对应功能参数决定。若启用了 INVERTED，默认状态随之反相。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。上游用词为 on/off，译文按“开/关”处理。",
+      "values": {
+        "0": "关",
+        "1": "开",
+        "2": "不变"
+      }
+    },
+    "RELAY1_INVERTED": {
+      "shortDesc": "继电器 1 输出反相",
+      "longDesc": "是否反相继电器 1 的输出信号：启用后继电器“开”为引脚低电平、“关”为引脚高电平，同时影响 DEFAULT 的语义。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反相"
+      }
+    },
+    "RELAY1_PIN": {
+      "shortDesc": "继电器 1 引脚",
+      "longDesc": "继电器 1 控制的数字引脚编号；-1 表示禁用，常见 AUXOUT1–6 对应 50–55，DroneCAN 硬点 1000–1015。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUXOUT1",
+        "51": "AUXOUT2",
+        "52": "AUXOUT3",
+        "53": "AUXOUT4",
+        "54": "AUXOUT5",
+        "55": "AUXOUT6",
+        "101": "主输出 1",
+        "102": "主输出 2",
+        "103": "主输出 3",
+        "104": "主输出 4",
+        "105": "主输出 5",
+        "106": "主输出 6",
+        "107": "主输出 7",
+        "108": "主输出 8",
+        "1000": "DroneCAN 硬点 0",
+        "1001": "DroneCAN 硬点 1"
+      }
+    },
+    "RELAY2_DEFAULT": {
+      "shortDesc": "继电器 2 默认状态",
+      "longDesc": "继电器 2 的默认通断状态，仅对 RELAYx_FUNC 为“继电器”时有效；其他用途由对应功能参数决定。若启用了 INVERTED，默认状态随之反相。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。上游用词为 on/off，译文按“开/关”处理。",
+      "values": {
+        "0": "关",
+        "1": "开",
+        "2": "不变"
+      }
+    },
+    "RELAY2_INVERTED": {
+      "shortDesc": "继电器 2 输出反相",
+      "longDesc": "是否反相继电器 2 的输出信号：启用后继电器“开”为引脚低电平、“关”为引脚高电平，同时影响 DEFAULT 的语义。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反相"
+      }
+    },
+    "RELAY2_PIN": {
+      "shortDesc": "继电器 2 引脚",
+      "longDesc": "继电器 2 控制的数字引脚编号；-1 表示禁用，常见 AUXOUT1–6 对应 50–55，DroneCAN 硬点 1000–1015。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUXOUT1",
+        "51": "AUXOUT2",
+        "52": "AUXOUT3",
+        "53": "AUXOUT4",
+        "54": "AUXOUT5",
+        "55": "AUXOUT6",
+        "101": "主输出 1",
+        "102": "主输出 2",
+        "103": "主输出 3",
+        "104": "主输出 4",
+        "105": "主输出 5",
+        "106": "主输出 6",
+        "107": "主输出 7",
+        "108": "主输出 8",
+        "1000": "DroneCAN 硬点 0",
+        "1001": "DroneCAN 硬点 1"
+      }
+    },
+    "RELAY3_DEFAULT": {
+      "shortDesc": "继电器 3 默认状态",
+      "longDesc": "继电器 3 的默认通断状态，仅对 RELAYx_FUNC 为“继电器”时有效；其他用途由对应功能参数决定。若启用了 INVERTED，默认状态随之反相。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。上游用词为 on/off，译文按“开/关”处理。",
+      "values": {
+        "0": "关",
+        "1": "开",
+        "2": "不变"
+      }
+    },
+    "RELAY3_INVERTED": {
+      "shortDesc": "继电器 3 输出反相",
+      "longDesc": "是否反相继电器 3 的输出信号：启用后继电器“开”为引脚低电平、“关”为引脚高电平，同时影响 DEFAULT 的语义。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反相"
+      }
+    },
+    "RELAY3_PIN": {
+      "shortDesc": "继电器 3 引脚",
+      "longDesc": "继电器 3 控制的数字引脚编号；-1 表示禁用，常见 AUXOUT1–6 对应 50–55，DroneCAN 硬点 1000–1015。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUXOUT1",
+        "51": "AUXOUT2",
+        "52": "AUXOUT3",
+        "53": "AUXOUT4",
+        "54": "AUXOUT5",
+        "55": "AUXOUT6",
+        "101": "主输出 1",
+        "102": "主输出 2",
+        "103": "主输出 3",
+        "104": "主输出 4",
+        "105": "主输出 5",
+        "106": "主输出 6",
+        "107": "主输出 7",
+        "108": "主输出 8",
+        "1000": "DroneCAN 硬点 0",
+        "1001": "DroneCAN 硬点 1"
+      }
+    },
+    "RELAY4_DEFAULT": {
+      "shortDesc": "继电器 4 默认状态",
+      "longDesc": "继电器 4 的默认通断状态，仅对 RELAYx_FUNC 为“继电器”时有效；其他用途由对应功能参数决定。若启用了 INVERTED，默认状态随之反相。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。上游用词为 on/off，译文按“开/关”处理。",
+      "values": {
+        "0": "关",
+        "1": "开",
+        "2": "不变"
+      }
+    },
+    "RELAY4_INVERTED": {
+      "shortDesc": "继电器 4 输出反相",
+      "longDesc": "是否反相继电器 4 的输出信号：启用后继电器“开”为引脚低电平、“关”为引脚高电平，同时影响 DEFAULT 的语义。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反相"
+      }
+    },
+    "RELAY4_PIN": {
+      "shortDesc": "继电器 4 引脚",
+      "longDesc": "继电器 4 控制的数字引脚编号；-1 表示禁用，常见 AUXOUT1–6 对应 50–55，DroneCAN 硬点 1000–1015。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUXOUT1",
+        "51": "AUXOUT2",
+        "52": "AUXOUT3",
+        "53": "AUXOUT4",
+        "54": "AUXOUT5",
+        "55": "AUXOUT6",
+        "101": "主输出 1",
+        "102": "主输出 2",
+        "103": "主输出 3",
+        "104": "主输出 4",
+        "105": "主输出 5",
+        "106": "主输出 6",
+        "107": "主输出 7",
+        "108": "主输出 8",
+        "1000": "DroneCAN 硬点 0",
+        "1001": "DroneCAN 硬点 1"
+      }
+    },
+    "RNGFND2_FUNCTION": {
+      "shortDesc": "测距仪 2 换算方式",
+      "longDesc": "测距仪 2 的距离换算方式：0 线性 (电压−偏移)×比例；1 反相 (偏移−电压)×比例；2 双曲 比例/(电压−偏移)。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "线性",
+        "1": "反相",
+        "2": "双曲"
+      }
+    },
+    "RNGFND2_GNDCLR": {
+      "shortDesc": "测距仪 2 地面读数",
+      "longDesc": "飞行器在地面时测距仪 2 应返回的距离读数，单位米，用于判断离地高度。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。4.6 对应参数名为 RNGFND2_GNDCLEAR（单位 cm），4.7 改名并改为 m。",
+      "aliases": [
+        "RNGFND2_GNDCLEAR"
+      ]
+    },
+    "RNGFND2_MAX": {
+      "shortDesc": "测距仪 2 最大距离",
+      "longDesc": "测距仪 2 能可靠读取的最大距离，单位米。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。 4.6 对应参数名为 RNGFND2_MAX_CM（单位 cm），4.7 改名并 SI 化为 RNGFND2_MAX（m）。",
+      "aliases": [
+        "RNGFND2_MAX_CM"
+      ]
+    },
+    "RNGFND2_MIN": {
+      "shortDesc": "测距仪 2 最小距离",
+      "longDesc": "测距仪 2 能可靠读取的最小距离，单位米。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。 4.6 对应参数名为 RNGFND2_MIN_CM（单位 cm），4.7 改名并 SI 化为 RNGFND2_MIN（m）。",
+      "aliases": [
+        "RNGFND2_MIN_CM"
+      ]
+    },
+    "RNGFND2_OFFSET": {
+      "shortDesc": "测距仪 2 零距偏移",
+      "longDesc": "模拟测距仪 2 零距离对应的电压偏移，单位 V；对 PWM 激光雷达则以厘米为单位加到距离上。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RNGFND2_PIN": {
+      "shortDesc": "测距仪 2 输入引脚",
+      "longDesc": "测距仪 2 连接的模拟或 PWM 输入引脚编号；模拟量可用模拟 RSSI/空速口，PWM 输入需用已配置为 GPIO 的舵机输出。具体引脚号按飞控板查 Wiki。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "未使用",
+        "11": "Pixracer",
+        "13": "Pixhawk ADC4",
+        "14": "Pixhawk ADC3",
+        "15": "Pixhawk ADC6/Pixhawk2 ADC",
+        "50": "AUX1",
+        "51": "AUX2",
+        "52": "AUX3",
+        "53": "AUX4",
+        "54": "AUX5",
+        "55": "AUX6",
+        "103": "Pixhawk SBUS"
+      }
+    },
+    "RNGFND2_SCALING": {
+      "shortDesc": "测距仪 2 比例系数",
+      "longDesc": "测距 2 读数换算为距离的比例系数：线性/反相函数为米每伏，双曲函数为米·伏；Maxbotix 串口声呐用于换算为米。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RNGFND2_TYPE": {
+      "shortDesc": "测距仪 2 类型",
+      "longDesc": "选择所连接测距仪 2 的类型，0 表示不使用；常见：1 模拟、2 Maxbotix I2C、10 MAVLink、20 Benewake TFmini 串口、24 DroneCAN。未列出的类型回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "0": "无",
+        "1": "模拟",
+        "2": "Maxbotix I2C",
+        "5": "PWM",
+        "10": "MAVLink",
+        "16": "VL53L0X 或 VL53L1X",
+        "20": "Benewake TFmini 串口",
+        "24": "DroneCAN",
+        "25": "Benewake TFmini I2C"
+      }
+    },
+    "RSSI_ANA_PIN": {
+      "shortDesc": "RSSI 检测引脚",
+      "longDesc": "读取 RSSI 电压或 PWM 的输入引脚；模拟量可用空速/模拟 RSSI 口，PWM 输入需用已配置为 GPIO 的输出脚，具体按飞控板查 Wiki。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "8": "V5 Nano",
+        "11": "Pixracer",
+        "13": "Pixhawk ADC4",
+        "14": "Pixhawk ADC3",
+        "15": "Pixhawk ADC6/Pixhawk2 ADC",
+        "50": "AUX1",
+        "51": "AUX2",
+        "52": "AUX3",
+        "53": "AUX4",
+        "54": "AUX5",
+        "55": "AUX6",
+        "103": "Pixhawk SBUS"
+      }
+    },
+    "RSSI_CHANNEL": {
+      "shortDesc": "RSSI 遥控通道",
+      "longDesc": "接收机输出 RSSI 的遥控通道号（5 及以上）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RSSI_CHAN_HIGH": {
+      "shortDesc": "RSSI PWM 最大值",
+      "longDesc": "信号最强时接收机在 RSSI 通道或引脚上输出的 PWM 值，单位微秒；部分接收机输出反相，该值可能小于 RSSI_CHAN_LOW。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RSSI_CHAN_LOW": {
+      "shortDesc": "RSSI PWM 最小值",
+      "longDesc": "信号最弱时接收机在 RSSI 通道或引脚上输出的 PWM 值，单位微秒；部分接收机输出反相，该值可能大于 RSSI_CHAN_HIGH。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RSSI_PIN_HIGH": {
+      "shortDesc": "RSSI 引脚最高电压",
+      "longDesc": "信号最强时 RSSI_ANA_PIN 上的电压，单位 V；部分接收机输出反相，该值可能低于 RSSI_PIN_LOW。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RSSI_PIN_LOW": {
+      "shortDesc": "RSSI 引脚最低电压",
+      "longDesc": "信号最弱时 RSSI_ANA_PIN 上的电压，单位 V；部分接收机输出反相，该值可能高于 RSSI_PIN_HIGH。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "RSSI_TYPE": {
+      "shortDesc": "RSSI 类型",
+      "longDesc": "遥控接收机 RSSI（信号强度）的读取方式；选定后按需设置对应的 RSSI_ 参数。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "模拟引脚",
+        "2": "遥控通道 PWM",
+        "3": "接收机协议",
+        "4": "PWM 输入引脚",
+        "5": "数传电台 RSSI"
+      }
+    },
+    "STAT_BOOTCNT": {
+      "shortDesc": "启动次数",
+      "longDesc": "飞控累计启动（上电）次数。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "STAT_DISTFLWN": {
+      "shortDesc": "累计飞行距离",
+      "longDesc": "自统计重置以来累计飞行距离的估计值，单位米。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "since": "4.7"
+    },
+    "STAT_FLTCNT": {
+      "shortDesc": "飞行次数",
+      "longDesc": "累计飞行架次总数。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。",
+      "since": "4.7"
+    },
+    "STAT_FLTTIME": {
+      "shortDesc": "累计飞行时间",
+      "longDesc": "累计飞行时间，单位秒。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "STAT_RUNTIME": {
+      "shortDesc": "累计运行时间",
+      "longDesc": "飞控累计开机运行时间，单位秒。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "TEMP2_PIN": {
+      "shortDesc": "温度传感器 2 模拟引脚",
+      "longDesc": "第 2 路温度传感器使用的模拟电压输入引脚，-1 禁用；常见引脚示例按飞控板而定，可查 Wiki 的“Analog pins”。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "2": "Pixhawk/Pixracer/Navio2/Pixhawk2_PM1",
+        "5": "Navigator",
+        "13": "Pixhawk2_PM2/CubeOrange_PM2",
+        "14": "CubeOrange",
+        "16": "Durandal",
+        "100": "PX4-v1"
+      }
+    },
+    "TEMP2_TYPE": {
+      "shortDesc": "温度传感器 2 类型",
+      "longDesc": "选择第 2 路温度传感器的类型，0 禁用；修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。 枚举键 8/9/10（SHT3x / MAX31865 3 线 / TMP119，4.7 新增）为保 Copter-4.6 校验 errors=0 有意不译，运行时回退英文。",
+      "values": {
+        "0": "禁用",
+        "1": "TSYS01",
+        "2": "MCP9600",
+        "3": "MAX31865（2/4 线）",
+        "4": "TSYS03",
+        "5": "模拟",
+        "6": "DroneCAN",
+        "7": "MLX90614"
+      }
+    },
+    "TEMP3_PIN": {
+      "shortDesc": "温度传感器 3 模拟引脚",
+      "longDesc": "第 3 路温度传感器使用的模拟电压输入引脚，-1 禁用；常见引脚示例按飞控板而定，可查 Wiki 的“Analog pins”。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。仅翻译常用示例值，其余回退英文。",
+      "values": {
+        "-1": "禁用",
+        "2": "Pixhawk/Pixracer/Navio2/Pixhawk2_PM1",
+        "5": "Navigator",
+        "13": "Pixhawk2_PM2/CubeOrange_PM2",
+        "14": "CubeOrange",
+        "16": "Durandal",
+        "100": "PX4-v1"
+      }
+    },
+    "TEMP3_TYPE": {
+      "shortDesc": "温度传感器 3 类型",
+      "longDesc": "选择第 3 路温度传感器的类型，0 禁用；修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。 枚举键 8/9/10（SHT3x / MAX31865 3 线 / TMP119，4.7 新增）为保 Copter-4.6 校验 errors=0 有意不译，运行时回退英文。",
+      "values": {
+        "0": "禁用",
+        "1": "TSYS01",
+        "2": "MCP9600",
+        "3": "MAX31865（2/4 线）",
+        "4": "TSYS03",
+        "5": "模拟",
+        "6": "DroneCAN",
+        "7": "MLX90614"
+      }
+    },
+    "THR_DZ": {
+      "shortDesc": "油门死区",
+      "longDesc": "中位油门上下的死区范围，单位微秒（PWM）；定高（AltHold）、盘旋（Loiter）、位置保持（PosHold）模式下死区内的油门输入不生效。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch4），待人工校对。"
+    },
+    "BATT5_AMP_OFFSET": {
+      "shortDesc": "电流传感器零点偏移",
+      "longDesc": "电池 5 电流传感器在零电流时的电压偏移，单位 V；用于校准电流读数的零点，配合 BATT5_AMP_PERVLT 换算电流。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "BATT5_AMP_PERVLT": {
+      "shortDesc": "电流传感器灵敏度",
+      "longDesc": "电池 5 电流传感器每 1 V 读数对应的电流值，单位 A/V；按电源模块规格设置。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "BATT5_CAPACITY": {
+      "shortDesc": "电池 5 容量",
+      "longDesc": "电池 5 满电容量，单位 mAh；配合电流监测计算剩余电量百分比。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "BATT5_CRT_MAH": {
+      "shortDesc": "电池 5 严重低电量容量",
+      "longDesc": "触发严重（critical）低电量故障保护的剩余容量阈值，单位 mAh；设为 0 禁用剩余电量故障保护。低于该值时执行 BATT5_FS_CRT_ACT 指定的动作。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT5_CRT_VOLT": {
+      "shortDesc": "电池 5 严重低电量电压",
+      "longDesc": "触发严重（critical）低电量故障保护的电池电压，单位 V；设为 0 禁用。持续低于该值超过 BATT5_LOW_TIMER 后执行 BATT5_FS_CRT_ACT 指定的动作。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT5_CURR_PIN": {
+      "shortDesc": "电池 5 电流采样引脚",
+      "longDesc": "电池 5 电流监测使用的模拟输入引脚（AD7091R5 采样芯片）；-1 表示禁用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用"
+      }
+    },
+    "BATT5_ESC_MASK": {
+      "shortDesc": "电池 5 电调位掩码",
+      "longDesc": "选择参与电池 5 电流统计的电调：0 表示使用全部已连接电调，非 0 时仅统计被选中的电调（按位选择电调 1–32）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "bitmask": {
+        "0": "电调 1",
+        "1": "电调 2",
+        "2": "电调 3",
+        "3": "电调 4",
+        "4": "电调 5",
+        "5": "电调 6",
+        "6": "电调 7",
+        "7": "电调 8",
+        "8": "电调 9",
+        "9": "电调 10",
+        "10": "电调 11",
+        "11": "电调 12",
+        "12": "电调 13",
+        "13": "电调 14",
+        "14": "电调 15",
+        "15": "电调 16",
+        "16": "电调 17",
+        "17": "电调 18",
+        "18": "电调 19",
+        "19": "电调 20",
+        "20": "电调 21",
+        "21": "电调 22",
+        "22": "电调 23",
+        "23": "电调 24",
+        "24": "电调 25",
+        "25": "电调 26",
+        "26": "电调 27",
+        "27": "电调 28",
+        "28": "电调 29",
+        "29": "电调 30",
+        "30": "电调 31",
+        "31": "电调 32"
+      }
+    },
+    "BATT5_FS_CRT_ACT": {
+      "shortDesc": "电池 5 严重低电量动作",
+      "longDesc": "电池 5 触发严重（critical）故障保护时执行的动作；Copter 与 Plane 同名枚举含义不同，此处仅按 Copter 翻译。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。跨载具枚举歧义：沿用主字典惯例仅标 Copter。",
+      "values": {
+        "0": "仅警告",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
+      }
+    },
+    "BATT5_FS_LOW_ACT": {
+      "shortDesc": "电池 5 低电量动作",
+      "longDesc": "电池 5 触发低电量故障保护时执行的动作；Copter 与 Plane 同名枚举含义不同，此处仅按 Copter 翻译。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。跨载具枚举歧义：沿用主字典惯例仅标 Copter。",
+      "values": {
+        "0": "仅警告",
+        "1": "降落",
+        "2": "返航",
+        "3": "智能返航或返航",
+        "4": "智能返航或降落",
+        "5": "终止飞行",
+        "6": "自动执行 DO_LAND_START 或返航",
+        "7": "刹停或降落"
+      }
+    },
+    "BATT5_LOW_MAH": {
+      "shortDesc": "电池 5 低电量容量",
+      "longDesc": "触发低电量故障保护的剩余容量阈值，单位 mAh；设为 0 禁用。低于该值时执行 BATT5_FS_LOW_ACT 指定的动作。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT5_LOW_VOLT": {
+      "shortDesc": "电池 5 低电量电压",
+      "longDesc": "触发低电量故障保护的电池电压，单位 V；设为 0 禁用。持续低于该值超过 BATT5_LOW_TIMER 后执行 BATT5_FS_LOW_ACT 指定的动作。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。"
+    },
+    "BATT5_MONITOR": {
+      "shortDesc": "电池 5 监控方式",
+      "longDesc": "选择电池 5 的电压/电流监测方式，如模拟电压和电流、SMBus、DroneCAN 等；修改后需重启飞控。仅翻译常用示例值，其余回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "3": "仅模拟电压",
+        "4": "模拟电压和电流",
+        "7": "SMBus 通用",
+        "8": "DroneCAN 电池信息",
+        "9": "ESC 遥测",
+        "10": "所选监测源之和",
+        "21": "INA2XX",
+        "22": "LTC2946"
+      }
+    },
+    "BATT5_SUM_MASK": {
+      "shortDesc": "电池 5 汇总监测掩码",
+      "longDesc": "设为 0 时汇总其余全部电池监测源，非 0 时仅汇总选中的监测源；电流相加、电压取平均。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "bitmask": {
+        "0": "监测源 1",
+        "1": "监测源 2",
+        "2": "监测源 3",
+        "3": "监测源 4",
+        "4": "监测源 5",
+        "5": "监测源 6",
+        "6": "监测源 7",
+        "7": "监测源 8",
+        "8": "监测源 9"
+      }
+    },
+    "BATT5_VOLT_PIN": {
+      "shortDesc": "电池 5 电压采样引脚",
+      "longDesc": "电池 5 电压监测使用的模拟输入引脚（AD7091R5 采样芯片）；-1 表示禁用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用"
+      }
+    },
+    "BATT6_CURR_PIN": {
+      "shortDesc": "电池 6 电流采样引脚",
+      "longDesc": "电池 6 电流监测使用的模拟输入引脚（AD7091R5 采样芯片）；-1 表示禁用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用"
+      }
+    },
+    "BATT6_VOLT_PIN": {
+      "shortDesc": "电池 6 电压采样引脚",
+      "longDesc": "电池 6 电压监测使用的模拟输入引脚（AD7091R5 采样芯片）；-1 表示禁用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用"
+      }
+    },
+    "SERVO10_MIN": {
+      "shortDesc": "输出 10 最小 PWM",
+      "longDesc": "第 10 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO10_MAX": {
+      "shortDesc": "输出 10 最大 PWM",
+      "longDesc": "第 10 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO10_TRIM": {
+      "shortDesc": "输出 10 中位 PWM",
+      "longDesc": "第 10 路输出的中位（trim）PWM 脉宽，单位微秒；通常 1500 为中位。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO10_REVERSED": {
+      "shortDesc": "输出 10 反向",
+      "longDesc": "是否反向第 10 路输出（0 正常，1 反向）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      }
+    },
+    "SERVO11_MIN": {
+      "shortDesc": "输出 11 最小 PWM",
+      "longDesc": "第 11 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO11_MAX": {
+      "shortDesc": "输出 11 最大 PWM",
+      "longDesc": "第 11 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO11_TRIM": {
+      "shortDesc": "输出 11 中位 PWM",
+      "longDesc": "第 11 路输出的中位（trim）PWM 脉宽，单位微秒；通常 1500 为中位。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO11_REVERSED": {
+      "shortDesc": "输出 11 反向",
+      "longDesc": "是否反向第 11 路输出（0 正常，1 反向）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      }
+    },
+    "SERVO12_MIN": {
+      "shortDesc": "输出 12 最小 PWM",
+      "longDesc": "第 12 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO12_MAX": {
+      "shortDesc": "输出 12 最大 PWM",
+      "longDesc": "第 12 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO12_TRIM": {
+      "shortDesc": "输出 12 中位 PWM",
+      "longDesc": "第 12 路输出的中位（trim）PWM 脉宽，单位微秒；通常 1500 为中位。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO12_REVERSED": {
+      "shortDesc": "输出 12 反向",
+      "longDesc": "是否反向第 12 路输出（0 正常，1 反向）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      }
+    },
+    "SERVO13_MIN": {
+      "shortDesc": "输出 13 最小 PWM",
+      "longDesc": "第 13 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO13_MAX": {
+      "shortDesc": "输出 13 最大 PWM",
+      "longDesc": "第 13 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO13_TRIM": {
+      "shortDesc": "输出 13 中位 PWM",
+      "longDesc": "第 13 路输出的中位（trim）PWM 脉宽，单位微秒；通常 1500 为中位。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO13_REVERSED": {
+      "shortDesc": "输出 13 反向",
+      "longDesc": "是否反向第 13 路输出（0 正常，1 反向）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      }
+    },
+    "SERVO14_MIN": {
+      "shortDesc": "输出 14 最小 PWM",
+      "longDesc": "第 14 路输出的最小 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO14_MAX": {
+      "shortDesc": "输出 14 最大 PWM",
+      "longDesc": "第 14 路输出的最大 PWM 脉宽，单位微秒；通常 1000 为下限、1500 为中位、2000 为上限。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO14_TRIM": {
+      "shortDesc": "输出 14 中位 PWM",
+      "longDesc": "第 14 路输出的中位（trim）PWM 脉宽，单位微秒；通常 1500 为中位。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "SERVO14_REVERSED": {
+      "shortDesc": "输出 14 反向",
+      "longDesc": "是否反向第 14 路输出（0 正常，1 反向）。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "正常",
+        "1": "反向"
+      }
+    },
+    "OSD_TYPE": {
+      "shortDesc": "OSD 类型",
+      "longDesc": "选择板载 OSD（屏幕叠加显示）系统的类型；0 表示无 OSD。TXONLY 使 OSD 参数对其他模块可用，即使板上没有原生 OSD 支持（例如 CRSF 链路）。未列出的类型回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "无",
+        "1": "MAX7456",
+        "2": "SITL",
+        "3": "MSP",
+        "4": "仅发送（TXONLY）",
+        "5": "MSP DisplayPort"
+      }
+    },
+    "OSD_TYPE2": {
+      "shortDesc": "OSD 类型 2",
+      "longDesc": "第二路 OSD 系统的类型；0 表示无 OSD。TXONLY 使 OSD 参数对其他模块可用，即使板上没有原生 OSD 支持（例如 CRSF 链路）。未列出的类型回退英文。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "无",
+        "1": "MAX7456",
+        "2": "SITL",
+        "3": "MSP",
+        "4": "仅发送（TXONLY）",
+        "5": "MSP DisplayPort"
+      }
+    },
+    "OSD_UNITS": {
+      "shortDesc": "OSD 显示单位",
+      "longDesc": "OSD 屏幕上各项信息使用的单位制式。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "公制",
+        "1": "英制",
+        "2": "SI 单位",
+        "3": "航空"
+      }
+    },
+    "OSD_SW_METHOD": {
+      "shortDesc": "OSD 切屏方式",
+      "longDesc": "选择切换不同 OSD 屏幕的方法。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "通道值变化时切换下一屏",
+        "1": "按各屏幕设定的 PWM 区间选择屏幕",
+        "2": "低到高跳变切换，高电平期间每 1 秒切换"
+      }
+    },
+    "OSD1_FONT": {
+      "shortDesc": "屏幕 1 字体",
+      "longDesc": "OSD 屏幕 1 使用的字体编号，仅适用于 MSP DisplayPort 显示；取值 0–21。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "OSD1_TXT_RES": {
+      "shortDesc": "屏幕 1 文字分辨率",
+      "longDesc": "OSD 屏幕 1 的叠加文字分辨率，仅适用于 MSP DisplayPort 显示：0 为 SD 30x16，1/2 为 HD 50x18/60x22。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "30x16（SD）",
+        "1": "50x18（HD）",
+        "2": "60x22（HD）"
+      }
+    },
+    "OSD2_FONT": {
+      "shortDesc": "屏幕 2 字体",
+      "longDesc": "OSD 屏幕 2 使用的字体编号，仅适用于 MSP DisplayPort 显示；取值 0–21。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "OSD2_TXT_RES": {
+      "shortDesc": "屏幕 2 文字分辨率",
+      "longDesc": "OSD 屏幕 2 的叠加文字分辨率，仅适用于 MSP DisplayPort 显示：0 为 SD 30x16，1/2 为 HD 50x18/60x22。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "high",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "30x16（SD）",
+        "1": "50x18（HD）",
+        "2": "60x22（HD）"
+      }
+    },
+    "Q_ACRO_PIT_RATE": {
+      "shortDesc": "Q 特技俯仰速率",
+      "longDesc": "Q 特技（QACRO）模式下摇杆打满时的最大俯仰角速率，单位 deg/s。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_ACRO_RLL_RATE": {
+      "shortDesc": "Q 特技横滚速率",
+      "longDesc": "Q 特技（QACRO）模式下摇杆打满时的最大横滚角速率，单位 deg/s。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_ACRO_YAW_RATE": {
+      "shortDesc": "Q 特技偏航速率",
+      "longDesc": "Q 特技（QACRO）模式下摇杆打满时的最大偏航角速率，单位 deg/s。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_APPROACH_DIST": {
+      "shortDesc": "垂起进近切换距离",
+      "longDesc": "距降落目的地小于该距离时改用垂起（Q 模式）降落逻辑的最小切换距离，单位 m；设为 0 表示始终使用固定翼进近逻辑。用于避免在目的地附近仍执行固定翼进近。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_AUTOTUNE_AGGR": {
+      "shortDesc": "垂起自动调参强度",
+      "longDesc": "垂起（Q 模式）自动调参的激进程度，决定检测 D 项增益时使用的回弹量；常用 0.05–0.10。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_AUTOTUNE_AXES": {
+      "shortDesc": "垂起自动调参轴",
+      "longDesc": "垂起（Q 模式）自动调参参与的轴，按位选择。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "bitmask": {
+        "0": "横滚",
+        "1": "俯仰",
+        "2": "偏航",
+        "3": "偏航 D 项"
+      }
+    },
+    "Q_FWD_PIT_LIM": {
+      "shortDesc": "前推低头角限制",
+      "longDesc": "Q 模式下前向油门由 Q_FWD_THR_GAIN 控制时机体低头（前倾）角的最大限制，单位 deg；额外的前向加速度由前推电机或倾转旋翼提供。数值越大允许低头越多；初始值可设为消除机翼升力所需的低头角。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_BCK_PIT_LIM": {
+      "shortDesc": "后拉抬头角限制",
+      "longDesc": "Q 模式下空速为 AIRSPEED_MIN 时允许的最大抬头/后仰角，单位 deg；用于防止减速抬头时机体结构过载，空速偏离 AIRSPEED_MIN 时按其平方比例调整。该限制与 PTCH_LIM_MAX_DEG、Q_A_ANGLE_MAX 叠加生效，且仅在 Q_FWD_THR_USE 为 1 或 2 时起作用；设为 0 或负值关闭该限制。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_FWD_THR_GAIN": {
+      "shortDesc": "前推油门增益",
+      "longDesc": "Q 模式下由前向加速度换算前推油门的增益。使用独立前推电机的垂起设为（全重）/（前推电机总推力），典型值 2；靠倾转旋翼提供前推的机型设为（旋翼总数）/（参与倾转的旋翼数）。此时前倾角限制由 Q_FWD_PIT_LIM 控制。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "Q_LAND_ALTCHG": {
+      "shortDesc": "降落检测高度阈值",
+      "longDesc": "垂起降落检测允许的最大高度变化，单位 m；表示 4 秒内允许的最大高度变化量，若降落检测耗时过长可适当调大。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。4.7 单位为 m；4.6 及更早固件单位为 cm，需按固件确认。"
+    },
+    "Q_LAND_FINAL_ALT": {
+      "shortDesc": "降落末段切换高度",
+      "longDesc": "下降速率切换为 Q_LAND_FINAL_SPD 的高度，单位 m。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。4.7 单位为 m；4.6 及更早固件单位为 cm，需按固件确认。"
+    },
+    "Q_LOIT_OPTIONS": {
+      "shortDesc": "垂起盘旋选项",
+      "longDesc": "垂起（Q 模式）盘旋的可选行为，按位选择。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "bitmask": {
+        "0": "启用协调转弯"
+      }
+    },
+    "ARSPD_TYPE": {
+      "shortDesc": "空速计类型",
+      "longDesc": "选择所连接空速传感器的类型，0 表示不使用；常见：1 I2C-MS4525D0、2 模拟、3 I2C-MS5525、6 I2C-SDP3X、8 DroneCAN。仅翻译常用示例值，其余回退英文。修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "无",
+        "1": "I2C-MS4525D0",
+        "2": "模拟",
+        "3": "I2C-MS5525",
+        "6": "I2C-SDP3X",
+        "8": "DroneCAN",
+        "14": "MSP",
+        "100": "SITL"
+      }
+    },
+    "ARSPD_USE": {
+      "shortDesc": "空速计用途",
+      "longDesc": "是否将空速传感器读数用于飞行控制：0 不使用、1 使用、2 仅在零油门时使用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "不使用",
+        "1": "使用",
+        "2": "零油门时使用"
+      }
+    },
+    "ARSPD_ENABLE": {
+      "shortDesc": "空速计启用",
+      "longDesc": "启用或禁用空速传感器支持；0 禁用、1 启用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      }
+    },
+    "ARSPD2_TYPE": {
+      "shortDesc": "空速计 2 类型",
+      "longDesc": "选择第二路空速传感器的类型，0 表示不使用；常见：1 I2C-MS4525D0、2 模拟、3 I2C-MS5525、6 I2C-SDP3X、8 DroneCAN。仅翻译常用示例值，其余回退英文。修改后需重启飞控。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "无",
+        "1": "I2C-MS4525D0",
+        "2": "模拟",
+        "3": "I2C-MS5525",
+        "6": "I2C-SDP3X",
+        "8": "DroneCAN",
+        "14": "MSP",
+        "100": "SITL"
+      }
+    },
+    "ARSPD2_USE": {
+      "shortDesc": "空速计 2 用途",
+      "longDesc": "是否将第二路空速传感器读数用于飞行控制：0 不使用、1 使用、2 仅在零油门时使用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "不使用",
+        "1": "使用",
+        "2": "零油门时使用"
+      }
+    },
+    "RLL_RATE_P": {
+      "shortDesc": "横滚速率 P 增益",
+      "longDesc": "横滚轴角速率控制器的 P 增益，按期望横滚速率与实际横滚速率之差成比例修正。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "RLL_RATE_I": {
+      "shortDesc": "横滚速率 I 增益",
+      "longDesc": "横滚轴角速率控制器的 I 增益，修正期望横滚速率与实际横滚速率的长期偏差。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "RLL_RATE_D": {
+      "shortDesc": "横滚速率 D 增益",
+      "longDesc": "横滚轴角速率控制器的 D 增益，补偿期望横滚速率与实际横滚速率的短期变化。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "RLL_RATE_FF": {
+      "shortDesc": "横滚速率前馈",
+      "longDesc": "横滚轴角速率控制器的前馈增益。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "RLL_RATE_IMAX": {
+      "shortDesc": "横滚速率积分上限",
+      "longDesc": "横滚轴角速率控制器 I 项输出的最大限幅。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "PTCH_RATE_P": {
+      "shortDesc": "俯仰速率 P 增益",
+      "longDesc": "俯仰轴角速率控制器的 P 增益，按期望俯仰速率与实际俯仰速率之差成比例修正。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "PTCH_RATE_I": {
+      "shortDesc": "俯仰速率 I 增益",
+      "longDesc": "俯仰轴角速率控制器的 I 增益，修正期望俯仰速率与实际俯仰速率的长期偏差。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "PTCH_RATE_D": {
+      "shortDesc": "俯仰速率 D 增益",
+      "longDesc": "俯仰轴角速率控制器的 D 增益，补偿期望俯仰速率与实际俯仰速率的短期变化。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "PTCH_RATE_FF": {
+      "shortDesc": "俯仰速率前馈",
+      "longDesc": "俯仰轴角速率控制器的前馈增益。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "PTCH_RATE_IMAX": {
+      "shortDesc": "俯仰速率积分上限",
+      "longDesc": "俯仰轴角速率控制器 I 项输出的最大限幅。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "PTCH_TRIM_DEG": {
+      "shortDesc": "俯仰配平偏移",
+      "longDesc": "用于平飞空中俯仰配平的角度偏移，单位 deg；也可通过正确调整机体地面停机水平来替代。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "FOLL_ENABLE": {
+      "shortDesc": "跟随功能启用",
+      "longDesc": "启用或禁用跟随（Follow）功能；0 禁用、1 启用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      }
+    },
+    "FOLL_SYSID": {
+      "shortDesc": "跟随目标系统 ID",
+      "longDesc": "跟随目标的 MAVLink 系统 ID；0 表示未选择目标，跟随不生效。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "FOLL_DIST_MAX": {
+      "shortDesc": "跟随最大距离",
+      "longDesc": "跟随目标位置的最大有效距离，单位 m；超过该值跟随位置估计视为无效，0 表示不限制。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "FOLL_TIMEOUT": {
+      "shortDesc": "跟随超时时间",
+      "longDesc": "来自跟随目标的位置更新超时时间，单位 s；超过该时间未收到更新则跟随失效。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "since": "4.7"
+    },
+    "FOLL_YAW_BEHAVE": {
+      "shortDesc": "跟随朝向行为",
+      "longDesc": "跟随时机头朝向的选择。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "无",
+        "1": "朝向跟随目标",
+        "2": "与跟随目标一致",
+        "3": "沿飞行方向"
+      }
+    },
+    "THR_KILL_CHAN": {
+      "shortDesc": "熄火输出通道",
+      "longDesc": "油门熄火（throttle kill）时切换的输出通道编号；0 表示禁用该功能。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "since": "4.7"
+    },
+    "THR_KILL_FUNC": {
+      "shortDesc": "熄火辅助功能号",
+      "longDesc": "执行油门熄火的辅助功能编号（300–307）；可通过 RCn_OPTION 遥控开关或地面站辅助功能触发。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "since": "4.7"
+    },
+    "THR_KILL_VAL": {
+      "shortDesc": "熄火触发值",
+      "longDesc": "辅助功能处于何种状态时执行油门熄火：2 表示高电平时熄火，0 表示低电平时熄火。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "since": "4.7"
+    },
+    "THR_KILL_DEF": {
+      "shortDesc": "熄火上电默认值",
+      "longDesc": "上电时熄火辅助功能位的默认状态，即熄火功能的初始位置。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。",
+      "since": "4.7"
+    },
+    "THR_KILL_PWM": {
+      "shortDesc": "熄火生效 PWM",
+      "longDesc": "熄火生效时输出的 PWM 脉宽，单位微秒。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "since": "4.7"
+    },
+    "RPM1_TYPE": {
+      "shortDesc": "转速计 1 类型",
+      "longDesc": "选择所连接转速（RPM）传感器的类型；0/1 表示不使用，常用 2 GPIO、7 DroneCAN。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "无",
+        "1": "未使用",
+        "2": "GPIO",
+        "3": "EFI",
+        "4": "谐波陷波器",
+        "5": "电调遥测（电机位掩码）",
+        "6": "发电机",
+        "7": "DroneCAN"
+      }
+    },
+    "RPM1_PIN": {
+      "shortDesc": "转速计 1 引脚",
+      "longDesc": "类型为 GPIO 时使用的数字引脚编号；-1 表示禁用。常见值 50–55 对应 AUX1–6，具体编号需按板型的 GPIO 说明确定。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUX1",
+        "51": "AUX2",
+        "52": "AUX3",
+        "53": "AUX4",
+        "54": "AUX5",
+        "55": "AUX6"
+      }
+    },
+    "RPM1_SCALING": {
+      "shortDesc": "转速计 1 灵敏度",
+      "longDesc": "传感器读数与转速（RPM）之间的换算系数，按传感器说明书设置。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "RPM1_MIN": {
+      "shortDesc": "转速计 1 最小值",
+      "longDesc": "上报的最小转速，单位 RPM；仅 GPIO 类型使用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "RPM1_MAX": {
+      "shortDesc": "转速计 1 最大值",
+      "longDesc": "上报的最大转速，单位 RPM；仅 GPIO 类型使用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
+    },
+    "LGR_ENABLE": {
+      "shortDesc": "起落架功能启用",
+      "longDesc": "启用或禁用起落架控制；0 禁用、1 启用。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "禁用",
+        "1": "启用"
+      }
+    },
+    "LGR_DEPLOY_ALT": {
+      "shortDesc": "起落架放出高度",
+      "longDesc": "自动放出起落架的高度，单位 m；应低于收起高度 LGR_RETRACT_ALT。设为 0 表示不按高度放出；仅在解锁状态下生效。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。4.7 单位为 m；4.6 及更早固件单位为 cm，需按固件确认。"
+    },
+    "LGR_RETRACT_ALT": {
+      "shortDesc": "起落架收起高度",
+      "longDesc": "自动收起起落架的高度，单位 m；应高于放出高度 LGR_DEPLOY_ALT。设为 0 表示不按高度收起；仅在解锁状态下生效。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。4.7 单位为 m；4.6 及更早固件单位为 cm，需按固件确认。"
+    },
+    "LGR_DEPLOY_PIN": {
+      "shortDesc": "起落架状态反馈引脚",
+      "longDesc": "检测起落架已放出的反馈引脚编号；-1 表示禁用反馈。常见值 50–55 对应 AUX1–6，具体编号需按板型的 GPIO 说明确定。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUX1",
+        "51": "AUX2",
+        "52": "AUX3",
+        "53": "AUX4",
+        "54": "AUX5",
+        "55": "AUX6"
+      }
+    },
+    "LGR_DEPLOY_POL": {
+      "shortDesc": "起落架反馈极性",
+      "longDesc": "起落架反馈引脚的有效电平：1 表示起落架放出时引脚为高电平，0 表示放出时为低电平。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "0": "低电平",
+        "1": "高电平"
+      }
+    },
+    "LGR_WOW_PIN": {
+      "shortDesc": "轮载传感反馈引脚",
+      "longDesc": "检测机轮承重（weight on wheels）状态的反馈引脚编号；-1 表示禁用反馈。常见值 50–55 对应 AUX1–6，具体编号需按板型的 GPIO 说明确定。",
+      "vehicles": [
+        "Copter",
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "values": {
+        "-1": "禁用",
+        "50": "AUX1",
+        "51": "AUX2",
+        "52": "AUX3",
+        "53": "AUX4",
+        "54": "AUX5",
+        "55": "AUX6"
+      }
+    },
+    "OA_TYPE": {
+      "shortDesc": "避障路径规划算法",
+      "longDesc": "选择绕障路径规划算法：0 禁用、1 BendyRuler、2 Dijkstra、3 Dijkstra 与 BendyRuler 混合。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。",
+      "values": {
+        "0": "禁用",
+        "1": "BendyRuler",
+        "2": "Dijkstra",
+        "3": "Dijkstra + BendyRuler"
+      }
+    },
+    "OA_OPTIONS": {
+      "shortDesc": "避障恢复选项",
+      "longDesc": "避障结束（前方路径恢复通畅并退出避障）后机体行为的位掩码，按位选择。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。",
+      "bitmask": {
+        "1": "记录 Dijkstra 路径点",
+        "2": "允许快速航点（仅 Dijkstra）"
+      }
+    },
+    "OA_MARGIN_MAX": {
+      "shortDesc": "避障最大安全边距",
+      "longDesc": "机体关注障碍物的最大距离，单位 m；超过该距离的障碍物将被忽略。",
+      "vehicles": [
+        "Copter"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。安全相关，需人工复核。"
+    },
+    "AUTOTUNE_LEVEL": {
+      "shortDesc": "自动调参强度等级",
+      "longDesc": "俯仰/横滚 PID 增益调参的激进程度，0–10；数值越低调参结果越柔和，多数固定翼建议 6。设为 0 表示保留 RMAX/TCONST 现值，仅调整 PID。",
+      "vehicles": [
+        "Plane"
+      ],
+      "confidence": "needs-review",
+      "machine": true,
+      "note": "机翻初稿（batch5），待人工校对。"
     }
   }
 }

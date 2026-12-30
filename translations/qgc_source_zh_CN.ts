@@ -1449,6 +1449,66 @@
       <source>ESC</source>
       <translation>电调</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.cc" line="22"/>
+      <source>ESC calibration</source>
+      <translation>电调校准</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.cc" line="22"/>
+      <source>Motor spin</source>
+      <translation>电机旋转</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.cc" line="48"/>
+      <source>Output</source>
+      <translation>输出</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.cc" line="53"/>
+      <source>DShot ESC</source>
+      <translation>DShot 电调</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="61"/>
+      <source>Disconnect USB and battery so flight controller powers down</source>
+      <translation>断开 USB 和电池，使飞控断电</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="62"/>
+      <source>Connect the battery</source>
+      <translation>连接电池</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="63"/>
+      <source>The arming tone will be played (if the vehicle has a buzzer attached)</source>
+      <translation>将播放解锁提示音（如果载具装有蜂鸣器）</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="64"/>
+      <source>If using a flight controller with a safety button press it until it displays solid red</source>
+      <translation>如果飞控带安全按钮，请按住它直到红灯常亮</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="65"/>
+      <source>You will hear a musical tone then two beeps</source>
+      <translation>您会听到一段提示音，然后两声蜂鸣</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="66"/>
+      <source>A few seconds later you should hear a number of beeps (one for each battery cell you're using)</source>
+      <translation>几秒后您会听到若干声蜂鸣（每个电池电芯一声）</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="67"/>
+      <source>And finally a single long beep indicating the end points have been set and the ESC is calibrated</source>
+      <translation>最后是一声长鸣，表示行程端点已设置且电调已校准</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMESCComponent.qml" line="68"/>
+      <source>Disconnect the battery and power up again normally</source>
+      <translation>断开电池，然后正常重新上电</translation>
+    </message>
   </context>
   <context>
     <name>APMESCComponentSummary</name>
@@ -1494,6 +1554,166 @@
       <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.h" line="26"/>
       <source>Failsafes</source>
       <translation>故障保护</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="15"/>
+      <source>Configure what the vehicle does when it loses a link, runs low on power or detects a fault, and the geofence and arming checks.</source>
+      <translation>配置载具失去链路、电量不足或检测到故障时的行为，以及地理围栏和解锁检查。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>Fence</source>
+      <translation>围栏</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>GCS</source>
+      <translation>地面站</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>Geofence</source>
+      <translation>地理围栏</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>Ground station</source>
+      <translation>地面站</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>RC loss</source>
+      <translation>遥控器失联</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>Radio</source>
+      <translation>遥控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>Telemetry</source>
+      <translation>遥测</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="26"/>
+      <source>Throttle failsafe</source>
+      <translation>油门故障保护</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Arming checks</source>
+      <translation>解锁检查</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Crash</source>
+      <translation>坠机</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Critical battery</source>
+      <translation>严重低电量</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Dead reckoning</source>
+      <translation>航位推算</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Leak</source>
+      <translation>进水</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Low battery</source>
+      <translation>低电量</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="27"/>
+      <source>Vibration</source>
+      <translation>振动</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="28"/>
+      <source>Pre-arm</source>
+      <translation>解锁前</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="75"/>
+      <source>Battery %1 </source>
+      <translation>电池 %1 </translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="76"/>
+      <source>Low</source>
+      <translation>低</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="77"/>
+      <source>Critical</source>
+      <translation>严重</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="80"/>
+      <source>RC Loss</source>
+      <translation>遥控失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="86"/>
+      <source>GCS Loss</source>
+      <translation>地面站失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="90"/>
+      <source>Failsafe Action</source>
+      <translation>故障保护动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="96"/>
+      <source>Disabled</source>
+      <translation>已禁用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="106"/>
+      <source>All</source>
+      <translation>全部</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="106"/>
+      <source>Arming Checks</source>
+      <translation>解锁检查</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.cc" line="106"/>
+      <source>Some disabled</source>
+      <translation>部分已禁用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.qml" line="8"/>
+      <source>Active</source>
+      <translation>已触发</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.qml" line="8"/>
+      <source>All Failsafes</source>
+      <translation>全部故障保护</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.qml" line="9"/>
+      <source>Showing %1 of %2 failsafes.</source>
+      <translation>显示 %1 项故障保护，共 %2 项。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.qml" line="10"/>
+      <source>Showing all %1 failsafes.</source>
+      <translation>显示全部 %1 项故障保护。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafesComponent.qml" line="12"/>
+      <source>Return actions use the settings on the Return &amp; Land page.</source>
+      <translation>返航动作使用“返航与着陆”页面中的设置。</translation>
     </message>
   </context>
   <context>
@@ -2638,6 +2858,66 @@
       <source>Logging</source>
       <translation>日志</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="12"/>
+      <source>Configure where the vehicle logs, what it logs and when.</source>
+      <translation>配置载具日志的写入位置、内容以及时机。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="17"/>
+      <source>Disarmed</source>
+      <translation>已上锁</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="17"/>
+      <source>Log</source>
+      <translation>日志</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="17"/>
+      <source>Log bitmask</source>
+      <translation>日志位掩码</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="17"/>
+      <source>Replay</source>
+      <translation>回放</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="17"/>
+      <source>SD card</source>
+      <translation>SD 卡</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="35"/>
+      <source>Backends</source>
+      <translation>后端</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="35"/>
+      <source>None</source>
+      <translation>无</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.cc" line="38"/>
+      <source>While Disarmed</source>
+      <translation>上锁状态</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.qml" line="8"/>
+      <source>All</source>
+      <translation>全部</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.qml" line="8"/>
+      <source>In Use</source>
+      <translation>使用中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingComponent.qml" line="9"/>
+      <source>Download logs from Analyze Tools &gt; Onboard Logs.</source>
+      <translation>从“分析工具 &gt; 机载日志”下载日志。</translation>
+    </message>
   </context>
   <context>
     <name>APMMotorComponent</name>
@@ -3297,6 +3577,11 @@ Click Ok to start calibration.</source>
       <source>Sensors</source>
       <translation>传感器</translation>
     </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponent.qml" line="570"/>
+      <source>The vehicle has no valid position. Provide one.</source>
+      <translation>载具没有有效位置。请提供位置。</translation>
+    </message>
   </context>
   <context>
     <name>APMSensorsComponentController</name>
@@ -3481,6 +3766,11 @@ Click Ok to start calibration.</source>
       <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponentSummary.qml" line="74"/>
       <source>Ready</source>
       <translation>就绪</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMSensorsComponentSummary.qml" line="85"/>
+      <source>Not Supported</source>
+      <translation>不支持</translation>
     </message>
   </context>
   <context>
@@ -3673,6 +3963,56 @@ Please place your vehicle in water, click the button, and wait. Note that the th
       <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.h" line="25"/>
       <source>Tuning</source>
       <translation>调参</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="12"/>
+      <source>Configure flight response, AutoTune and in-flight tuning.</source>
+      <translation>配置飞行响应、自动调参和飞行中调参。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="17"/>
+      <source>AutoTune</source>
+      <translation>自动调参</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="17"/>
+      <source>Motor spin</source>
+      <translation>电机旋转</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="17"/>
+      <source>Sensitivity</source>
+      <translation>灵敏度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="17"/>
+      <source>Tuning knob</source>
+      <translation>调参旋钮</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="35"/>
+      <source>Roll/Pitch Sensitivity</source>
+      <translation>横滚/俯仰灵敏度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="38"/>
+      <source>AutoTune Axes</source>
+      <translation>自动调参轴</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="38"/>
+      <source>None</source>
+      <translation>无</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.cc" line="41"/>
+      <source>Tuning Knob</source>
+      <translation>调参旋钮</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningComponent.qml" line="10"/>
+      <source>Per-axis rate gains, with live response charts, are on the Tuning - Advanced page.</source>
+      <translation>各轴角速率增益及实时响应曲线位于“调参 - 高级”页面。</translation>
     </message>
   </context>
   <context>
@@ -4029,6 +4369,15 @@ Please place your vehicle in water, click the button, and wait. Note that the th
       <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.cc" line="98"/>
       <source>Custom Fw. Ver.</source>
       <translation>自定义固件版本</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/PX4/AirframeComponent.qml" line="411"/>
+      <source>Clicking 'Apply' will save the changes you have made to your airframe configuration.&lt;br&gt;&lt;br&gt;
+                                                                                All vehicle parameters other than Radio Calibration will be reset.&lt;br&gt;&lt;br&gt;
+                                                                                Your vehicle will also be restarted in order to complete the process.</source>
+      <translation>点击“应用”将保存您对机架配置所做的更改。&lt;br&gt;&lt;br&gt;
+                                                                                除遥控器校准外的所有载具参数都将被重置。&lt;br&gt;&lt;br&gt;
+                                                                                载具还将重启以完成该过程。</translation>
     </message>
   </context>
   <context>
@@ -4833,6 +5182,43 @@ Click Ok to start the auto-tuning process.
 点击“确定”开始自动调参。
 </translation>
     </message>
+    <message>
+      <location filename="../src/QmlControls/AutotuneUI.qml" line="23"/>
+      <source>WARNING!
+        
+
+The auto-tuning procedure should be executed with caution and requires the vehicle to fly stable enough before attempting the procedure! 
+        
+
+Before starting the auto-tuning process, make sure that: 
+        
+1. You have read the auto-tuning guide and have followed the preliminary steps 
+        
+2. The current control gains are good enough to stabilize the drone in presence of medium disturbances 
+        
+3. You are ready to abort the auto-tuning sequence by moving the RC sticks, if anything unexpected happens. 
+        
+
+Click Ok to start the auto-tuning process.
+</source>
+      <translation>警告！
+        
+
+自动调参过程应谨慎执行，且在尝试前载具必须具有足够的飞行稳定性！ 
+        
+
+开始自动调参前，请确保： 
+        
+1. 您已阅读自动调参指南并完成准备步骤 
+        
+2. 当前控制增益足以在中等干扰下稳定无人机 
+        
+3. 如发生任何意外，您准备好通过移动遥控摇杆中止自动调参序列。 
+        
+
+点击“确定”开始自动调参过程。
+</translation>
+    </message>
   </context>
   <context>
     <name>AxisMonitor</name>
@@ -5049,6 +5435,21 @@ Click Ok to start the auto-tuning process.
       <source>Service discovery error: %1</source>
       <translation>服务搜索出错：%1</translation>
     </message>
+    <message>
+      <location filename="../src/Comms/Bluetooth/BluetoothClassicWorker.cc" line="187"/>
+      <source>Bluetooth socket error: %1</source>
+      <translation>蓝牙套接字错误：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/Comms/Bluetooth/BluetoothClassicWorker.cc" line="207"/>
+      <source>Bluetooth device address is not available</source>
+      <translation>蓝牙设备地址不可用</translation>
+    </message>
+    <message>
+      <location filename="../src/Comms/Bluetooth/BluetoothClassicWorker.cc" line="274"/>
+      <source>No RFCOMM service found for this device</source>
+      <translation>此设备未找到 RFCOMM 服务</translation>
+    </message>
   </context>
   <context>
     <name>BluetoothConfiguration</name>
@@ -5256,6 +5657,11 @@ Click Ok to start the auto-tuning process.
       <location filename="../src/Comms/Bluetooth/BluetoothConfiguration.cc" line="1163"/>
       <source>Discoverable (Limited)</source>
       <translation>可发现（受限）</translation>
+    </message>
+    <message>
+      <location filename="../src/Comms/Bluetooth/BluetoothConfiguration.cc" line="496"/>
+      <source>Bluetooth adapter did not power on. Turn on Bluetooth and try again.</source>
+      <translation>蓝牙适配器未通电。请打开蓝牙后重试。</translation>
     </message>
   </context>
   <context>
@@ -6007,6 +6413,96 @@ Click Ok to start the auto-tuning process.
       <source>%1/s</source>
       <extracomment>%1 is a data size, such as 2.1KB; the label is a data rate per second</extracomment>
       <translation>%1/s</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="57"/>
+      <source>The active vehicle's primary link is marked High Latency. QGroundControl does not send corrections over this link.</source>
+      <translation>当前载具的主链路标记为高延迟。QGroundControl 不会通过此链路发送改正数据。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="64"/>
+      <source>No vehicle link is eligible for corrections. Check the vehicle connection and correction destination.</source>
+      <translation>没有符合条件可接收改正数据的载具链路。请检查载具连接和改正数据目标。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="78"/>
+      <source>Other vehicles share the active vehicle's link and may also receive its corrections.</source>
+      <translation>其他载具共享当前载具的链路，也可能收到其改正数据。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="86"/>
+      <source>Stream</source>
+      <translation>数据流</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="106"/>
+      <source>Message Types</source>
+      <translation>消息类型</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="125"/>
+      <source>Constellations</source>
+      <translation>星座</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="140"/>
+      <source>Station ID</source>
+      <translation>站点 ID</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="140"/>
+      <source>Station ID (computed base)</source>
+      <translation>站点 ID（计算出的基准站）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="142"/>
+      <source>%1 (was %2)</source>
+      <translation>%1（原为 %2）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="153"/>
+      <source>Station %1 reported a position change of %2 %3. Check the base coordinates.</source>
+      <translation>站点 %1 报告位置变化为 %2 %3。请检查基准站坐标。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="163"/>
+      <source>Base position age</source>
+      <translation>基准站位置年龄</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="165"/>
+      <source>Stale (%1 s)</source>
+      <translation>已过期（%1 秒）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="171"/>
+      <source>Antenna height</source>
+      <translation>天线高度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="178"/>
+      <source>Base latitude</source>
+      <translation>基准站纬度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="185"/>
+      <source>Base longitude</source>
+      <translation>基准站经度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="192"/>
+      <source>Ellipsoid height (WGS84)</source>
+      <translation>椭球高（WGS84）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="200"/>
+      <source>Base distance from GCS</source>
+      <translation>基准站距地面站距离</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsStatus.qml" line="239"/>
+      <source>NTRIP caster clients</source>
+      <translation>NTRIP 服务端客户端</translation>
     </message>
   </context>
   <context>
@@ -9106,6 +9602,51 @@ VTOL</translation>
       <source>Unclassified</source>
       <translation>未分类</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="178"/>
+      <source>Set a password for the NTRIP caster.</source>
+      <translation>为 NTRIP 服务端设置密码。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="181"/>
+      <source>The NTRIP caster cannot listen on TCP port %1: %2</source>
+      <translation>NTRIP 服务端无法监听 TCP 端口 %1：%2</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="350"/>
+      <source>Not forwarding to %1 port %2: %3</source>
+      <translation>未转发到 %1 端口 %2：%3</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="501"/>
+      <source>The selected stream has carried no satellite observations in the last 30 seconds.</source>
+      <translation>所选数据流在过去 30 秒内未携带卫星观测值。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="504"/>
+      <source>No valid base position (RTCM 1005 or 1006) matches the station sending observations.</source>
+      <translation>没有与发送观测值的站点匹配的有效基准站位置（RTCM 1005 或 1006）。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="508"/>
+      <source>GLONASS observations arrived without matching code-phase biases (RTCM 1230). Some receivers may not use them for an RTK fix.</source>
+      <translation>收到的 GLONASS 观测值缺少匹配的码相位偏差（RTCM 1230）。部分接收机可能不会将其用于 RTK 定位。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="536"/>
+      <source>RTK correction stream stopped for vehicle %1.</source>
+      <translation>载具 %1 的 RTK 改正数据流已停止。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="536"/>
+      <source>RTK correction stream stopped for vehicles %1.</source>
+      <translation>载具 %1 的 RTK 改正数据流已停止。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Corrections/GPSCorrectionManager.cc" line="542"/>
+      <source>RTK correction stream resumed.</source>
+      <translation>RTK 改正数据流已恢复。</translation>
+    </message>
   </context>
   <context>
     <name>GPSDriver</name>
@@ -9171,6 +9712,11 @@ VTOL</translation>
       <location filename="../src/Toolbar/GPSIndicator.qml" line="81"/>
       <source>GNSS</source>
       <translation>GNSS</translation>
+    </message>
+    <message>
+      <location filename="../src/Toolbar/GPSIndicator.qml" line="47"/>
+      <source>Float</source>
+      <translation>浮点解</translation>
     </message>
   </context>
   <context>
@@ -9557,6 +10103,471 @@ VTOL</translation>
       <source>The u-blox receiver did not accept position output</source>
       <translation>u-blox 接收机未接受位置输出</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="452"/>
+      <source>The receiver is not using the corrections it is sent. Check that it accepts RTCM 3 on this connection, and that the corrections come from a base nearby.</source>
+      <translation>接收机未使用发送给它的改正数据。请检查它是否接受此连接上的 RTCM 3，以及改正数据是否来自附近的基准站。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="530"/>
+      <source>%1 Select this USB device and connect to review the survey.</source>
+      <translation>%1 选择此 USB 设备并连接以查看测量。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="575"/>
+      <source>USB serial number is shared. Select the receiver's USB port and connect again.</source>
+      <translation>USB 序列号重复。请选择接收机的 USB 端口并重新连接。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="590"/>
+      <source>Receiver changed or unplugged. Connect again to check the survey.</source>
+      <translation>接收机已更换或拔出。请重新连接以检查测量。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="683"/>
+      <source>Another device is using the saved GPS port. Select the receiver and connect again.</source>
+      <translation>另一设备正在使用已保存的 GPS 端口。请选择接收机并重新连接。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="703"/>
+      <source>Bluetooth serial receivers are not supported on this platform.</source>
+      <translation>此平台不支持蓝牙串口接收机。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="703"/>
+      <source>Select a Bluetooth receiver.</source>
+      <translation>请选择蓝牙接收机。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="709"/>
+      <source>The Bluetooth device is in use. Disconnect the other link or GNSS receiver first.</source>
+      <translation>蓝牙设备正在使用中。请先断开其他链路或 GNSS 接收机。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="895"/>
+      <source>Connected</source>
+      <translation>已连接</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="895"/>
+      <source>Waiting for receiver data</source>
+      <translation>正在等待接收机数据</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="897"/>
+      <source>Configuring</source>
+      <translation>正在配置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="897"/>
+      <source>Connecting</source>
+      <translation>正在连接</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="897"/>
+      <source>Detecting</source>
+      <translation>正在检测</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="899"/>
+      <source>Survey decision pending</source>
+      <translation>等待测量决定</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="901"/>
+      <source>Disconnected</source>
+      <translation>已断开</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="901"/>
+      <source>Reconnecting</source>
+      <translation>正在重新连接</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1041"/>
+      <source>The position receiver only supports passive input.</source>
+      <translation>位置接收机仅支持被动输入。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1045"/>
+      <source>Choose a different device or network port for each GNSS receiver.</source>
+      <translation>请为每个 GNSS 接收机选择不同的设备或网络端口。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1049"/>
+      <source>Receiver changed. Connect again to check the survey.</source>
+      <translation>接收机已更换。请重新连接以检查测量。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1134"/>
+      <source>Could not set up the receiver to report its position: %1.</source>
+      <translation>无法设置接收机报告其位置：%1。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1287"/>
+      <source>The base is still sending observations for %1 despite the correction settings.</source>
+      <translation>尽管已有改正数据设置，基准站仍在为 %1 发送观测值。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1290"/>
+      <source>The base is still sending MSM7 observations with MSM4 selected.</source>
+      <translation>已选择 MSM4，但基准站仍在发送 MSM7 观测值。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1291"/>
+      <source>The base is still sending MSM4 observations with MSM7 selected.</source>
+      <translation>已选择 MSM7，但基准站仍在发送 MSM4 观测值。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1302"/>
+      <source>Configuring receiver...</source>
+      <translation>正在配置接收机...</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1305"/>
+      <source>Connection paused. Review the existing survey.</source>
+      <translation>连接已暂停。请查看现有测量。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1308"/>
+      <source>Waiting for USB receiver...</source>
+      <translation>正在等待 USB 接收机...</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1311"/>
+      <source>Retrying in %1 s</source>
+      <translation>%1 秒后重试</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1311"/>
+      <source>Waiting to retry...</source>
+      <translation>等待重试...</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1333"/>
+      <source>Check site</source>
+      <translation>检查站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1337"/>
+      <source>Overdue</source>
+      <translation>已超时</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiver.cc" line="1341"/>
+      <source>Waiting</source>
+      <translation>等待中</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="62"/>
+      <source>Attempt %1 — %2</source>
+      <translation>尝试 %1 — %2</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="95"/>
+      <source>Automatic</source>
+      <translation>自动</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="95"/>
+      <source>Passive</source>
+      <translation>被动</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="96"/>
+      <source>Main GNSS receiver</source>
+      <translation>主 GNSS 接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="96"/>
+      <source>Position receiver</source>
+      <translation>位置接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="96"/>
+      <source>Receiver type: %1</source>
+      <translation>接收机类型：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="97"/>
+      <source>Attempts: %1</source>
+      <translation>尝试次数：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="97"/>
+      <source>Interruptions: %1</source>
+      <translation>中断次数：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="103"/>
+      <source>Retry in %1 s</source>
+      <translation>%1 秒后重试</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="104"/>
+      <source>Detection: %1 ms</source>
+      <translation>检测：%1 毫秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="105"/>
+      <source>Configuration: %1 ms</source>
+      <translation>配置：%1 毫秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="106"/>
+      <source>First fix: %1 ms</source>
+      <translation>首次定位：%1 毫秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="107"/>
+      <source>Uptime: %1 s</source>
+      <translation>运行时长：%1 秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="108"/>
+      <source>Last GNSS data: %1 s ago</source>
+      <translation>最近 GNSS 数据：%1 秒前</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="109"/>
+      <source>Correction frames accepted by link: %1</source>
+      <translation>链路接受的改正帧：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="110"/>
+      <source>Correction frames dropped: %1</source>
+      <translation>丢弃的改正帧：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="111"/>
+      <source>Correction frames expired: %1</source>
+      <translation>过期的改正帧：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="112"/>
+      <source>Connected time: %1 s</source>
+      <translation>已连接时间：%1 秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="113"/>
+      <source>Outage: %1 s</source>
+      <translation>中断：%1 秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="114"/>
+      <source>Recovery: %1 ms</source>
+      <translation>恢复：%1 毫秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="116"/>
+      <source>Availability: %1%</source>
+      <translation>可用性：%1%</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverDiagnostics.cc" line="119"/>
+      <source>Unstable connection</source>
+      <translation>连接不稳定</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="27"/>
+      <source>over %1</source>
+      <translation>超过 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="48"/>
+      <source>Reconnect the receiver and check that the selected USB device returns.</source>
+      <translation>请重新连接接收机，并确认所选 USB 设备恢复。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="48"/>
+      <source>Unplugged</source>
+      <translation>已拔出</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="54"/>
+      <source>Access denied</source>
+      <translation>拒绝访问</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="54"/>
+      <source>Allow access in system settings, then connect again.</source>
+      <translation>请在系统设置中允许访问，然后重新连接。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="55"/>
+      <source>%1. Allow access in system settings, then select Connect.</source>
+      <translation>%1。请在系统设置中允许访问，然后选择“连接”。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="55"/>
+      <source>Receiver access denied</source>
+      <translation>接收机访问被拒绝</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="57"/>
+      <source>Check the address or serial port, access permissions and whether another program is using it.</source>
+      <translation>请检查地址或串口、访问权限，以及其他程序是否正在使用它。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="57"/>
+      <source>Open failed</source>
+      <translation>打开失败</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="64"/>
+      <source>Check the receiver type and baud rate. Select Passive to read an existing output stream.</source>
+      <translation>请检查接收机类型和波特率。选择“被动”以读取现有输出流。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="64"/>
+      <source>Detection failed</source>
+      <translation>检测失败</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="66"/>
+      <source>Receiver detection failed. Reconnecting automatically.</source>
+      <translation>接收机检测失败。正在自动重连。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="66"/>
+      <source>Receiver detection failed: %1. Reconnecting automatically.</source>
+      <translation>接收机检测失败：%1。正在自动重连。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="67"/>
+      <source>Receiver detection failed. Check the receiver type and baud rate.</source>
+      <translation>接收机检测失败。请检查接收机类型和波特率。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="67"/>
+      <source>Receiver detection failed: %1</source>
+      <translation>接收机检测失败：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="71"/>
+      <source>Check that the receiver supports the selected base mode and settings.</source>
+      <translation>请检查接收机是否支持所选基准站模式和设置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="71"/>
+      <source>Configuration failed</source>
+      <translation>配置失败</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="77"/>
+      <source>Check the receiver's output protocol and baud rate.</source>
+      <translation>请检查接收机的输出协议和波特率。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="77"/>
+      <source>Protocol error</source>
+      <translation>协议错误</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="89"/>
+      <source>Check receiver power, cabling and network connectivity.</source>
+      <translation>请检查接收机电源、线缆和网络连接。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="89"/>
+      <source>Connection lost</source>
+      <translation>连接丢失</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="127"/>
+      <source>Receiving NMEA data without position messages. Enable GGA or GNS output.</source>
+      <translation>收到 NMEA 数据但没有位置消息。请启用 GGA 或 GNS 输出。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="131"/>
+      <source>The position receiver is only sending RTCM corrections. Enable NMEA GGA or GNS, u-blox NAV-PVT or Septentrio PVTGeodetic output.</source>
+      <translation>位置接收机仅发送 RTCM 改正数据。请启用 NMEA GGA 或 GNS、u-blox NAV-PVT 或 Septentrio PVTGeodetic 输出。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="165"/>
+      <source>over %1 s</source>
+      <translation>超过 %1 秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="168"/>
+      <source>%1–%2 s</source>
+      <translation>%1–%2 秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="189"/>
+      <source>Static</source>
+      <translation>静态</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="208"/>
+      <source>Waiting for the receiver's own position to check the fixed base coordinates. Corrections are on hold.</source>
+      <translation>正在等待接收机自身位置以检查固定基准站坐标。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="230"/>
+      <source>Survey-In is collecting observations for the minimum time. Corrections are on hold.</source>
+      <translation>基站测量正在最短时间内收集观测值。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="232"/>
+      <source>Waiting for a survey accuracy estimate. Corrections are on hold.</source>
+      <translation>正在等待测量精度估计。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="234"/>
+      <source>Minimum time reached. Waiting for the survey to meet the accuracy limit. Corrections are on hold.</source>
+      <translation>已达到最短时间。正在等待测量满足精度限制。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="236"/>
+      <source>Survey-In is still above the accuracy limit. Corrections are on hold. Check that the antenna has a clear view of the sky.</source>
+      <translation>测量仍未满足精度限制。改正数据已暂停。请检查天线是否无遮挡对准天空。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="238"/>
+      <source>Waiting for receiver confirmation that Survey-In is complete. Corrections are on hold.</source>
+      <translation>正在等待接收机确认基站测量完成。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="240"/>
+      <source>Survey-In active. Corrections are on hold.</source>
+      <translation>基站测量进行中。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="246"/>
+      <source>Receiver-managed averaging active. Corrections are on hold.</source>
+      <translation>接收机管理的平均进行中。改正数据已暂停。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="248"/>
+      <source>Waiting for a valid base position before forwarding corrections.</source>
+      <translation>在转发改正数据前正在等待有效基准站位置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="259"/>
+      <source>The fixed base is %1 from the receiver's measured position. Check the site, coordinates and height.</source>
+      <translation>固定基准站与接收机测量位置相距 %1。请检查站点、坐标和高度。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="263"/>
+      <source>Fixed position is %1 from the receiver's measured position.</source>
+      <translation>固定位置与接收机测量位置相距 %1。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="267"/>
+      <source>No independent fix was available to check the fixed position.</source>
+      <translation>没有可用的独立定位来检查固定位置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="274"/>
+      <source>The estimated accuracy of the measured position is %1.</source>
+      <translation>测量位置的估计精度为 %1。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverMessages.cc" line="289"/>
+      <source>RTCM position matches the configured antenna position.</source>
+      <translation>RTCM 位置与配置的天线位置一致。</translation>
+    </message>
   </context>
   <context>
     <name>GPSReceiverConfig</name>
@@ -9706,6 +10717,11 @@ VTOL</translation>
       <location filename="../src/GPS/Receiver/GPSReceiverConnectionPolicy.cc" line="268"/>
       <source>The selected serial device is already in use.</source>
       <translation>所选串口设备已被占用。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverConnectionPolicy.cc" line="280"/>
+      <source>A configured base needs a serial, TCP or Bluetooth connection. UDP only receives data.</source>
+      <translation>配置为基准站的接收机需要串口、TCP 或蓝牙连接。UDP 仅接收数据。</translation>
     </message>
   </context>
   <context>
@@ -9911,6 +10927,66 @@ VTOL</translation>
       <source>Connect</source>
       <translation>连接</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="54"/>
+      <source>Automatic connection is paused. Use the existing survey only if the antenna has stayed in place. The duration and accuracy settings must match.</source>
+      <translation>自动连接已暂停。仅当天线保持原地时才可“使用现有测量”。时长和精度设置必须匹配。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="55"/>
+      <source>Automatic connection is paused. Switching to a fixed position will discard the existing survey.</source>
+      <translation>自动连接已暂停。切换到固定位置将丢弃现有测量。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="61"/>
+      <source>This USB receiver has no unique serial number. Check which receiver is connected before using or discarding its survey.</source>
+      <translation>此 USB 接收机没有唯一序列号。在使用或丢弃其测量前，请确认连接的是哪个接收机。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="66"/>
+      <source>Leave receiver unchanged</source>
+      <translation>保持接收机不变</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="76"/>
+      <source>Use existing survey</source>
+      <translation>使用现有测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="88"/>
+      <source>Discard the receiver's survey and all its observations</source>
+      <translation>丢弃接收机的测量及其所有观测值</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="94"/>
+      <source>Start new survey</source>
+      <translation>开始新测量</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="94"/>
+      <source>Use fixed position</source>
+      <translation>使用固定位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="118"/>
+      <source>QGroundControl never configures this receiver. Enable NMEA, u-blox UBX or Septentrio SBF position output using the manufacturer's tool. Auto baud listens without sending any commands. No survey-in status is inferred.</source>
+      <translation>QGroundControl 不会配置此接收机。请使用厂商工具启用 NMEA、u-blox UBX 或 Septentrio SBF 位置输出。“自动波特率”仅监听而不发送任何命令。不推断基站测量状态。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="305"/>
+      <source>Receivers without individual output controls send their standard set.</source>
+      <translation>没有单独输出控制的接收机会发送其标准数据集。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="363"/>
+      <source>A Quectel receiver restarts when it connects. Without this permission, connecting fails unless its saved settings already match. Permission covers one attempt, never an automatic connection. Changes may stay saved even if connecting fails.</source>
+      <translation>Quectel 接收机在连接时会重启。如果未授予此权限，除非其已保存的设置匹配，否则连接会失败。权限仅覆盖一次尝试，绝不覆盖自动连接。即使连接失败，更改也可能保持保存状态。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSettings.qml" line="365"/>
+      <source>The receiver may also save the completed survey position.</source>
+      <translation>接收机也可能保存已完成的测量位置。</translation>
+    </message>
   </context>
   <context>
     <name>GPSReceiverStatus</name>
@@ -9974,6 +11050,76 @@ VTOL</translation>
       <source>Save Survey Position</source>
       <translation>保存测量位置</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="66"/>
+      <source>Set up as position receiver</source>
+      <translation>设置为位置接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="68"/>
+      <source>This works with u-blox receivers. QGroundControl turns on position output and lets the receiver use corrections. A receiver that is set up as a base stops being one, and its survey is lost. The receiver's saved settings stay the same and return when you turn it off and on.</source>
+      <translation>此功能适用于 u-blox 接收机。QGroundControl 会打开位置输出并允许接收机使用改正数据。已配置为基准站的接收机将不再作为基准站，其测量也会丢失。接收机保存的设置保持不变，并在重新开启后恢复。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="77"/>
+      <source>Return to Passive</source>
+      <translation>返回被动模式</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="85"/>
+      <source>Unstable connection. At least three failures in the last minute. Check connection details.</source>
+      <translation>连接不稳定。最近一分钟内至少发生三次故障。请检查连接详情。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="91"/>
+      <source>Waiting for receiver data...</source>
+      <translation>正在等待接收机数据...</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="97"/>
+      <source>Retry now</source>
+      <translation>立即重试</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="149"/>
+      <source>Correction age</source>
+      <translation>改正数据年龄</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="173"/>
+      <source>The survey position could not be saved. Try again.</source>
+      <translation>无法保存测量位置。请重试。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="189"/>
+      <source>Site name (optional)</source>
+      <translation>站点名称（可选）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="202"/>
+      <source>The site list is full. Delete a site or leave the name blank to save only the fixed position.</source>
+      <translation>站点列表已满。请删除一个站点，或留空名称以仅保存固定位置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="203"/>
+      <source>Saving will replace the site with this name.</source>
+      <translation>保存将替换同名的站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="238"/>
+      <source>Satellites</source>
+      <translation>卫星数</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="275"/>
+      <source>Used / In view</source>
+      <translation>已用/视野内</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverStatus.qml" line="283"/>
+      <source>Signals</source>
+      <translation>信号</translation>
+    </message>
   </context>
   <context>
     <name>GPSTransport</name>
@@ -10027,6 +11173,36 @@ VTOL</translation>
       <location filename="../src/GPS/Qml/GcsPositionStatus.qml" line="51"/>
       <source>Longitude</source>
       <translation>经度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GcsPositionStatus.qml" line="32"/>
+      <source>GNSS antennas</source>
+      <translation>GNSS 天线</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GcsPositionStatus.qml" line="34"/>
+      <source>direction of travel</source>
+      <translation>行进方向</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GcsPositionStatus.qml" line="36"/>
+      <source>compass</source>
+      <translation>罗盘</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GcsPositionStatus.qml" line="64"/>
+      <source>Satellites</source>
+      <translation>卫星数</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GcsPositionStatus.qml" line="91"/>
+      <source>Heading</source>
+      <translation>航向</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GcsPositionStatus.qml" line="92"/>
+      <source>%1° (%2)</source>
+      <translation>%1°（%2）</translation>
     </message>
   </context>
   <context>
@@ -10672,6 +11848,11 @@ VTOL</translation>
       <location filename="../src/Gimbal/GimbalController.cc" line="491"/>
       <source>Gimbal control unavailable. The gimbal can only identify a ground station with a system ID from 1 to 255, but this one uses ID %1. Change MAVLink System ID in Application Settings &gt; Telemetry to 255 or lower to control the gimbal.</source>
       <translation>云台控制不可用。云台只能识别系统 ID 在 1 到 255 之间的地面站，而当前地面站使用 ID %1。请在“应用设置 &gt; 遥测”中将 MAVLink 系统 ID 改为 255 或更低，以控制云台。</translation>
+    </message>
+    <message>
+      <location filename="../src/Gimbal/GimbalController.cc" line="147"/>
+      <source>Gimbal %1</source>
+      <translation>云台 %1</translation>
     </message>
   </context>
   <context>
@@ -11651,6 +12832,71 @@ VTOL</translation>
       <source>Arming is not available until vehicle sync completes.</source>
       <translation>载具同步完成前无法解锁。</translation>
     </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1668"/>
+      <source>Other</source>
+      <translation>其他</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1680"/>
+      <source>Arming &amp; Safety</source>
+      <translation>解锁与安全</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1682"/>
+      <source>Camera</source>
+      <translation>相机</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1683"/>
+      <source>Video</source>
+      <translation>视频</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1684"/>
+      <source>Gimbal</source>
+      <translation>云台</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1685"/>
+      <source>Gripper</source>
+      <translation>夹爪</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1686"/>
+      <source>Landing Gear</source>
+      <translation>起落架</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1695"/>
+      <source>Flight Modes</source>
+      <translation>飞行模式</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1743"/>
+      <source>Custom</source>
+      <translation>自定义</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.cc" line="1748"/>
+      <source>MAVLink Actions</source>
+      <translation>MAVLink 动作</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.h" line="681"/>
+      <source>Gimbal Look Forward</source>
+      <translation>云台向前看</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.h" line="682"/>
+      <source>Gimbal Hold Heading</source>
+      <translation>云台保持航向</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/Joystick.h" line="683"/>
+      <source>Gimbal Follow Vehicle</source>
+      <translation>云台跟随载具</translation>
+    </message>
   </context>
   <context>
     <name>JoystickComponent</name>
@@ -11806,6 +13052,16 @@ Switch to raw joystick mode and calibrate again?</source>
       <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="160"/>
       <source>Repeat</source>
       <translation>重复</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="148"/>
+      <source>Detect</source>
+      <translation>检测</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickComponentButtons.qml" line="167"/>
+      <source>Select Action...</source>
+      <translation>选择动作...</translation>
     </message>
   </context>
   <context>
@@ -12306,6 +13562,136 @@ Switch to raw joystick mode and calibrate again?</source>
       <source>Button %1</source>
       <translation>按钮 %1</translation>
     </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1295"/>
+      <source>Cross</source>
+      <translation>叉键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1297"/>
+      <source>Circle</source>
+      <translation>环</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1299"/>
+      <source>Square</source>
+      <translation>方键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1301"/>
+      <source>Triangle</source>
+      <translation>三角键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1318"/>
+      <source>Back</source>
+      <translation>返回</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1320"/>
+      <source>Guide</source>
+      <translation>指南键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1325"/>
+      <source>Start</source>
+      <translation>开始</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1327"/>
+      <source>Left Stick</source>
+      <translation>左摇杆</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1329"/>
+      <source>Right Stick</source>
+      <translation>右摇杆</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1331"/>
+      <source>Left Shoulder</source>
+      <translation>左肩键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1333"/>
+      <source>Right Shoulder</source>
+      <translation>右肩键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1335"/>
+      <source>D-pad Up</source>
+      <translation>方向键上</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1337"/>
+      <source>D-pad Down</source>
+      <translation>方向键下</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1339"/>
+      <source>D-pad Left</source>
+      <translation>方向键左</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1341"/>
+      <source>D-pad Right</source>
+      <translation>方向键右</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1343"/>
+      <source>Mic</source>
+      <translation>麦克风键</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1343"/>
+      <source>Misc %1</source>
+      <translation>其他键 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1345"/>
+      <source>Right Paddle %1</source>
+      <translation>右拨片 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1347"/>
+      <source>Left Paddle %1</source>
+      <translation>左拨片 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1353"/>
+      <source>Touchpad</source>
+      <translation>触摸板</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1372"/>
+      <source>%1 (hat)</source>
+      <translation>%1（帽键）</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1375"/>
+      <source>Down</source>
+      <translation>下</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1375"/>
+      <source>Left</source>
+      <translation>左</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1375"/>
+      <source>Right</source>
+      <translation>右</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1375"/>
+      <source>Up</source>
+      <translation>上</translation>
+    </message>
+    <message>
+      <location filename="../src/Joystick/JoystickSDL.cc" line="1377"/>
+      <source>Hat %1 %2</source>
+      <translation>帽键 %1 %2</translation>
+    </message>
   </context>
   <context>
     <name>KML</name>
@@ -12397,6 +13783,11 @@ Switch to raw joystick mode and calibrate again?</source>
       <location filename="../src/FactSystem/FactControls/LabelledFactBrowse.qml" line="50"/>
       <source>Browse</source>
       <translation>浏览</translation>
+    </message>
+    <message>
+      <location filename="../src/FactSystem/FactControls/LabelledFactBrowse.qml" line="53"/>
+      <source>Clear</source>
+      <translation>清除</translation>
     </message>
   </context>
   <context>
@@ -12557,6 +13948,11 @@ Switch to raw joystick mode and calibrate again?</source>
       <location filename="../src/Comms/LinkManager.cc" line="928"/>
       <source>Log Replay</source>
       <translation>日志回放</translation>
+    </message>
+    <message>
+      <location filename="../src/Comms/LinkManager.cc" line="116"/>
+      <source>Cannot connect '%1'. The Bluetooth device is in use. Disconnect the other link or GNSS receiver first.</source>
+      <translation>无法连接“%1”。蓝牙设备正在使用中。请先断开其他链路或 GNSS 接收机。</translation>
     </message>
   </context>
   <context>
@@ -14613,6 +16009,16 @@ Switch to raw joystick mode and calibrate again?</source>
       <source>Vehicle Alert</source>
       <translation>载具警报</translation>
     </message>
+    <message>
+      <location filename="../src/MainWindow/MainWindow.qml" line="288"/>
+      <source>Operation In Progress</source>
+      <translation>操作进行中</translation>
+    </message>
+    <message>
+      <location filename="../src/MainWindow/MainWindow.qml" line="289"/>
+      <source>%1. Closing now could leave the operation unfinished. Are you sure you want to close?</source>
+      <translation>%1。现在关闭可能导致操作未完成。确定要关闭吗？</translation>
+    </message>
   </context>
   <context>
     <name>MapProviderSettings</name>
@@ -15390,6 +16796,16 @@ Switch to raw joystick mode and calibrate again?</source>
       <source>Stop One MockLink</source>
       <translation>停止一个模拟链路</translation>
     </message>
+    <message>
+      <location filename="../src/AppSettings/MockLink.qml" line="78"/>
+      <source>Betaflight Vehicle</source>
+      <translation>Betaflight 载具</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/MockLink.qml" line="90"/>
+      <source>Firmware Version</source>
+      <translation>固件版本</translation>
+    </message>
   </context>
   <context>
     <name>MockLinkSettings</name>
@@ -15527,6 +16943,16 @@ Switch to raw joystick mode and calibrate again?</source>
       <location filename="../src/AppSettings/MockLinkSettings.qml" line="259"/>
       <source>Gimbal Capabilities</source>
       <translation>云台能力</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/MockLinkSettings.qml" line="150"/>
+      <source>Firmware Version</source>
+      <translation>固件版本</translation>
+    </message>
+    <message>
+      <location filename="../src/AppSettings/MockLinkSettings.qml" line="277"/>
+      <source>Camera definition file (exposure settings)</source>
+      <translation>相机定义文件（曝光设置）</translation>
     </message>
   </context>
   <context>
@@ -15902,6 +17328,11 @@ Do you wish to proceed?</source>
       <source>No position is available to send to the caster. Network (VRS) mountpoints send corrections only after receiving a position; check the GGA position source.</source>
       <translation>没有可发送给 caster 的位置。网络（VRS）挂载点只有在收到位置后才会发送改正数据；请检查 GGA 位置来源。</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPConnectionStatus.qml" line="55"/>
+      <source>Cancel connection</source>
+      <translation>取消连接</translation>
+    </message>
   </context>
   <context>
     <name>NTRIPGgaReporter</name>
@@ -16072,6 +17503,21 @@ Do you wish to proceed?</source>
       <source>HTTP %1: %2</source>
       <translation>HTTP %1: %2</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="278"/>
+      <source>Caster redirected the request (HTTP %1); check the caster address and mountpoint</source>
+      <translation>服务端重定向了请求（HTTP %1）；请检查服务端地址和挂载点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/HTTP/NTRIPHttpCodec.cc" line="288"/>
+      <source>Mountpoint unavailable (HTTP %1); check the mountpoint name</source>
+      <translation>挂载点不可用（HTTP %1）；请检查挂载点名称</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPHttpTransport.cc" line="192"/>
+      <source>No data received after reporting a position</source>
+      <translation>上报位置后未收到数据</translation>
+    </message>
   </context>
   <context>
     <name>NTRIPManager</name>
@@ -16132,6 +17578,41 @@ Do you wish to proceed?</source>
       <source>Reconnecting in %1s: %2</source>
       <translation>%1 秒后重新连接：%2</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="96"/>
+      <source>Connected, waiting for corrections</source>
+      <translation>已连接，正在等待改正数据</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="132"/>
+      <source>%1 (saved caster %2)</source>
+      <translation>%1（已保存的服务端 %2）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="400"/>
+      <source>Connected, waiting for a position to report</source>
+      <translation>已连接，正在等待上报位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="488"/>
+      <source>Waiting for a vehicle</source>
+      <translation>正在等待载具</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="580"/>
+      <source>Connecting to %1...</source>
+      <translation>正在连接 %1...</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="754"/>
+      <source>No NTRIP corrections are forwarded. Enter RTCM message IDs from 1 to 4095 separated by commas, or leave the filter blank.</source>
+      <translation>未转发任何 NTRIP 改正数据。请输入 1 到 4095 的 RTCM 消息 ID，用逗号分隔，或留空过滤器。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPManager.cc" line="768"/>
+      <source>The RTCM filter matches none of the recently received NTRIP messages (%1).</source>
+      <translation>RTCM 过滤器未匹配最近收到的任何 NTRIP 消息（%1）。</translation>
+    </message>
   </context>
   <context>
     <name>NTRIPMountpoint</name>
@@ -16153,6 +17634,41 @@ Do you wish to proceed?</source>
       <extracomment>Separator between mountpoint details</extracomment>
       <translation> · </translation>
     </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="170"/>
+      <source>no carrier phase</source>
+      <translation>无载波相位</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="199"/>
+      <source>Needs your position</source>
+      <translation>需要您的位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="203"/>
+      <source>Needs a login</source>
+      <translation>需要登录</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="206"/>
+      <source>No login</source>
+      <translation>无需登录</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="210"/>
+      <source>Messages %1</source>
+      <translation>消息 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="220"/>
+      <source>This stream lists %1. QGC supports only RTCM 3 corrections.</source>
+      <translation>此数据流列出 %1。QGC 仅支持 RTCM 3 改正数据。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTable.cc" line="223"/>
+      <source>Needs Digest authentication, which is not supported.</source>
+      <translation>需要 Digest 认证，目前不支持。</translation>
+    </message>
   </context>
   <context>
     <name>NTRIPMountpointBrowser</name>
@@ -16171,6 +17687,11 @@ Do you wish to proceed?</source>
       <source>Fetching mountpoints…</source>
       <translation>正在获取挂载点…</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPMountpointBrowser.qml" line="54"/>
+      <source>Cancel Browse</source>
+      <translation>取消浏览</translation>
+    </message>
   </context>
   <context>
     <name>NTRIPMountpointList</name>
@@ -16188,6 +17709,16 @@ Do you wish to proceed?</source>
       <location filename="../src/GPS/Qml/NTRIPMountpointList.qml" line="82"/>
       <source>Select</source>
       <translation>选择</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPMountpointList.qml" line="36"/>
+      <source>%1 mi</source>
+      <translation>%1 英里</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPMountpointList.qml" line="39"/>
+      <source>%1 km</source>
+      <translation>%1 千米</translation>
     </message>
   </context>
   <context>
@@ -16219,6 +17750,11 @@ Do you wish to proceed?</source>
       <location filename="../src/GPS/NTRIP/NTRIPSourceTableController.cc" line="126"/>
       <source>Source table too large (exceeds %1 MB)</source>
       <translation>源表过大（超过 %1 MB）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPSourceTableController.cc" line="194"/>
+      <source>The caster's source table lists no mountpoints</source>
+      <translation>服务端的源表未列出任何挂载点</translation>
     </message>
   </context>
   <context>
@@ -22337,6 +23873,11 @@ Note that this will also completely reset everything, including UAVCAN nodes, al
       <source>Vehicle returned error: %1. %2Vehicle did not accept guided item.</source>
       <translation>飞机返回错误：%1。%2飞机未接受引导项目。</translation>
     </message>
+    <message>
+      <location filename="../src/MissionManager/PlanManager.cc" line="653"/>
+      <source>Vehicle did not accept guided item. Error: %1</source>
+      <translation>载具未接受引导项。错误：%1</translation>
+    </message>
   </context>
   <context>
     <name>PlanMasterController</name>
@@ -22774,6 +24315,11 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
       <source>Upload</source>
       <translation>上传</translation>
     </message>
+    <message>
+      <location filename="../src/PlanView/PlanView.qml" line="305"/>
+      <source>Home is set from the vehicle and can't be moved</source>
+      <translation>Home 点由载具设置，无法移动</translation>
+    </message>
   </context>
   <context>
     <name>PlanViewGeoMap</name>
@@ -22862,6 +24408,36 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
       <location filename="../src/GPS/Positioning/PositionManager.cc" line="479"/>
       <source>Position fix does not meet accuracy requirements</source>
       <translation>定位精度不满足要求</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/PositionManager.cc" line="655"/>
+      <source>Position receiver</source>
+      <translation>位置接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/PositionManager.cc" line="689"/>
+      <source>Location permission is approximate; allow precise location</source>
+      <translation>位置权限为大致位置；请允许精确位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/PositionManager.cc" line="691"/>
+      <source>This device's location service is off or unavailable</source>
+      <translation>此设备的位置服务已关闭或不可用</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/PositionManager.cc" line="697"/>
+      <source>Using this device because the position receiver is still set up as a base</source>
+      <translation>由于位置接收机仍配置为基准站，正在使用此设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/PositionManager.cc" line="698"/>
+      <source>Using this device until the position receiver has a stable fix</source>
+      <translation>在位置接收机获得稳定定位前使用此设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/PositionManager.cc" line="706"/>
+      <source>The receiver is still set up as a base, so its position stays the same when it moves</source>
+      <translation>接收机仍配置为基准站，因此其位置在移动时保持不变</translation>
     </message>
   </context>
   <context>
@@ -23333,6 +24909,11 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
       <source>WARNING: You are about to enter Advanced Mode. If used incorrectly, this may cause your vehicle to malfunction thus voiding your warranty. You should do so only if instructed by customer support. Are you sure you want to enable Advanced Mode?</source>
       <translation>警告：您即将进入高级模式。如果使用不当，这可能导致您的飞机故障，从而使您的保修作废。只有在客户支持的指导下才能这样做。是否确实要启用高级模式？</translation>
     </message>
+    <message>
+      <location filename="../src/API/QGCCorePlugin.cc" line="90"/>
+      <source>GNSS Receiver</source>
+      <translation>GNSS 接收机</translation>
+    </message>
   </context>
   <context>
     <name>QGCDelayButton</name>
@@ -23409,6 +24990,16 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
       <source>Save to existing file:</source>
       <translation>保存到已有的文件：</translation>
     </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialog.qml" line="248"/>
+      <source>To import a shapefile, select its .shp, .shx and .prj files together.</source>
+      <translation>要导入 shapefile，请同时选择它的 .shp、.shx 和 .prj 文件。</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialog.qml" line="255"/>
+      <source>Importing...</source>
+      <translation>正在导入...</translation>
+    </message>
   </context>
   <context>
     <name>QGCFileDialogController</name>
@@ -23426,6 +25017,26 @@ Click &apos;Ok&apos; to upload the Plan anyway.</source>
       <location filename="../src/QmlControls/QGCFileDialogController.cc" line="208"/>
       <source>Failed to import file</source>
       <translation>导入文件失败</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialogController.cc" line="289"/>
+      <source>The folder to import to does not exist</source>
+      <translation>要导入到的文件夹不存在</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialogController.cc" line="317"/>
+      <source>Only files of these types can be imported here: %1</source>
+      <translation>此处只能导入以下类型的文件：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialogController.cc" line="321"/>
+      <source>Only one file can be imported at a time</source>
+      <translation>一次只能导入一个文件</translation>
+    </message>
+    <message>
+      <location filename="../src/QmlControls/QGCFileDialogController.cc" line="335"/>
+      <source>Select the .shp, .shx and .prj files of the shapefile together</source>
+      <translation>请同时选择 shapefile 的 .shp、.shx 和 .prj 文件</translation>
     </message>
   </context>
   <context>
@@ -23667,6 +25278,31 @@ Error description:
       <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="646"/>
       <source>Failed to start import task</source>
       <translation>启动导入任务失败</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="459"/>
+      <source>Another import or export is in progress</source>
+      <translation>另一个导入或导出正在进行中</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="519"/>
+      <source>The file %1 already exists. Export to another name.</source>
+      <translation>文件 %1 已存在。请用其他名称导出。</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="557"/>
+      <source>The map cache is not available</source>
+      <translation>地图缓存不可用</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="694"/>
+      <source>The archive holds more than one tile database. Import them one at a time.</source>
+      <translation>归档中包含多个瓦片数据库。请逐个导入。</translation>
+    </message>
+    <message>
+      <location filename="../src/MapTiles/QGCMapEngineManager.cc" line="699"/>
+      <source>The tile database in the archive was skipped because of its name or type. Rename it and create the archive again.</source>
+      <translation>归档中的瓦片数据库因名称或类型被跳过。请重命名后重新创建归档。</translation>
     </message>
   </context>
   <context>
@@ -24517,6 +26153,16 @@ Error description:
       <source>unknown</source>
       <translation>未知</translation>
     </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/RTCMMessageChips.qml" line="24"/>
+      <source>every %1 s</source>
+      <translation>每 %1 秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/RTCMMessageChips.qml" line="26"/>
+      <source>%1 × %2, %3</source>
+      <translation>%1 × %2，%3</translation>
+    </message>
   </context>
   <context>
     <name>RadioComponent</name>
@@ -25182,6 +26828,11 @@ Error description:
       <location filename="../src/Toolbar/RemoteIDIndicatorPage.qml" line="400"/>
       <source>Configure</source>
       <translation>配置</translation>
+    </message>
+    <message>
+      <location filename="../src/Toolbar/RemoteIDIndicatorPage.qml" line="146"/>
+      <source>OPERATOR LOCATION</source>
+      <translation>操作员位置</translation>
     </message>
   </context>
   <context>
@@ -28595,6 +30246,11 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <source>Timelapse photo capture is not supported on cameras without still capture capability</source>
       <translation>不具备静态拍照能力的相机不支持延时拍照</translation>
     </message>
+    <message>
+      <location filename="../src/Camera/VehicleCameraControl.cc" line="539"/>
+      <source>This camera can't capture a time lapse in video mode</source>
+      <translation>此相机无法在视频模式下拍摄延时照片</translation>
+    </message>
   </context>
   <context>
     <name>VehicleConfigView</name>
@@ -29004,6 +30660,11 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <source>Display Fit</source>
       <translation>显示适配</translation>
     </message>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoDisplaySettingsGroup.qml" line="31"/>
+      <source>Video Scaling</source>
+      <translation>视频缩放</translation>
+    </message>
   </context>
   <context>
     <name>VideoManager</name>
@@ -29034,6 +30695,31 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="173"/>
       <source>Unable to save the photo %1.</source>
       <translation>无法保存照片 %1。</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="56"/>
+      <source>The video stream was not opened: its server's certificate is self-signed. If you trust the server, turn on 'Accept self-signed certificates' in the video settings.</source>
+      <translation>未打开视频流：其服务器的证书为自签名。如果您信任该服务器，请在视频设置中开启“接受自签名证书”。</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="65"/>
+      <source>The video stream was not opened: its server's certificate is not trusted. It may be self-signed, expired or issued for another address.</source>
+      <translation>未打开视频流：其服务器的证书不受信任。它可能是自签名的、已过期的或为其他地址签发的。</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="70"/>
+      <source>Unable to decode the video: %1</source>
+      <translation>无法解码视频：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="75"/>
+      <source>Video recording failed: %1</source>
+      <translation>视频录制失败：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Receiver/VideoReceiver.cc" line="80"/>
+      <source>Unable to record video: the video stream has stopped.</source>
+      <translation>无法录制视频：视频流已停止。</translation>
     </message>
   </context>
   <context>
@@ -29789,6 +31475,16 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <source>Invalid stress test count (must be &gt; 0): %1</source>
       <translation>无效的压力测试次数（必须大于 0）：%1</translation>
     </message>
+    <message>
+      <location filename="../src/Utilities/QGCCommandLineParser.cc" line="162"/>
+      <source>Run unit tests: all, or one suite, suite::function or suite::function:row.</source>
+      <translation>运行单元测试：all，或单个套件、suite::function 或 suite::function:row。</translation>
+    </message>
+    <message>
+      <location filename="../src/Utilities/QGCCommandLineParser.cc" line="367"/>
+      <source>--unittest-shard requires exactly one --unittest:&lt;suite&gt;.</source>
+      <translation>--unittest-shard 需要且仅需要一个 --unittest:&lt;suite&gt;。</translation>
+    </message>
   </context>
   <context>
     <name>FlyViewOccluderViewer</name>
@@ -29990,6 +31686,4060 @@ If a vehicle still has this key configured, you will no longer be able to commun
       <location filename="../src/GPS/Core/Transport/GPSRelayDevice.cc" line="103"/>
       <source>GPS input buffer exhausted; reconnect required to restore stream continuity</source>
       <translation>GPS 输入缓冲区已耗尽；需重连以恢复数据流连续性</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMBatteryComponent</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="7"/>
+      <source>Battery</source>
+      <translation>电池</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="28"/>
+      <source>Configure battery monitors, capacity and voltage and current calibration.</source>
+      <translation>配置电池监测器、容量以及电压和电流校准。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Amps per volt</source>
+      <translation>每伏特安培数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Battery monitor</source>
+      <translation>电池监测器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Capacity</source>
+      <translation>容量</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Current sensor</source>
+      <translation>电流传感器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Power</source>
+      <translation>电源</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Power module</source>
+      <translation>电源模块</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="38"/>
+      <source>Voltage multiplier</source>
+      <translation>电压倍数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="71"/>
+      <source>Battery %1</source>
+      <translation>电池 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="74"/>
+      <source>Monitor</source>
+      <translation>监测器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.cc" line="80"/>
+      <source>Not set</source>
+      <translation>未设置</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.qml" line="8"/>
+      <source>All Batteries</source>
+      <translation>所有电池</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.qml" line="8"/>
+      <source>In Use</source>
+      <translation>使用中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.qml" line="9"/>
+      <source>Showing %1 of %2 batteries.</source>
+      <translation>显示 %1 个电池，共 %2 个。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.qml" line="10"/>
+      <source>Showing all %1 batteries.</source>
+      <translation>显示全部 %1 个电池。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryComponent.qml" line="12"/>
+      <source>Low and critical battery levels are on the Failsafes page.</source>
+      <translation>低电量和临界电量阈值位于“故障保护”页面。</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMBatteryRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="37"/>
+      <source>Batteries</source>
+      <translation>电池</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="37"/>
+      <source>Battery %1</source>
+      <translation>电池 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="43"/>
+      <source>Monitor</source>
+      <translation>监测器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="45"/>
+      <source>Reboot to show this monitor's settings.</source>
+      <translation>重启以显示此监测器的设置。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="45"/>
+      <source>Settings</source>
+      <translation>设置</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="47"/>
+      <source>Capacity</source>
+      <translation>容量</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="48"/>
+      <source>Voltage multiplier</source>
+      <translation>电压倍数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="50"/>
+      <source>Amps per volt</source>
+      <translation>每伏特安培数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="52"/>
+      <source>Current offset</source>
+      <translation>电流偏移</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="54"/>
+      <source>Batteries to sum</source>
+      <translation>累加的电池数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMBatteryRows.js" line="56"/>
+      <source>ESCs to read</source>
+      <translation>读取的电调数</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMCollisionComponent</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="7"/>
+      <source>Collision</source>
+      <translation>防撞</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="12"/>
+      <source>Configure obstacle avoidance, proximity sensors, path planning and traffic avoidance.</source>
+      <translation>配置避障、接近传感器、路径规划和交通避让。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="22"/>
+      <source>Avoidance</source>
+      <translation>避让</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="22"/>
+      <source>Lidar</source>
+      <translation>激光雷达</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="22"/>
+      <source>Obstacle</source>
+      <translation>障碍物</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="22"/>
+      <source>Proximity</source>
+      <translation>接近传感器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="22"/>
+      <source>Traffic</source>
+      <translation>交通</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="47"/>
+      <source>Disabled</source>
+      <translation>已禁用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="49"/>
+      <source>Proximity Sensor</source>
+      <translation>接近传感器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="50"/>
+      <source>Path Planning</source>
+      <translation>路径规划</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.cc" line="51"/>
+      <source>Traffic Avoidance</source>
+      <translation>交通避让</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.qml" line="8"/>
+      <source>All</source>
+      <translation>全部</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.qml" line="8"/>
+      <source>Enabled</source>
+      <translation>已启用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.qml" line="9"/>
+      <source>Showing %1 of %2 features.</source>
+      <translation>显示 %1 项功能，共 %2 项。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.qml" line="10"/>
+      <source>Showing all %1 features.</source>
+      <translation>显示全部 %1 项功能。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionComponent.qml" line="11"/>
+      <source>Geofence breach actions are on the Failsafes page.</source>
+      <translation>地理围栏越界动作位于“故障保护”页面。</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMCollisionRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="11"/>
+      <source>Avoidance</source>
+      <translation>避让</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="11"/>
+      <source>Obstacles</source>
+      <translation>障碍物</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="12"/>
+      <source>Stops or slides along the fence and obstacles seen by proximity sensors.</source>
+      <translation>在接近传感器检测到的围栏和障碍物处停止或沿其滑行。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="15"/>
+      <source>Avoid</source>
+      <translation>避障</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="16"/>
+      <source>Behavior</source>
+      <translation>行为</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="17"/>
+      <source>Margin</source>
+      <translation>边距</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="18"/>
+      <source>Distance in non-GPS modes</source>
+      <translation>非 GPS 模式下的距离</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="19"/>
+      <source>Max lean in non-GPS modes</source>
+      <translation>非 GPS 模式下的最大倾斜角</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="21"/>
+      <source>0 avoids at any height.</source>
+      <translation>设为 0 时在任何高度都会避障。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="21"/>
+      <source>Min. altitude</source>
+      <translation>最低高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="22"/>
+      <source>0 disables the limit.</source>
+      <translation>设为 0 禁用该限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="22"/>
+      <source>Max acceleration</source>
+      <translation>最大加速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="23"/>
+      <source>0 disables backing away.</source>
+      <translation>设为 0 禁用后退。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="23"/>
+      <source>Back-away speed</source>
+      <translation>后退速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="24"/>
+      <source>Vertical back-away speed</source>
+      <translation>垂直后退速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="25"/>
+      <source>Back-away dead zone</source>
+      <translation>后退死区</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="29"/>
+      <source>Proximity sensor</source>
+      <translation>接近传感器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="30"/>
+      <source>360 degree sensor that finds the obstacles to avoid.</source>
+      <translation>用于发现待避让障碍物的 360 度传感器。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="33"/>
+      <source>Type</source>
+      <translation>类型</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="34"/>
+      <source>Orientation</source>
+      <translation>方向</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="35"/>
+      <source>Yaw correction</source>
+      <translation>偏航修正</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="36"/>
+      <source>Min. range</source>
+      <translation>最小距离</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="37"/>
+      <source>Max range</source>
+      <translation>最大距离</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="38"/>
+      <source>Filter cutoff</source>
+      <translation>滤波截止频率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="42"/>
+      <source>Path planning</source>
+      <translation>路径规划</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="43"/>
+      <source>Plans a path around obstacles and fences in Auto, Guided and RTL.</source>
+      <translation>在自动、引导和返航模式下规划绕开障碍物和围栏的路径。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="46"/>
+      <source>Planner</source>
+      <translation>规划器</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="47"/>
+      <source>Wide margin</source>
+      <translation>宽边距</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="48"/>
+      <source>Look ahead</source>
+      <translation>前瞻</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="49"/>
+      <source>Obstacle database size</source>
+      <translation>障碍物数据库大小</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="50"/>
+      <source>Options</source>
+      <translation>选项</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="55"/>
+      <source>Traffic</source>
+      <translation>交通</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="55"/>
+      <source>Traffic avoidance</source>
+      <translation>交通避让</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="56"/>
+      <source>Avoids aircraft reported by an ADS-B receiver.</source>
+      <translation>避让 ADS-B 接收机报告的航空器。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="59"/>
+      <source>Enable</source>
+      <translation>启用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="60"/>
+      <source>Warning action</source>
+      <translation>警告动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="61"/>
+      <source>Avoid action</source>
+      <translation>避让动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMCollisionRows.js" line="63"/>
+      <source>Avoid distance</source>
+      <translation>避让距离</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMConfigRowsPage</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="30"/>
+      <source>Active</source>
+      <translation>已触发</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="30"/>
+      <source>All</source>
+      <translation>全部</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="32"/>
+      <source>Showing %1 of %2 settings.</source>
+      <translation>显示 %1 项设置，共 %2 项。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="34"/>
+      <source>Showing all %1 settings.</source>
+      <translation>正在显示全部 %1 项设置。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="171"/>
+      <source>Warning</source>
+      <translation>警告</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="172"/>
+      <source>Hold</source>
+      <translation>保持</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="173"/>
+      <source>Mode fallback</source>
+      <translation>模式回退</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="174"/>
+      <source>Return</source>
+      <translation>返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="175"/>
+      <source>Land / Surface</source>
+      <translation>陆地/水面</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="176"/>
+      <source>Terminate / Disarm</source>
+      <translation>终止 / 上锁</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="206"/>
+      <source>Warning only</source>
+      <translation>仅警告</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="244"/>
+      <source>Calculate</source>
+      <translation>计算</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMConfigRowsPage.qml" line="272"/>
+      <source>ArduPilot uses this value as the exact baud rate.</source>
+      <translation>ArduPilot 使用此值作为精确波特率。</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMEscRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="23"/>
+      <source>Motor Output</source>
+      <translation>电机输出</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="24"/>
+      <source>Digital ESC protocol settings, used while the output type is DShot.</source>
+      <translation>数字电调协议设置，在输出类型为 DShot 时使用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="27"/>
+      <source>ESC type</source>
+      <translation>电调类型</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="28"/>
+      <source>Output rate</source>
+      <translation>输出速率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="35"/>
+      <source>Output type</source>
+      <translation>输出类型</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="36"/>
+      <source>0 uses RC3_MIN.</source>
+      <translation>设为 0 使用 RC3_MIN。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="36"/>
+      <source>PWM min.</source>
+      <translation>PWM 最小值</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="37"/>
+      <source>0 uses RC3_MAX.</source>
+      <translation>设为 0 使用 RC3_MAX。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="37"/>
+      <source>PWM max.</source>
+      <translation>PWM 最大值</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="38"/>
+      <source>Spin when armed</source>
+      <translation>解锁时旋转</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="39"/>
+      <source>Spin min.</source>
+      <translation>最小转速</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="40"/>
+      <source>Spin max.</source>
+      <translation>最大转速</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="41"/>
+      <source>Idle time after arming</source>
+      <translation>解锁后的怠速时间</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="48"/>
+      <source>Output</source>
+      <translation>输出</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="52"/>
+      <source>VTOL motor output</source>
+      <translation>VTOL 电机输出</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="59"/>
+      <source>Calibration</source>
+      <translation>校准</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="59"/>
+      <source>VTOL ESC calibration</source>
+      <translation>VTOL 电调校准</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="60"/>
+      <source>Passes throttle straight to the VTOL motors in QStabilize while disarmed, for calibrating them. Set back to Disabled afterwards.</source>
+      <translation>上锁状态下在 QStabilize 模式将油门直接传递给 VTOL 电机以校准它们。完成后请设回“禁用”。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMEscRows.js" line="63"/>
+      <source>Calibration mode</source>
+      <translation>校准模式</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMFailsafeRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="45"/>
+      <source>Power</source>
+      <translation>电源</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="46"/>
+      <source>Battery %1</source>
+      <translation>电池 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="47"/>
+      <source>Low, then critical, by voltage or used capacity. Set up the monitor on the Battery page.</source>
+      <translation>按电压或已用电量分为低电量和临界两级。请在“电池”页面设置监测器。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="50"/>
+      <source>Low action</source>
+      <translation>低电量动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="51"/>
+      <source>Critical action</source>
+      <translation>临界动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="53"/>
+      <source>0 disables.</source>
+      <translation>0 表示禁用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="53"/>
+      <source>Low voltage</source>
+      <translation>低电压</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="54"/>
+      <source>Critical voltage</source>
+      <translation>临界电压</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="55"/>
+      <source>Low remaining capacity</source>
+      <translation>剩余电量低</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="56"/>
+      <source>Critical remaining capacity</source>
+      <translation>剩余电量临界</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="57"/>
+      <source>Low voltage time</source>
+      <translation>低电压延时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="58"/>
+      <source>How long the voltage must stay low.</source>
+      <translation>电压必须持续偏低的时间。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="59"/>
+      <source>Voltage source</source>
+      <translation>电压来源</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="60"/>
+      <source>Min. voltage to arm</source>
+      <translation>解锁最低电压</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="61"/>
+      <source>Min. capacity to arm</source>
+      <translation>解锁最低电量</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="77"/>
+      <source>Link Loss</source>
+      <translation>链路丢失</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="77"/>
+      <source>RC loss</source>
+      <translation>遥控器失联</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="78"/>
+      <source>Receiver stops sending, or throttle drops below the failsafe PWM.</source>
+      <translation>接收机停止发送，或油门低于故障保护 PWM 值。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="84"/>
+      <source>Action</source>
+      <translation>动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="86"/>
+      <source>Enable</source>
+      <translation>启用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="90"/>
+      <source>EnabledNoFailsafe detects the loss without acting on it.</source>
+      <translation>EnabledNoFailsafe 仅检测失控而不执行动作。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="92"/>
+      <source>Shared with GCS loss.</source>
+      <translation>与地面站失控共用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="93"/>
+      <source>Short action</source>
+      <translation>短时动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="95"/>
+      <source>Short timeout</source>
+      <translation>短时超时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="96"/>
+      <source>Long action</source>
+      <translation>长时动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="98"/>
+      <source>Long timeout</source>
+      <translation>长时超时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="99"/>
+      <source>Throttle failsafe PWM</source>
+      <translation>油门故障保护 PWM</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="101"/>
+      <source>Timeout</source>
+      <translation>超时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="102"/>
+      <source>RC timeout</source>
+      <translation>遥控超时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="106"/>
+      <source>Ground station loss</source>
+      <translation>地面站失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="107"/>
+      <source>No MAVLink heartbeat from a ground station.</source>
+      <translation>地面站无 MAVLink 心跳。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="118"/>
+      <source>Trigger</source>
+      <translation>触发</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="119"/>
+      <source>Acts with the long failsafe action and timeout.</source>
+      <translation>使用长时故障保护动作和超时。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="121"/>
+      <source>Shared with RC loss.</source>
+      <translation>与遥控失控共用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="126"/>
+      <source>Pilot input loss</source>
+      <translation>飞手输入失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="127"/>
+      <source>No joystick input from the ground station.</source>
+      <translation>地面站无摇杆输入。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="136"/>
+      <source>Geofence</source>
+      <translation>地理围栏</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="136"/>
+      <source>Navigation</source>
+      <translation>导航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="137"/>
+      <source>Vehicle leaves the fence. Draw polygon and circle fences in Plan.</source>
+      <translation>载具离开围栏。请在规划页面绘制多边形和圆形围栏。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="145"/>
+      <source>Auto enable</source>
+      <translation>自动启用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="149"/>
+      <source>Fence types</source>
+      <translation>围栏类型</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="150"/>
+      <source>Max altitude</source>
+      <translation>最大高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="151"/>
+      <source>Min altitude</source>
+      <translation>最小高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="152"/>
+      <source>Circle radius</source>
+      <translation>圆形半径</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="153"/>
+      <source>Margin</source>
+      <translation>边距</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="154"/>
+      <source>0 uses the margin.</source>
+      <translation>设为 0 使用边距。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="154"/>
+      <source>Horizontal margin</source>
+      <translation>水平边距</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="155"/>
+      <source>Return altitude</source>
+      <translation>返航高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="156"/>
+      <source>0 uses halfway between the min and max altitude.</source>
+      <translation>设为 0 使用最小和最大高度的中间值。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="157"/>
+      <source>Return to</source>
+      <translation>返航至</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="158"/>
+      <source>Options</source>
+      <translation>选项</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="162"/>
+      <source>Position estimate</source>
+      <translation>位置估计</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="163"/>
+      <source>EKF position estimate variance stays above the threshold.</source>
+      <translation>EKF 位置估计方差持续高于阈值。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="167"/>
+      <source>0 disables. 0.8 is the default.</source>
+      <translation>设为 0 禁用。默认值为 0.8。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="167"/>
+      <source>Threshold</source>
+      <translation>阈值</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="168"/>
+      <source>Filter cutoff</source>
+      <translation>滤波截止频率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="178"/>
+      <source>0.8 is the default.</source>
+      <translation>默认值为 0.8。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="182"/>
+      <source>Dead reckoning</source>
+      <translation>航位推算</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="183"/>
+      <source>Position comes only from dead reckoning, after losing GPS.</source>
+      <translation>丢失 GPS 后位置仅来自航位推算。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="192"/>
+      <source>Terrain data loss</source>
+      <translation>地形数据丢失</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="193"/>
+      <source>Rangefinder or terrain data lost in Surftrak mode.</source>
+      <translation>Surftrak 模式下测距仪或地形数据丢失。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="200"/>
+      <source>Crash</source>
+      <translation>坠机</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="200"/>
+      <source>Vehicle Health</source>
+      <translation>载具健康</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="201"/>
+      <source>Vehicle has crashed or stopped moving under power.</source>
+      <translation>载具坠机或在动力下停止移动。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="210"/>
+      <source>High vibration</source>
+      <translation>高振动</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="211"/>
+      <source>Switches to an altitude estimate that tolerates vibration.</source>
+      <translation>切换到可容忍振动的高度估计。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="218"/>
+      <source>VTOL transition failure</source>
+      <translation>VTOL 过渡失败</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="219"/>
+      <source>Transition to forward flight takes longer than the limit.</source>
+      <translation>向平飞过渡的耗时超过限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="222"/>
+      <source>Time limit</source>
+      <translation>时间限制</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="227"/>
+      <source>Leak</source>
+      <translation>进水</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="228"/>
+      <source>Leak detector reports water.</source>
+      <translation>漏水检测器报告进水。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="232"/>
+      <source>Detector pin</source>
+      <translation>检测引脚</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="233"/>
+      <source>Reading when dry</source>
+      <translation>干燥时读数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="237"/>
+      <source>Internal pressure</source>
+      <translation>内部压力</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="238"/>
+      <source>Pressure inside the enclosure exceeds the limit.</source>
+      <translation>外壳内部压力超过限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="243"/>
+      <source>Limit</source>
+      <translation>限制</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="247"/>
+      <source>Internal temperature</source>
+      <translation>内部温度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="248"/>
+      <source>Temperature inside the enclosure exceeds the limit.</source>
+      <translation>外壳内部温度超过限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="258"/>
+      <source>Exceptions</source>
+      <translation>例外</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="258"/>
+      <source>Failsafe Behavior</source>
+      <translation>故障保护行为</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="259"/>
+      <source>Cases where a failsafe lets the vehicle carry on.</source>
+      <translation>允许载具继续运行故障保护的情况。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="261"/>
+      <source>Continue when</source>
+      <translation>继续条件</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="266"/>
+      <source>Arming</source>
+      <translation>解锁</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="266"/>
+      <source>Pre-arm checks</source>
+      <translation>解锁前检查</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="267"/>
+      <source>Checks that must pass before the vehicle arms.</source>
+      <translation>载具解锁前必须通过的检查。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="269"/>
+      <source>All runs every check.</source>
+      <translation>All 表示运行所有检查。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="269"/>
+      <source>Checks to run</source>
+      <translation>要运行的检查</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="270"/>
+      <source>Checks to skip</source>
+      <translation>要跳过的检查</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="270"/>
+      <source>None set runs every check.</source>
+      <translation>未设置时运行所有检查。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="271"/>
+      <source>Required mission items</source>
+      <translation>必需的任务项</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="276"/>
+      <source>How and when the vehicle can arm.</source>
+      <translation>载具何时以及如何解锁。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="278"/>
+      <source>Require arming</source>
+      <translation>要求解锁</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="279"/>
+      <source>Require location</source>
+      <translation>要求位置</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFailsafeRows.js" line="280"/>
+      <source>Arm with rudder</source>
+      <translation>用方向舵解锁</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMFlightBehaviorComponent</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="7"/>
+      <source>Flight Behavior</source>
+      <translation>飞行行为</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="12"/>
+      <source>Configure lean angle, pilot climb and yaw limits, and loiter and waypoint speeds.</source>
+      <translation>配置倾斜角、飞手爬升和偏航限制，以及盘旋和航点速度。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Angle max</source>
+      <translation>最大角度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Climb speed</source>
+      <translation>爬升速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Descent speed</source>
+      <translation>下降速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Lean angle</source>
+      <translation>倾斜角</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Loiter speed</source>
+      <translation>盘旋速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Takeoff altitude</source>
+      <translation>起飞高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Waypoint speed</source>
+      <translation>航点速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="22"/>
+      <source>Yaw rate</source>
+      <translation>偏航速率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="50"/>
+      <source>Max Lean Angle</source>
+      <translation>最大倾斜角</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="52"/>
+      <source>%1 deg</source>
+      <translation>%1 度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="54"/>
+      <source>Loiter Speed</source>
+      <translation>盘旋速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorComponent.cc" line="55"/>
+      <source>Waypoint Speed</source>
+      <translation>航点速度</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMFlightBehaviorRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="10"/>
+      <source>Lean angle</source>
+      <translation>倾斜角</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="10"/>
+      <source>Manual Flight</source>
+      <translation>手动飞行</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="12"/>
+      <source>Max lean angle</source>
+      <translation>最大倾斜角</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="14"/>
+      <source>0 uses the max lean angle.</source>
+      <translation>设为 0 使用最大倾斜角。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="14"/>
+      <source>Loiter lean angle</source>
+      <translation>盘旋倾斜角</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="18"/>
+      <source>Climb and descent</source>
+      <translation>爬升与下降</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="19"/>
+      <source>Stick limits in the altitude-holding modes.</source>
+      <translation>定高模式下的摇杆限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="21"/>
+      <source>Max climb speed</source>
+      <translation>最大爬升速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="23"/>
+      <source>0 uses the climb speed.</source>
+      <translation>设为 0 使用爬升速度。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="23"/>
+      <source>Max descent speed</source>
+      <translation>最大下降速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="25"/>
+      <source>Vertical acceleration</source>
+      <translation>垂直加速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="27"/>
+      <source>Climb on takeoff before the stick takes over.</source>
+      <translation>起飞时在摇杆接管前爬升。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="27"/>
+      <source>Takeoff altitude</source>
+      <translation>起飞高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="29"/>
+      <source>Throttle stick</source>
+      <translation>油门摇杆</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="33"/>
+      <source>Yaw</source>
+      <translation>偏航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="35"/>
+      <source>Max yaw rate</source>
+      <translation>最大偏航角速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="36"/>
+      <source>0 disables.</source>
+      <translation>0 表示禁用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="36"/>
+      <source>Yaw expo</source>
+      <translation>偏航指数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="40"/>
+      <source>Loiter</source>
+      <translation>盘旋</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="42"/>
+      <source>Max speed</source>
+      <translation>最大速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="44"/>
+      <source>Max acceleration</source>
+      <translation>最大加速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="46"/>
+      <source>Braking acceleration</source>
+      <translation>制动加速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="48"/>
+      <source>Brake delay</source>
+      <translation>制动延时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="49"/>
+      <source>Options</source>
+      <translation>选项</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="54"/>
+      <source>Missions</source>
+      <translation>任务</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="54"/>
+      <source>Waypoint navigation</source>
+      <translation>航点导航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="55"/>
+      <source>Defaults for Auto and Guided. A mission can change the speed.</source>
+      <translation>自动和引导模式的默认值。任务可以更改速度。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="57"/>
+      <source>Speed</source>
+      <translation>速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="59"/>
+      <source>Climb speed</source>
+      <translation>爬升速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="61"/>
+      <source>Descent speed</source>
+      <translation>下降速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="63"/>
+      <source>Acceleration</source>
+      <translation>加速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMFlightBehaviorRows.js" line="65"/>
+      <source>Arrival radius</source>
+      <translation>到达半径</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMLoggingRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="13"/>
+      <source>Backends</source>
+      <translation>后端</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="13"/>
+      <source>Logging</source>
+      <translation>日志</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="14"/>
+      <source>Where the log is written. Most boards log to a file on the SD card.</source>
+      <translation>日志的写入位置。大多数飞控记录到 SD 卡上的文件。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="21"/>
+      <source>Logged data</source>
+      <translation>记录的数据</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="22"/>
+      <source>Message groups written to the log. More groups make larger logs.</source>
+      <translation>写入日志的消息组。组越多，日志越大。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="24"/>
+      <source>Data</source>
+      <translation>数据</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="28"/>
+      <source>While disarmed</source>
+      <translation>上锁状态</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="29"/>
+      <source>Logging before arming helps find startup problems but makes large logs.</source>
+      <translation>解锁前记录有助于排查启动问题，但会使日志变大。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="32"/>
+      <source>Log while disarmed</source>
+      <translation>上锁时记录日志</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="33"/>
+      <source>0 uses each backend's limit.</source>
+      <translation>设为 0 使用各后端的限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="33"/>
+      <source>Max rate while disarmed</source>
+      <translation>上锁时最大速率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="35"/>
+      <source>New log on disarm</source>
+      <translation>上锁时新建日志</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="40"/>
+      <source>Extra estimator data for diagnosing navigation problems.</source>
+      <translation>用于诊断导航问题的额外估计器数据。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="42"/>
+      <source>Needs logging while disarmed.</source>
+      <translation>需要启用上锁时记录。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="42"/>
+      <source>Replay data</source>
+      <translation>回放数据</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="43"/>
+      <source>0 logs everything, 3 turns EKF3 logging off.</source>
+      <translation>设为 0 记录全部，3 会关闭 EKF3 日志记录。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="43"/>
+      <source>EKF3 detail</source>
+      <translation>EKF3 详细程度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="48"/>
+      <source>File</source>
+      <translation>文件</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="49"/>
+      <source>Log files on the SD card.</source>
+      <translation>SD 卡上的日志文件。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="52"/>
+      <source>0 disables the limit.</source>
+      <translation>设为 0 禁用该限制。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="52"/>
+      <source>Max rate</source>
+      <translation>最大速率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="53"/>
+      <source>Also used by the Block backend.</source>
+      <translation>Block 后端也会使用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="53"/>
+      <source>Buffer size</source>
+      <translation>缓冲区大小</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="54"/>
+      <source>Max files</source>
+      <translation>最大文件数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="55"/>
+      <source>Free space to keep</source>
+      <translation>保留的可用空间</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="55"/>
+      <source>Old logs are deleted to keep this much space.</source>
+      <translation>删除旧日志以保留这么多可用空间。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="56"/>
+      <source>Write timeout</source>
+      <translation>写入超时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="61"/>
+      <source>Streams the log over MAVLink to a companion computer or ground station.</source>
+      <translation>通过 MAVLink 将日志流式发送到伴飞计算机或地面站。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMLoggingRows.js" line="70"/>
+      <source>Onboard flash, on boards with a dataflash chip.</source>
+      <translation>带 dataflash 芯片的板卡使用板载闪存。</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMPortsComponent</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="19"/>
+      <source>Ports</source>
+      <translation>端口</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="24"/>
+      <source>Configure what each serial port is used for and its baud rate.</source>
+      <translation>配置各串口的用途及其波特率。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="34"/>
+      <source>Baud rate</source>
+      <translation>波特率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="34"/>
+      <source>GPS port</source>
+      <translation>GPS 端口</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="34"/>
+      <source>Protocol</source>
+      <translation>协议</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="34"/>
+      <source>Serial</source>
+      <translation>串口</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="34"/>
+      <source>Telemetry</source>
+      <translation>遥测</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.cc" line="60"/>
+      <source>Serial %1</source>
+      <translation>串口 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.qml" line="8"/>
+      <source>All Ports</source>
+      <translation>所有端口</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.qml" line="8"/>
+      <source>In Use</source>
+      <translation>使用中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.qml" line="9"/>
+      <source>Showing %1 of %2 ports.</source>
+      <translation>显示 %1 个端口，共 %2 个。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.qml" line="10"/>
+      <source>Showing all %1 ports.</source>
+      <translation>正在显示全部 %1 个端口。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsComponent.qml" line="11"/>
+      <source>Port changes apply after a reboot. Which port is which connector depends on the flight controller.</source>
+      <translation>端口更改在重启后生效。哪个端口对应哪个接口取决于飞控。</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMPortsRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsRows.js" line="10"/>
+      <source>Protocol</source>
+      <translation>协议</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsRows.js" line="11"/>
+      <source>Baud rate</source>
+      <translation>波特率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsRows.js" line="15"/>
+      <source>Options</source>
+      <translation>选项</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsRows.js" line="19"/>
+      <source>Serial %1</source>
+      <translation>串口 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsRows.js" line="19"/>
+      <source>Serial Ports</source>
+      <translation>串口</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMPortsRows.js" line="20"/>
+      <source>USB on most boards.</source>
+      <translation>大多数板卡上为 USB。</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMReturnLandComponent</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="8"/>
+      <source>Return &amp; Land</source>
+      <translation>返航与降落</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="13"/>
+      <source>Configure how the vehicle returns home and lands.</source>
+      <translation>配置载具返航和降落的方式。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="23"/>
+      <source>Flare</source>
+      <translation>拉平</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="23"/>
+      <source>Land speed</source>
+      <translation>降落速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="23"/>
+      <source>Landing</source>
+      <translation>降落中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="23"/>
+      <source>RTL</source>
+      <translation>返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="23"/>
+      <source>Return altitude</source>
+      <translation>返航高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="23"/>
+      <source>Return to launch</source>
+      <translation>返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="52"/>
+      <source>Current altitude</source>
+      <translation>当前高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="52"/>
+      <source>Return Altitude</source>
+      <translation>返航高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="53"/>
+      <source>At Home</source>
+      <translation>到家</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="53"/>
+      <source>Hold at %1</source>
+      <translation>在 %1 悬停</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="53"/>
+      <source>Land</source>
+      <translation>降落</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="59"/>
+      <source>Auto Land</source>
+      <translation>自动降落</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="62"/>
+      <source>VTOL Return</source>
+      <translation>VTOL 返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="67"/>
+      <source>Cruise speed</source>
+      <translation>巡航速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandComponent.cc" line="67"/>
+      <source>Return Speed</source>
+      <translation>返航速度</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMReturnLandRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="15"/>
+      <source>Return</source>
+      <translation>返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="16"/>
+      <source>Climbs to the return altitude, then flies home.</source>
+      <translation>爬升到返航高度，然后飞回家。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="18"/>
+      <source>0 returns at the current altitude.</source>
+      <translation>设为 0 以当前高度返航。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="18"/>
+      <source>Return altitude</source>
+      <translation>返航高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="20"/>
+      <source>Altitude above</source>
+      <translation>高于</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="21"/>
+      <source>Min. climb</source>
+      <translation>最小爬升</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="23"/>
+      <source>Cone slope</source>
+      <translation>锥形坡度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="24"/>
+      <source>Lowers the return altitude near home. 0 disables.</source>
+      <translation>在家附近降低返航高度。设为 0 禁用。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="25"/>
+      <source>0 uses the waypoint speed.</source>
+      <translation>设为 0 使用航点速度。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="25"/>
+      <source>Speed</source>
+      <translation>速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="27"/>
+      <source>Options</source>
+      <translation>选项</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="31"/>
+      <source>At home</source>
+      <translation>到家</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="32"/>
+      <source>Loiters above home, then lands or holds at the final altitude.</source>
+      <translation>在家上空盘旋，然后在最终高度降落或悬停。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="34"/>
+      <source>Loiter time</source>
+      <translation>盘旋时间</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="35"/>
+      <source>0 lands.</source>
+      <translation>设为 0 降落。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="35"/>
+      <source>Final altitude</source>
+      <translation>最终高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="41"/>
+      <source>Flies home at the return altitude and loiters, or lands with a landing sequence.</source>
+      <translation>以返航高度飞回家并盘旋，或按降落程序降落。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="43"/>
+      <source>-1 returns at the current altitude.</source>
+      <translation>设为 -1 以当前高度返航。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="45"/>
+      <source>Loiter radius</source>
+      <translation>盘旋半径</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="46"/>
+      <source>0 uses the waypoint loiter radius. Negative loiters counter-clockwise.</source>
+      <translation>设为 0 使用航点盘旋半径。负值表示逆时针盘旋。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="47"/>
+      <source>Auto land</source>
+      <translation>自动降落</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="51"/>
+      <source>VTOL return</source>
+      <translation>VTOL 返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="52"/>
+      <source>QuadPlane return: flies home and lands vertically.</source>
+      <translation>QuadPlane 返航：飞回家并垂直降落。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="55"/>
+      <source>VTOL return mode</source>
+      <translation>VTOL 返航模式</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="56"/>
+      <source>QRTL altitude</source>
+      <translation>QRTL 高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="57"/>
+      <source>QRTL min. altitude</source>
+      <translation>QRTL 最小高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="62"/>
+      <source>Drives home, then holds.</source>
+      <translation>行驶回家，然后保持位置。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="64"/>
+      <source>0 uses the cruise speed.</source>
+      <translation>设为 0 使用巡航速度。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="65"/>
+      <source>Arrival radius</source>
+      <translation>到达半径</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="69"/>
+      <source>Smart return</source>
+      <translation>智能返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="70"/>
+      <source>SmartRTL retraces the path it came by.</source>
+      <translation>SmartRTL 沿来时的路径返回。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="72"/>
+      <source>0 disables SmartRTL.</source>
+      <translation>设为 0 禁用 SmartRTL。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="72"/>
+      <source>Path points</source>
+      <translation>路径点</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="73"/>
+      <source>Accuracy</source>
+      <translation>精度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="79"/>
+      <source>Landing</source>
+      <translation>降落中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="81"/>
+      <source>Final descent speed</source>
+      <translation>最终下降速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="83"/>
+      <source>0 uses the waypoint descent speed.</source>
+      <translation>设为 0 使用航点下降速度。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="83"/>
+      <source>Descent speed</source>
+      <translation>下降速度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="85"/>
+      <source>Final descent from</source>
+      <translation>最终下降起点</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="87"/>
+      <source>Pilot repositioning</source>
+      <translation>飞手重新定位</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="93"/>
+      <source>Landing type</source>
+      <translation>降落类型</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="94"/>
+      <source>Pre-flare altitude</source>
+      <translation>拉平前高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="95"/>
+      <source>Flare altitude</source>
+      <translation>拉平高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="96"/>
+      <source>Flare time</source>
+      <translation>拉平时间</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="97"/>
+      <source>Throttle aborts</source>
+      <translation>油门中止</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMReturnLandRows.js" line="102"/>
+      <source>VTOL landing</source>
+      <translation>VTOL 降落</translation>
+    </message>
+  </context>
+  <context>
+    <name>APMTuningRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="9"/>
+      <source>Flight Response</source>
+      <translation>飞行响应</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="9"/>
+      <source>Roll/pitch sensitivity</source>
+      <translation>横滚/俯仰灵敏度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="10"/>
+      <source>Slide right if the copter is sluggish, left if it is twitchy. Sets the roll and pitch rate P and I gains together.</source>
+      <translation>载具反应迟钝时向右滑动，过于敏感时向左滑动。同时设置横滚和俯仰角速率的 P 和 I 增益。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="12"/>
+      <source>Sensitivity</source>
+      <translation>灵敏度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="18"/>
+      <source>Climb sensitivity</source>
+      <translation>爬升灵敏度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="19"/>
+      <source>Slide right to climb more aggressively, left to climb more gently. Also sets the I gain to twice the P gain.</source>
+      <translation>向右滑动使爬升更积极，向左滑动使爬升更平缓。同时将 I 增益设为 P 增益的两倍。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="30"/>
+      <source>RC roll/pitch feel</source>
+      <translation>遥控横滚/俯仰手感</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="31"/>
+      <source>Slide left for crisp control, right for soft control.</source>
+      <translation>向左滑动使操控更干脆，向右滑动使操控更柔和。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="33"/>
+      <source>Time constant</source>
+      <translation>时间常数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="37"/>
+      <source>Motor spin</source>
+      <translation>电机旋转</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="38"/>
+      <source>Spin while armed shows the motors are armed and should be lower than minimum thrust.</source>
+      <translation>“解锁时旋转”用于显示电机已解锁，应低于最小推力。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="40"/>
+      <source>Spin while armed</source>
+      <translation>解锁时旋转</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="41"/>
+      <source>Minimum thrust</source>
+      <translation>最小推力</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="46"/>
+      <source>AutoTune</source>
+      <translation>自动调参</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="47"/>
+      <source>Tunes the rate gains in flight while the AutoTune switch is on.</source>
+      <translation>自动调参开关打开时在飞行中调整角速率增益。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="49"/>
+      <source>Axes</source>
+      <translation>轴</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="50"/>
+      <source>Switch channel</source>
+      <translation>开关通道</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="51"/>
+      <source>Aggressiveness</source>
+      <translation>激进程度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="52"/>
+      <source>Min. D gain</source>
+      <translation>最小 D 增益</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="57"/>
+      <source>In-Flight Tuning</source>
+      <translation>飞行中调参</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="57"/>
+      <source>Tuning knob</source>
+      <translation>调参旋钮</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="58"/>
+      <source>Adjusts one parameter in flight with a transmitter knob, between the min. and max. values.</source>
+      <translation>在飞行中使用遥控器旋钮在最小值和最大值之间调整一个参数。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="61"/>
+      <source>Parameter</source>
+      <translation>参数</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="62"/>
+      <source>Min.</source>
+      <translation>最小值</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/APM/APMTuningRows.js" line="63"/>
+      <source>Max</source>
+      <translation>最大</translation>
+    </message>
+  </context>
+  <context>
+    <name>BetaflightFirmwarePlugin</name>
+    <message>
+      <location filename="../src/FirmwarePlugin/Betaflight/BetaflightFirmwarePlugin.cc" line="145"/>
+      <source>Unable to takeoff, vehicle position not known.</source>
+      <translation>无法起飞，载具位置未知。</translation>
+    </message>
+    <message>
+      <location filename="../src/FirmwarePlugin/Betaflight/BetaflightFirmwarePlugin.cc" line="167"/>
+      <source>Unable to go to location, vehicle position not known.</source>
+      <translation>无法前往该位置，载具位置未知。</translation>
+    </message>
+    <message>
+      <location filename="../src/FirmwarePlugin/Betaflight/BetaflightFirmwarePlugin.cc" line="180"/>
+      <source>Unable to change altitude, vehicle position not known.</source>
+      <translation>无法改变高度，载具位置未知。</translation>
+    </message>
+    <message>
+      <location filename="../src/FirmwarePlugin/Betaflight/BetaflightFirmwarePlugin.cc" line="196"/>
+      <source>Unable to continue mission: Vehicle not changing to %1 flight mode.</source>
+      <translation>无法继续任务：载具未切换到 %1 飞行模式。</translation>
+    </message>
+  </context>
+  <context>
+    <name>BetaflightFirmwarePluginInstanceData</name>
+    <message>
+      <location filename="../src/FirmwarePlugin/Betaflight/BetaflightFirmwarePlugin.cc" line="280"/>
+      <source>Unable to save Betaflight parameters. Changes may be lost after reboot.</source>
+      <translation>无法保存 Betaflight 参数。重启后更改可能丢失。</translation>
+    </message>
+  </context>
+  <context>
+    <name>BetaflightSafetyComponent</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="7"/>
+      <source>Safety</source>
+      <translation>安全</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Data link loss</source>
+      <translation>数传链路失联</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Failsafe</source>
+      <translation>故障保护</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Fence</source>
+      <translation>围栏</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>GCS</source>
+      <translation>地面站</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Geofence</source>
+      <translation>地理围栏</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Ground station</source>
+      <translation>地面站</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Landing</source>
+      <translation>降落中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>RC loss</source>
+      <translation>遥控器失联</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="25"/>
+      <source>Radio</source>
+      <translation>遥控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="51"/>
+      <source>GCS Loss</source>
+      <translation>地面站失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="57"/>
+      <source>Link Loss In Autopilot</source>
+      <translation>自动驾驶仪链路失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="63"/>
+      <source>Disabled</source>
+      <translation>已禁用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.cc" line="67"/>
+      <source>Enabled</source>
+      <translation>已启用</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="73"/>
+      <source>Active</source>
+      <translation>已触发</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="73"/>
+      <source>All Safety Settings</source>
+      <translation>所有安全设置</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="76"/>
+      <source>Showing %1 of %2 settings.</source>
+      <translation>显示 %1 项设置，共 %2 项。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="77"/>
+      <source>Showing all %1 settings.</source>
+      <translation>正在显示全部 %1 项设置。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="83"/>
+      <source>Warning</source>
+      <translation>警告</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="84"/>
+      <source>Return</source>
+      <translation>返航</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyComponent.qml" line="85"/>
+      <source>Land</source>
+      <translation>降落</translation>
+    </message>
+  </context>
+  <context>
+    <name>BetaflightSafetyRows</name>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="7"/>
+      <source>Link Loss</source>
+      <translation>链路丢失</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="8"/>
+      <source>Ground station loss</source>
+      <translation>地面站失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="9"/>
+      <source>No heartbeat is received from the ground station.</source>
+      <translation>未收到地面站心跳。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="14"/>
+      <source>Action</source>
+      <translation>动作</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="19"/>
+      <source>Timeout</source>
+      <translation>超时</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="26"/>
+      <source>RC receiver loss</source>
+      <translation>遥控接收机失控</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="27"/>
+      <source>The RC receiver stops sending updates.</source>
+      <translation>遥控接收机停止发送更新。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="39"/>
+      <source>Landing</source>
+      <translation>降落中</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="40"/>
+      <source>Automatic landing</source>
+      <translation>自动降落</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="41"/>
+      <source>Altitude and descent rate used by the autopilot during landing.</source>
+      <translation>自动驾驶仪降落时使用的高度和下降速率。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="53"/>
+      <source>Landing altitude</source>
+      <translation>降落高度</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="57"/>
+      <source>Descent rate</source>
+      <translation>下降速率</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="63"/>
+      <source>Navigation &amp; Environment</source>
+      <translation>导航与环境</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="64"/>
+      <source>Geofence</source>
+      <translation>地理围栏</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="65"/>
+      <source>Maximum distance from home and the action taken when it is exceeded.</source>
+      <translation>距家的最大距离以及超过时的动作。</translation>
+    </message>
+    <message>
+      <location filename="../src/AutoPilotPlugins/Betaflight/BetaflightSafetyRows.js" line="70"/>
+      <source>Maximum distance from home</source>
+      <translation>距家的最大距离</translation>
+    </message>
+  </context>
+  <context>
+    <name>CameraPanel</name>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanel.qml" line="32"/>
+      <source>Camera</source>
+      <translation>相机</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanel.qml" line="45"/>
+      <source>Gimbal</source>
+      <translation>云台</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanel.qml" line="58"/>
+      <source>Video</source>
+      <translation>视频</translation>
+    </message>
+  </context>
+  <context>
+    <name>CameraPanelCameraPage</name>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="109"/>
+      <source>Camera</source>
+      <translation>相机</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="119"/>
+      <source>Video Stream</source>
+      <translation>视频流</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="130"/>
+      <source>Free Storage</source>
+      <translation>可用存储</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="138"/>
+      <source>Camera Battery</source>
+      <translation>相机电池</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="152"/>
+      <source>Image</source>
+      <translation>图像</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="153"/>
+      <source>Video</source>
+      <translation>视频</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="154"/>
+      <source>Recording</source>
+      <translation>录制</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="155"/>
+      <source>Overlay</source>
+      <translation>叠加层</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="156"/>
+      <source>Tracking</source>
+      <translation>跟踪</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="157"/>
+      <source>Survey</source>
+      <translation>基站测量</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="158"/>
+      <source>Optical Flow</source>
+      <translation>光流</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="159"/>
+      <source>Calibration</source>
+      <translation>校准</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="160"/>
+      <source>Other</source>
+      <translation>其他</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="182"/>
+      <source>Photo Capture</source>
+      <translation>照片拍摄</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="183"/>
+      <source>Time Lapse is shared by all cameras</source>
+      <translation>延时拍摄由所有相机共享</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="190"/>
+      <source>Time Lapse</source>
+      <translation>延时拍摄</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="211"/>
+      <source>Commands</source>
+      <translation>指令</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="216"/>
+      <source>Storage</source>
+      <translation>存储</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="217"/>
+      <source>Format</source>
+      <translation>格式化</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="221"/>
+      <source>Confirm erasing all files?</source>
+      <translation>确定擦除所有文件吗？</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="221"/>
+      <source>Format Camera Storage</source>
+      <translation>格式化相机存储</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="226"/>
+      <source>Reset Camera Defaults</source>
+      <translation>重置相机默认设置</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="227"/>
+      <source>Reset</source>
+      <translation>重设</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="230"/>
+      <source>Confirm resetting all settings?</source>
+      <translation>确定重置所有设置吗？</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelCameraPage.qml" line="230"/>
+      <source>Reset Camera to Factory Settings</source>
+      <translation>将相机重置为出厂设置</translation>
+    </message>
+  </context>
+  <context>
+    <name>CameraPanelGimbalPage</name>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="22"/>
+      <source>Active Gimbal</source>
+      <translation>当前云台</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="48"/>
+      <source>Commands</source>
+      <translation>指令</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="54"/>
+      <source>Status</source>
+      <translation>状态</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="55"/>
+      <source>Retracted</source>
+      <translation>已收起</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="62"/>
+      <source>Hold Heading</source>
+      <translation>保持航向</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="79"/>
+      <source>Look Forward</source>
+      <translation>向前看</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="88"/>
+      <source>Look Down</source>
+      <translation>向下看</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="97"/>
+      <source>Look at Home</source>
+      <translation>看向家</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="106"/>
+      <source>Retract</source>
+      <translation>收起</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="116"/>
+      <source>Acquire Control</source>
+      <translation>获取控制权</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="116"/>
+      <source>Release Control</source>
+      <translation>释放控制</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="127"/>
+      <source>Hold or Drag on Video</source>
+      <translation>在视频上保持或拖动</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="128"/>
+      <source>Fields of view apply to cameras that don't report their own</source>
+      <translation>视场适用于未自行报告视场的相机</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="132"/>
+      <source>Horizontal FOV</source>
+      <translation>水平视场角</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="137"/>
+      <source>Vertical FOV</source>
+      <translation>垂直视场角</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="142"/>
+      <source>Max drag speed</source>
+      <translation>最大拖动速度</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="148"/>
+      <source>Zoom speed</source>
+      <translation>变焦速度</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="152"/>
+      <source>Max speed (min zoom)</source>
+      <translation>最大速度（最小变焦）</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="157"/>
+      <source>Min speed (max zoom)</source>
+      <translation>最小速度（最大变焦）</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="165"/>
+      <source>Joystick buttons speed:</source>
+      <translation>摇杆按钮速度：</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="172"/>
+      <source>Show gimbal Azimuth indicator in map</source>
+      <translation>在地图上显示云台方位角指示</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="178"/>
+      <source>Show Acquire/Release control button</source>
+      <translation>显示获取/释放控制按钮</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelGimbalPage.qml" line="184"/>
+      <source>Keep Hold Heading on with Look Forward and Look Down</source>
+      <translation>使用“向前看”和“向下看”时保持“保持航向”开启</translation>
+    </message>
+  </context>
+  <context>
+    <name>CameraPanelVideoPage</name>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelVideoPage.qml" line="30"/>
+      <source>Restart Video</source>
+      <translation>重启视频</translation>
+    </message>
+    <message>
+      <location filename="../src/FlightMap/Widgets/CameraPanelVideoPage.qml" line="36"/>
+      <source>All Video Settings</source>
+      <translation>所有视频设置</translation>
+    </message>
+  </context>
+  <context>
+    <name>CorrectionsVehicles</name>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsVehicles.qml" line="41"/>
+      <source>Queued to vehicle links</source>
+      <translation>已排入载具链路队列</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsVehicles.qml" line="50"/>
+      <source>Link frames</source>
+      <translation>链路帧</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsVehicles.qml" line="52"/>
+      <source>%1 complete, %2 incomplete</source>
+      <translation>%1 个完整，%2 个不完整</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsVehicles.qml" line="77"/>
+      <source>Vehicle %1 fix</source>
+      <translation>载具 %1 定位</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsVehicles.qml" line="78"/>
+      <source>Vehicle fix</source>
+      <translation>载具定位</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Corrections/CorrectionsVehicles.qml" line="80"/>
+      <source>Not reported</source>
+      <translation>未报告</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyView</name>
+    <message>
+      <location filename="../src/FlyView/FlyView.qml" line="256"/>
+      <source>Take Gimbal Control?</source>
+      <translation>接管云台控制？</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyView.qml" line="257"/>
+      <source>Another user has control of the gimbal, so your command was not sent. Take control now?</source>
+      <translation>另一用户正在控制云台，因此您的命令未发送。现在接管控制？</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewBaseStation</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewBaseStation.qml" line="90"/>
+      <source>B</source>
+      <translation>越界返回点</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewCameraStrip</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="218"/>
+      <source>Video</source>
+      <translation>视频</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="229"/>
+      <source>Shutter</source>
+      <translation>快门</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="250"/>
+      <source>Aperture</source>
+      <translation>光圈</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="258"/>
+      <source>Free</source>
+      <translation>空闲</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="268"/>
+      <source>Camera Battery</source>
+      <translation>相机电池</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="279"/>
+      <source>Gimbal</source>
+      <translation>云台</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="280"/>
+      <source>Follow Vehicle</source>
+      <translation>跟随飞机</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="280"/>
+      <source>Hold Heading</source>
+      <translation>保持航向</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="280"/>
+      <source>Retracted</source>
+      <translation>已收起</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="331"/>
+      <source>Target lost</source>
+      <translation>目标丢失</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="334"/>
+      <source>Click a target</source>
+      <translation>点击目标</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="336"/>
+      <source>Click a target or drag a box around it</source>
+      <translation>点击目标或拖动框选它</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraStrip.qml" line="336"/>
+      <source>Drag a box around a target</source>
+      <translation>拖动框选目标</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewCameraZoomControl</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewCameraZoomControl.qml" line="93"/>
+      <source>Zoom</source>
+      <translation>变焦</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewGotoMarker</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewGotoMarker.qml" line="102"/>
+      <source>Go here</source>
+      <translation>到这里</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewMap</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewMap.qml" line="107"/>
+      <source>L</source>
+      <translation>Home</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewMapChrome</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewMapChrome.qml" line="55"/>
+      <source>patches: %1  pending: %2  max zoom: %3</source>
+      <translation>补丁: %1  待处理: %2  最大缩放: %3</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewMapChrome.qml" line="75"/>
+      <source>Analyze</source>
+      <translation>分析</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewMapChrome.qml" line="82"/>
+      <source>Stats</source>
+      <translation>统计</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewMapChrome.qml" line="90"/>
+      <source>Record</source>
+      <translation>录制</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewMapChrome.qml" line="90"/>
+      <source>Stop</source>
+      <translation>停止</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewOrbitVisuals</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewOrbitVisuals.qml" line="124"/>
+      <source>Orbit</source>
+      <translation>盘旋</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewROIMarker</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewROIMarker.qml" line="29"/>
+      <source>ROI here</source>
+      <translation>在此设置兴趣区域</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewROIMarker.qml" line="62"/>
+      <source>Edit ROI Position</source>
+      <translation>编辑兴趣区域位置</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewROIMarker.qml" line="107"/>
+      <source>Cancel ROI</source>
+      <translation>取消兴趣区域</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewROIMarker.qml" line="116"/>
+      <source>Edit Position</source>
+      <translation>编辑位置</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewTiles</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewTiles.qml" line="212"/>
+      <source>Map</source>
+      <translation>地图</translation>
+    </message>
+  </context>
+  <context>
+    <name>FlyViewWidgetLayer</name>
+    <message>
+      <location filename="../src/FlyView/FlyViewWidgetLayer.qml" line="227"/>
+      <source>Center Base</source>
+      <translation>居中基准站</translation>
+    </message>
+    <message>
+      <location filename="../src/FlyView/FlyViewWidgetLayer.qml" line="227"/>
+      <source>Fit RTK</source>
+      <translation>适配 RTK</translation>
+    </message>
+  </context>
+  <context>
+    <name>GNSSPage</name>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="23"/>
+      <source>Shows how the ground station's GNSS receiver has performed over the last minutes and the satellites it receives, and records its data.</source>
+      <translation>显示地面站 GNSS 接收机在过去几分钟内的表现及其接收的卫星，并记录其数据。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="131"/>
+      <source>Receiver</source>
+      <translation>接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="132"/>
+      <source>GNSS receiver</source>
+      <translation>GNSS 接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="132"/>
+      <source>Position receiver</source>
+      <translation>位置接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="139"/>
+      <source>Time</source>
+      <translation>时间</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="140"/>
+      <source>%n min</source>
+      <translation>%n 分钟</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="148"/>
+      <source>Clear</source>
+      <translation>清除</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="157"/>
+      <source>Waiting for the receiver's first position report.</source>
+      <translation>正在等待接收机的首次位置报告。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="158"/>
+      <source>Connect a GNSS receiver in the application settings to see its history.</source>
+      <translation>在应用设置中连接 GNSS 接收机以查看其历史记录。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="165"/>
+      <source>Receiver Fix</source>
+      <translation>接收机定位</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="184"/>
+      <source>Horizontal accuracy</source>
+      <translation>水平精度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="194"/>
+      <source>Satellites used</source>
+      <translation>使用的卫星数</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="202"/>
+      <source>Mean signal of the satellites used</source>
+      <translation>所用卫星的平均信号强度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="211"/>
+      <source>Corrections selected for vehicles</source>
+      <translation>为载具选择的改正数据</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GNSSPage.qml" line="223"/>
+      <source>Satellites</source>
+      <translation>卫星数</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSBaseEcef</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="86"/>
+      <source>Copy XYZ</source>
+      <translation>复制 XYZ</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="92"/>
+      <source>Paste XYZ</source>
+      <translation>粘贴 XYZ</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="100"/>
+      <source>Paste three ECEF coordinates in meters, separated by spaces or commas. Use a decimal point.</source>
+      <translation>粘贴三个以米为单位的 ECEF 坐标，用空格或逗号分隔。请使用小数点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="111"/>
+      <source>Check that X, Y and Z specify a point near the Earth's surface in meters.</source>
+      <translation>请检查 X、Y、Z 是否以米为单位指定了地球表面附近的点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="112"/>
+      <source>Could not apply this position. Check the coordinates and accuracy.</source>
+      <translation>无法应用此位置。请检查坐标和精度。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="113"/>
+      <source>Apply all three coordinates together or reset to the saved position.</source>
+      <translation>请同时应用三个坐标，或重置为已保存的位置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="118"/>
+      <source>Apply</source>
+      <translation>应用</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseEcef.qml" line="124"/>
+      <source>Reset</source>
+      <translation>重设</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSBasePositionPreview</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="27"/>
+      <source>Latitude %1</source>
+      <translation>纬度 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="28"/>
+      <source>Longitude %1</source>
+      <translation>经度 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="30"/>
+      <source>Mark ellipsoid height (WGS84) %1</source>
+      <translation>标记点椭球高（WGS84）%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="31"/>
+      <source>Antenna height above mark %1</source>
+      <translation>高于标记点的天线高度 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="34"/>
+      <source>Antenna ellipsoid height (WGS84) %1</source>
+      <translation>天线椭球高（WGS84）%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="37"/>
+      <source>Accuracy %1 %2</source>
+      <translation>精度 %1 %2</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBasePositionPreview.qml" line="40"/>
+      <source>Unusual base height. Check the coordinates and units.</source>
+      <translation>基准站高度异常。请检查坐标和单位。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSBaseSites</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="28"/>
+      <source>Saved base sites</source>
+      <translation>已保存的基准站站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="66"/>
+      <source>This site matches the configured fixed position.</source>
+      <translation>此站点与配置的固定位置一致。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="67"/>
+      <source>This site differs from the configured fixed position. Use Site applies it for the next connection.</source>
+      <translation>此站点与配置的固定位置不同。“使用站点”会在下次连接时应用它。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="76"/>
+      <source>Show saved position</source>
+      <translation>显示已保存的位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="93"/>
+      <source>Use Site</source>
+      <translation>使用站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="97"/>
+      <source>Could not apply the selected site.</source>
+      <translation>无法应用所选站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="104"/>
+      <source>Delete Site</source>
+      <translation>删除站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="107"/>
+      <source>Delete the saved site “%1”?</source>
+      <translation>删除已保存的站点“%1”？</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="108"/>
+      <source>Could not delete the selected site.</source>
+      <translation>无法删除所选站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="115"/>
+      <source>Save base position as site</source>
+      <translation>将基准站位置保存为站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="123"/>
+      <source>Site name</source>
+      <translation>站点名称</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="138"/>
+      <source>Could not save the site. Check the fixed position and accuracy.</source>
+      <translation>无法保存站点。请检查固定位置和精度。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSBaseSites.qml" line="147"/>
+      <source>The site list is full. Delete a site or replace an existing one.</source>
+      <translation>站点列表已满。请删除一个站点或替换现有站点。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSBluetoothLink</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSBluetoothLink.cc" line="88"/>
+      <source>Bluetooth permission was denied</source>
+      <translation>蓝牙权限被拒绝</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSBluetoothLink.cc" line="101"/>
+      <source>Bluetooth is not available</source>
+      <translation>蓝牙不可用</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSBluetoothLink.cc" line="117"/>
+      <source>the Bluetooth device disconnected</source>
+      <translation>蓝牙设备已断开</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSConnectionDetails</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="36"/>
+      <source>Show connection details</source>
+      <translation>显示连接详情</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="49"/>
+      <source>Attempts</source>
+      <translation>尝试次数</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="54"/>
+      <source>Interruptions</source>
+      <translation>中断次数</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="60"/>
+      <source>Detection</source>
+      <translation>检测</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="66"/>
+      <source>Configuration</source>
+      <translation>配置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="73"/>
+      <source>First fix</source>
+      <translation>首次定位</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="78"/>
+      <source>Uptime</source>
+      <translation>运行时长</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="85"/>
+      <source>Last GNSS data</source>
+      <translation>最近 GNSS 数据</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="86"/>
+      <source>%1 ago</source>
+      <translation>%1 前</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="90"/>
+      <source>Total connected</source>
+      <translation>总连接时长</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="97"/>
+      <source>Availability</source>
+      <translation>可用性</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="103"/>
+      <source>Last disconnect</source>
+      <translation>上次断开</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="109"/>
+      <source>Current outage</source>
+      <translation>当前中断</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="116"/>
+      <source>Recovery time</source>
+      <translation>恢复时间</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="122"/>
+      <source>Recent failures</source>
+      <translation>最近故障</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="139"/>
+      <source>Copied</source>
+      <translation>已复制</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="139"/>
+      <source>Copy connection details</source>
+      <translation>复制连接详情</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSConnectionDetails.qml" line="149"/>
+      <source>Clear history</source>
+      <translation>清除历史</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSConstellation</name>
+    <message>
+      <location filename="../src/GPS/Core/Common/GPSReceiverReports.cc" line="15"/>
+      <source>BeiDou</source>
+      <translation>北斗</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Core/Common/GPSReceiverReports.cc" line="25"/>
+      <source>Other</source>
+      <translation>其他</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSDuration</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSDuration.js" line="9"/>
+      <source>%1s</source>
+      <translation>%1秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSDuration.js" line="14"/>
+      <source>%1m %2s</source>
+      <translation>%1分 %2秒</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSDuration.js" line="16"/>
+      <source>%1h %2m %3s</source>
+      <translation>%1小时 %2分 %3秒</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSFixedBaseEcef</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSFixedBaseEcef.cc" line="28"/>
+      <source>Base Position X (ECEF, m)</source>
+      <translation>基准站位置 X（ECEF，米）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSFixedBaseEcef.cc" line="29"/>
+      <source>Base Position Y (ECEF, m)</source>
+      <translation>基准站位置 Y（ECEF，米）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSFixedBaseEcef.cc" line="30"/>
+      <source>Base Position Z (ECEF, m)</source>
+      <translation>基准站位置 Z（ECEF，米）</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSHistoryChart</name>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSHistoryChart.qml" line="164"/>
+      <source>Not reported</source>
+      <translation>未报告</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSHistoryChart.qml" line="201"/>
+      <source>%n min ago</source>
+      <translation>%n 分钟前</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSHistoryChart.qml" line="207"/>
+      <source>Now</source>
+      <translation>现在</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSPasswordField</name>
+    <message>
+      <location filename="../src/GPS/Qml/Controls/GPSPasswordField.qml" line="36"/>
+      <source>Hide</source>
+      <translation>隐藏</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Controls/GPSPasswordField.qml" line="36"/>
+      <source>Show</source>
+      <translation>显示</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSPositionReceiver</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiver.qml" line="20"/>
+      <source>Position Receiver</source>
+      <translation>位置接收机</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiver.qml" line="54"/>
+      <source>Automatic RTK base discovery skips %1 even when the position receiver is off.</source>
+      <translation>即使位置接收机关闭，自动 RTK 基准站发现也会跳过 %1。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiver.qml" line="62"/>
+      <source>Forget device</source>
+      <translation>忘记设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiver.qml" line="69"/>
+      <source>Use the manufacturer's tool to enable NMEA, u-blox UBX or Septentrio SBF position output. If a u-blox receiver reports no position, QGroundControl can set it up once connected.</source>
+      <translation>使用厂商工具启用 NMEA、u-blox UBX 或 Septentrio SBF 位置输出。如果 u-blox 接收机未报告位置，QGroundControl 可在连接后进行设置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiver.qml" line="70"/>
+      <source>Choose a baud rate or let Auto listen for up to 20 seconds.</source>
+      <translation>选择波特率，或让“自动”监听最多 20 秒。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSPositionReceiverStatus</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiverStatus.qml" line="14"/>
+      <source>Position Receiver Status</source>
+      <translation>位置接收机状态</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSPositionReceiverStatus.qml" line="28"/>
+      <source>No position receiver connected.</source>
+      <translation>未连接位置接收机。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverBluetoothDevice</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="40"/>
+      <source>Select a device</source>
+      <translation>选择设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="58"/>
+      <source>Bluetooth device</source>
+      <translation>蓝牙设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="89"/>
+      <source>Scan for Devices</source>
+      <translation>扫描设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="89"/>
+      <source>Stop Scan</source>
+      <translation>停止扫描</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="106"/>
+      <source>Forget Bluetooth device</source>
+      <translation>忘记蓝牙设备</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="123"/>
+      <source>No Bluetooth Classic devices found.</source>
+      <translation>未找到蓝牙经典设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="123"/>
+      <source>Only the saved Bluetooth device was found.</source>
+      <translation>仅找到已保存的蓝牙设备。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="129"/>
+      <source>Scanning for Bluetooth devices...</source>
+      <translation>正在扫描蓝牙设备...</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="131"/>
+      <source>Pair the Bluetooth Classic receiver in your system settings, then scan and select it. Bluetooth Low Energy is unsupported.</source>
+      <translation>请在系统设置中配对蓝牙经典接收机，然后扫描并选择它。不支持低功耗蓝牙。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="133"/>
+      <source>A Bluetooth Serial Port Profile adapter must already run the receiver link at 115200 baud.</source>
+      <translation>蓝牙串口配置文件适配器必须已以 115200 波特率运行接收机链路。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverBluetoothDevice.qml" line="134"/>
+      <source>Set the Bluetooth Serial Port Profile adapter to the receiver's baud rate.</source>
+      <translation>将蓝牙串口配置文件适配器设置为接收机的波特率。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverConnectButton</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnectButton.qml" line="15"/>
+      <source>Connect</source>
+      <translation>连接</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnectButton.qml" line="15"/>
+      <source>Disconnect</source>
+      <translation>断开连接</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverConnection</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnection.qml" line="46"/>
+      <source>Serial receivers are not supported on this platform, so the receiver connects over TCP.</source>
+      <translation>此平台不支持串口接收机，因此将通过 TCP 连接。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnection.qml" line="63"/>
+      <source>Connect to a receiver or a serial-to-TCP bridge already running at the receiver's baud rate.</source>
+      <translation>连接到接收机或已按接收机波特率运行的串口转 TCP 桥接器。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnection.qml" line="64"/>
+      <source>Connect to a receiver's TCP port or a serial-to-TCP bridge. A bridge must already run the receiver link at 115200 baud; QGroundControl cannot change a bridge's rate.</source>
+      <translation>连接到接收机的 TCP 端口或串口转 TCP 桥接器。桥接器必须已以 115200 波特运行接收机链路；QGroundControl 无法更改桥接器的速率。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnection.qml" line="78"/>
+      <source>A configured base needs a serial, TCP or Bluetooth connection. UDP only receives data.</source>
+      <translation>配置为基准站的接收机需要串口、TCP 或蓝牙连接。UDP 仅接收数据。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverConnection.qml" line="86"/>
+      <source>Bluetooth serial receivers are not supported on this platform.</source>
+      <translation>此平台不支持蓝牙串口接收机。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverFactGroup</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverFactGroup.cc" line="97"/>
+      <source>Survey complete. Saving requires valid coordinates.</source>
+      <translation>测量完成。保存需要有效坐标。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverFactGroup.cc" line="99"/>
+      <source>Survey complete. Saving requires an ellipsoid height.</source>
+      <translation>测量完成。保存需要椭球高。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverFactGroup.cc" line="101"/>
+      <source>Survey complete. Saving requires a valid accuracy estimate.</source>
+      <translation>测量完成。保存需要有效的精度估计。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverFactGroup.cc" line="103"/>
+      <source>Survey complete. The height or accuracy is outside the supported range for a fixed base.</source>
+      <translation>测量完成。高度或精度超出固定基准站支持的范围。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverRecorder</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverRecorder.cc" line="28"/>
+      <source>Cannot record the receiver data: %1</source>
+      <translation>无法记录接收机数据：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverRecorder.cc" line="52"/>
+      <source>Recording stopped: %1</source>
+      <translation>记录已停止：%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverRecorder.cc" line="54"/>
+      <source>Recording stopped at its size limit.</source>
+      <translation>记录已达到大小限制而停止。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverRecording</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverRecording.qml" line="27"/>
+      <source>Record receiver data</source>
+      <translation>记录接收机数据</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverRecording.qml" line="33"/>
+      <source>The recording shows where the receiver is.</source>
+      <translation>记录文件会显示接收机所在位置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverRecording.qml" line="40"/>
+      <source>Saved to %1</source>
+      <translation>已保存到 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverRecording.qml" line="55"/>
+      <source>Recording receiver data to %1</source>
+      <translation>正在将接收机数据记录到 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverRecording.qml" line="62"/>
+      <source>Stop recording</source>
+      <translation>停止记录</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverSerialPorts</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSerialPorts.cc" line="87"/>
+      <source>USB port %1</source>
+      <translation>USB 端口 %1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSerialPorts.cc" line="101"/>
+      <source>the GPS receiver</source>
+      <translation>GPS 接收器</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSerialPorts.cc" line="267"/>
+      <source>%1 (last used here)</source>
+      <translation>%1（上次在此使用）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSerialPorts.cc" line="272"/>
+      <source>%1 (USB %2)</source>
+      <translation>%1（USB %2）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSerialPorts.cc" line="276"/>
+      <source>%1 (in use)</source>
+      <translation>%1（使用中）</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverSession</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSession.cc" line="278"/>
+      <source>Listening at %1 baud (%2 of %3)</source>
+      <translation>正在以 %1 波特率监听（%2 / %3）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSReceiverSession.cc" line="281"/>
+      <source>Checking %1 at %2 baud (%3 of %4)</source>
+      <translation>正在检查 %1，%2 波特率（%3 / %4）</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSReceiverSurveyProgress</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="75"/>
+      <source>Accepted observation time</source>
+      <translation>已接受的观测时长</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="76"/>
+      <source>Averaging</source>
+      <translation>正在平均</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="76"/>
+      <source>Duration</source>
+      <translation>时长</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="83"/>
+      <source>%1 of %2</source>
+      <translation>%1 / %2</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="86"/>
+      <source>%1 · minimum met</source>
+      <translation>%1 · 已达最小值</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="87"/>
+      <source>%1 (target %2)</source>
+      <translation>%1（目标 %2）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="104"/>
+      <source>Accuracy</source>
+      <translation>精度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="104"/>
+      <source>Current Accuracy</source>
+      <translation>当前精度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="111"/>
+      <source>%1 %2 (limit %3 %2)</source>
+      <translation>%1 %2（限制 %3 %2）</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="130"/>
+      <source>Show surveyed position</source>
+      <translation>显示测量位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="138"/>
+      <source>Latitude</source>
+      <translation>纬度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="145"/>
+      <source>Longitude</source>
+      <translation>经度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSReceiverSurveyProgress.qml" line="152"/>
+      <source>Ellipsoid height (WGS84)</source>
+      <translation>椭球高（WGS84）</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSRecordings</name>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="37"/>
+      <source>Delete Recording</source>
+      <translation>删除录制</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="37"/>
+      <source>The recording could not be deleted.</source>
+      <translation>无法删除该录制。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="41"/>
+      <source>Recordings</source>
+      <translation>记录文件</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="50"/>
+      <source>No recordings in %1</source>
+      <translation>%1 中没有录制文件</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="50"/>
+      <source>Recordings in %1</source>
+      <translation>%1 中的记录文件</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="74"/>
+      <source>Delete</source>
+      <translation>删除</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Analyze/GPSRecordings.qml" line="76"/>
+      <source>Delete the recording “%1”?</source>
+      <translation>删除记录文件“%1”？</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSatelliteCharts</name>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="30"/>
+      <source>No signal reported</source>
+      <translation>未报告信号</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="31"/>
+      <source>Unused</source>
+      <translation>未使用</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="31"/>
+      <source>Use unknown</source>
+      <translation>使用情况未知</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="31"/>
+      <source>Used</source>
+      <translation>已使用</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="33"/>
+      <source>Azimuth %1° · Elevation %2°</source>
+      <translation>方位角 %1° · 仰角 %2°</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="34"/>
+      <source>Direction unknown</source>
+      <translation>方向未知</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="54"/>
+      <source>No satellites match the filters.</source>
+      <translation>没有卫星匹配筛选条件。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="57"/>
+      <source>Select a satellite for details.</source>
+      <translation>选择卫星以查看详情。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="89"/>
+      <source>Signal (dB-Hz) · Filled = used · Outline = unused · Square marker or ? = use unknown</source>
+      <translation>信号 (dB-Hz) · 实心 = 已使用 · 空心 = 未使用 · 方形标记或 ? = 使用情况未知</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteCharts.qml" line="90"/>
+      <source>Signal (dB-Hz) · Filled = used · Outline = unused</source>
+      <translation>信号 (dB-Hz) · 实心 = 已使用 · 空心 = 未使用</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSatelliteSummary</name>
+    <message>
+      <location filename="../src/GPS/Positioning/GPSSatelliteSummary.cc" line="22"/>
+      <source>%1 used</source>
+      <translation>使用 %1 颗</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/GPSSatelliteSummary.cc" line="25"/>
+      <source>None in view</source>
+      <translation>视野内无卫星</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/GPSSatelliteSummary.cc" line="28"/>
+      <source>%1 in view</source>
+      <translation>视野内 %1 颗</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/GPSSatelliteSummary.cc" line="31"/>
+      <source>%1 used, %2 in view; weak signal</source>
+      <translation>使用 %1 颗，视野内 %2 颗；信号弱</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Positioning/GPSSatelliteSummary.cc" line="33"/>
+      <source>%1 used, %2 in view</source>
+      <translation>使用 %1 颗，视野内 %2 颗</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSatelliteView</name>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteView.qml" line="23"/>
+      <source>Used / In view</source>
+      <translation>已用/视野内</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteView.qml" line="66"/>
+      <source>Used in fix only</source>
+      <translation>仅用于定位</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteView.qml" line="72"/>
+      <source>Filter matches %1 of %2.</source>
+      <translation>筛选匹配 %1 个，共 %2 个。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSatelliteView.qml" line="79"/>
+      <source>Showing the first %1 of %2 satellites.</source>
+      <translation>显示前 %1 颗卫星，共 %2 颗。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSiteAverager</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="56"/>
+      <source>Averaging the RTK position: %1 of %2. Keep the antenna still.</source>
+      <translation>正在平均 RTK 位置：%1 / %2。请保持天线不动。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="60"/>
+      <source>Saved as “%1”. Leave the antenna in place to use this receiver as the base.</source>
+      <translation>已保存为“%1”。请保持天线原地，以便将此接收机用作基准站。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="61"/>
+      <source>Saved as “%1”. To start a base from it, select Fixed position and use this site.</source>
+      <translation>已保存为“%1”。要以此启动基准站，请选择“固定位置”并使用此站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="63"/>
+      <source>Averaging complete. Enter a name to save this position as a base site.</source>
+      <translation>平均完成。请输入名称以将此位置保存为基准站站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="69"/>
+      <source>Averaging</source>
+      <translation>正在平均</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="83"/>
+      <source>Latitude</source>
+      <translation>纬度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="90"/>
+      <source>Longitude</source>
+      <translation>经度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="97"/>
+      <source>Ellipsoid height</source>
+      <translation>椭球高</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="104"/>
+      <source>Accuracy</source>
+      <translation>精度</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="115"/>
+      <source>Site name</source>
+      <translation>站点名称</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="127"/>
+      <source>Saving will replace the site with this name.</source>
+      <translation>保存将替换同名的站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="127"/>
+      <source>The site list is full. Delete a site to save this one.</source>
+      <translation>站点列表已满。请删除一个站点以保存此站点。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="143"/>
+      <source>Start base at this site</source>
+      <translation>在此站点启动基准站</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="148"/>
+      <source>Averaging time</source>
+      <translation>平均时间</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="159"/>
+      <source>%n min</source>
+      <translation>%n 分钟</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="168"/>
+      <source>Average position for a base site</source>
+      <translation>获取基准站站点的平均位置</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="176"/>
+      <source>Cancel</source>
+      <translation>取消</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteAverager.qml" line="176"/>
+      <source>Discard position</source>
+      <translation>丢弃位置</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSiteAveraging</name>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSSiteAveraging.cc" line="69"/>
+      <source>The base site could not be saved. Try again.</source>
+      <translation>无法保存基准站站点。请重试。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSSiteAveraging.cc" line="86"/>
+      <source>The RTK fix was lost while averaging. Start again once it returns.</source>
+      <translation>平均期间 RTK 定位丢失。请在定位恢复后重新开始。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSSiteAveraging.cc" line="108"/>
+      <source>The position moved while averaging. Keep the antenna still and start again.</source>
+      <translation>平均期间位置发生变化。请保持天线不动并重新开始。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Receiver/GPSSiteAveraging.cc" line="136"/>
+      <source>The receiver stopped reporting its position while averaging. Start again once it returns.</source>
+      <translation>平均期间接收机停止报告位置。请在恢复后重新开始。</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSiteSaveButton</name>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteSaveButton.qml" line="31"/>
+      <source>Replace the saved site “%1”?</source>
+      <translation>替换已保存的站点“%1”？</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteSaveButton.qml" line="32"/>
+      <source>Replace Site</source>
+      <translation>替换站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteSaveButton.qml" line="33"/>
+      <source>The position or the saved sites changed while you were deciding.</source>
+      <translation>在您决定期间位置或已保存站点发生了变化。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteSaveButton.qml" line="44"/>
+      <source>Save Site</source>
+      <translation>保存站点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Receiver/GPSSiteSaveButton.qml" line="44"/>
+      <source>Save Survey Position</source>
+      <translation>保存测量位置</translation>
+    </message>
+  </context>
+  <context>
+    <name>GPSSkyPlot</name>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSkyPlot.qml" line="48"/>
+      <source>S</source>
+      <translation>测绘</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/Satellites/GPSSkyPlot.qml" line="48"/>
+      <source>W</source>
+      <translation>航点</translation>
+    </message>
+  </context>
+  <context>
+    <name>HomePositionCoordinator</name>
+    <message>
+      <location filename="../src/Vehicle/HomePositionCoordinator.cc" line="112"/>
+      <source>Set Home not sent: the previous home command timed out. Check the vehicle's home position before trying again.</source>
+      <translation>未发送“设置 Home”：上一个 Home 命令超时。重试前请检查载具的 Home 位置。</translation>
+    </message>
+  </context>
+  <context>
+    <name>JoystickActionDialog</name>
+    <message>
+      <location filename="../src/Vehicle/VehicleSetup/JoystickActionDialog.qml" line="20"/>
+      <source>Select Action</source>
+      <translation>选择动作</translation>
+    </message>
+  </context>
+  <context>
+    <name>NTRIPCasterSelector</name>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPCasterSelector.cc" line="90"/>
+      <source>The caster asked QGC to wait before retrying.</source>
+      <translation>服务端要求 QGC 在重试前等待。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPCasterSelector.cc" line="105"/>
+      <source>Invalid caster address.</source>
+      <translation>服务端地址无效。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPCasterSelector.cc" line="108"/>
+      <source>Connect to this caster first and save it again after trusting its certificate.</source>
+      <translation>请先连接此服务端，信任其证书后再次保存。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPCasterSelector.cc" line="111"/>
+      <source>This profile matches the primary connection.</source>
+      <translation>此配置与主连接相同。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPCasterSelector.cc" line="114"/>
+      <source>This caster rejected the connection. Update its settings or reconnect to try again.</source>
+      <translation>此服务端拒绝了连接。请更新其设置或重新连接后重试。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/NTRIP/NTRIPCasterSelector.cc" line="118"/>
+      <source>This profile duplicates an earlier backup.</source>
+      <translation>此配置与之前的备用配置重复。</translation>
+    </message>
+  </context>
+  <context>
+    <name>NTRIPMountpointFilter</name>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPMountpointFilter.qml" line="26"/>
+      <source>Filter by name or description</source>
+      <translation>按名称或描述筛选</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPMountpointFilter.qml" line="35"/>
+      <source>%1 of %2 mountpoints</source>
+      <translation>%1 个挂载点，共 %2 个</translation>
+    </message>
+  </context>
+  <context>
+    <name>NTRIPSavedCasters</name>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="39"/>
+      <source>Saved Casters</source>
+      <translation>已保存的服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="46"/>
+      <source>Saved casters</source>
+      <translation>已保存的服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="48"/>
+      <source>Disconnect to use a saved caster.</source>
+      <translation>断开连接以使用已保存的服务端。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="49"/>
+      <source>Use Caster replaces the server and mountpoint settings above with the selected caster.</source>
+      <translation>“使用服务端”会用所选服务端替换上方的服务器和挂载点设置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="70"/>
+      <source>No mountpoint</source>
+      <translation>无挂载点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="71"/>
+      <source>No TLS</source>
+      <translation>无 TLS</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="78"/>
+      <source>Using backup “%1”</source>
+      <translation>正在使用备用“%1”</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="84"/>
+      <source>Return to Primary Caster</source>
+      <translation>返回主服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="92"/>
+      <source>Could not use this caster. Check the trusted certificate and save the profile again.</source>
+      <translation>无法使用此服务端。请检查受信任的证书并重新保存配置。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="99"/>
+      <source>Skipped during failover. %1</source>
+      <translation>故障转移时已跳过。%1</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="107"/>
+      <source>Use Caster</source>
+      <translation>使用服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="114"/>
+      <source>Delete Caster</source>
+      <translation>删除服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="118"/>
+      <source>Delete “%1” and its saved credentials?</source>
+      <translation>删除“%1”及其保存的凭据？</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="130"/>
+      <source>Move Up</source>
+      <translation>上移</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="137"/>
+      <source>Move Down</source>
+      <translation>下移</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="145"/>
+      <source>Save current server and mountpoint</source>
+      <translation>保存当前服务器和挂载点</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="146"/>
+      <source>Caster profiles include the username and password in local settings.</source>
+      <translation>服务端配置会在本地设置中包含用户名和密码。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="154"/>
+      <source>Caster name</source>
+      <translation>服务端名称</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="164"/>
+      <source>Save Caster</source>
+      <translation>保存服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="169"/>
+      <source>Replace Caster</source>
+      <translation>替换服务端</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="170"/>
+      <source>Replace “%1” and its saved credentials with the current settings?</source>
+      <translation>用当前设置替换“%1”及其保存的凭据？</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="182"/>
+      <source>Could not save the caster. Check the name and server settings or delete a caster if the list is full.</source>
+      <translation>无法保存服务端。请检查名称和服务器设置，如果列表已满请删除一个服务端。</translation>
+    </message>
+    <message>
+      <location filename="../src/GPS/Qml/NTRIP/NTRIPSavedCasters.qml" line="196"/>
+      <source>No saved caster is available for failover.</source>
+      <translation>没有可用于故障转移的已保存服务端。</translation>
+    </message>
+  </context>
+  <context>
+    <name>OsmBuildings</name>
+    <message>
+      <location filename="../src/GeoMap/Osm/OsmBuildings.cc" line="91"/>
+      <source>Could not load the 3D buildings from %1. %2</source>
+      <translation>无法从 %1 加载 3D 建筑。%2</translation>
+    </message>
+    <message>
+      <location filename="../src/GeoMap/Osm/OsmBuildings.cc" line="97"/>
+      <source>There are no buildings in %1.</source>
+      <translation>%1 中没有建筑。</translation>
+    </message>
+  </context>
+  <context>
+    <name>OsmParserThread</name>
+    <message>
+      <location filename="../src/GeoMap/Osm/OsmParserThread.cc" line="352"/>
+      <source>The file does not exist.</source>
+      <translation>文件不存在。</translation>
+    </message>
+    <message>
+      <location filename="../src/GeoMap/Osm/OsmParserThread.cc" line="358"/>
+      <source>It is not an .osm or .xml file.</source>
+      <translation>它不是 .osm 或 .xml 文件。</translation>
+    </message>
+    <message>
+      <location filename="../src/GeoMap/Osm/OsmParserThread.cc" line="376"/>
+      <source>It holds no OpenStreetMap data.</source>
+      <translation>它不包含 OpenStreetMap 数据。</translation>
+    </message>
+  </context>
+  <context>
+    <name>RTCMCaster</name>
+    <message>
+      <location filename="../src/GPS/Corrections/RTCMCaster.cc" line="221"/>
+      <source>This is QGroundControl's own caster</source>
+      <translation>这是 QGroundControl 自带的 NTRIP 服务端</translation>
+    </message>
+  </context>
+  <context>
+    <name>RemoteIDManager</name>
+    <message>
+      <location filename="../src/Vehicle/RemoteIDManager.cc" line="283"/>
+      <source>The FAA region requires Live GNSS, not a fixed location</source>
+      <translation>FAA 区域要求使用实时 GNSS，而非固定位置</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/RemoteIDManager.cc" line="285"/>
+      <source>The fixed location is not set</source>
+      <translation>未设置固定位置</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/RemoteIDManager.cc" line="309"/>
+      <source>The position source reported an error</source>
+      <translation>位置来源报告了错误</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/RemoteIDManager.cc" line="311"/>
+      <source>The ground station position is out of date</source>
+      <translation>地面站位置已过期</translation>
+    </message>
+    <message>
+      <location filename="../src/Vehicle/RemoteIDManager.cc" line="313"/>
+      <source>The FAA region requires a position with altitude</source>
+      <translation>FAA 区域要求带高度的位置</translation>
+    </message>
+  </context>
+  <context>
+    <name>StreamCertificateCheck</name>
+    <message>
+      <location filename="../src/VideoManager/Receiver/Stream/StreamCertificateCheck.cc" line="54"/>
+      <source>the server doesn't answer</source>
+      <translation>服务器无响应</translation>
+    </message>
+  </context>
+  <context>
+    <name>SubMenuButton</name>
+    <message>
+      <location filename="../src/QmlControls/SubMenuButton.qml" line="12"/>
+      <source>Button</source>
+      <translation>按钮</translation>
+    </message>
+  </context>
+  <context>
+    <name>VideoHealth</name>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoHealth.qml" line="23"/>
+      <source>Disabled while disarmed</source>
+      <translation>未解锁时禁用</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoHealth.qml" line="25"/>
+      <source>Stopped</source>
+      <translation>已停止</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoHealth.qml" line="27"/>
+      <source>Reconnecting</source>
+      <translation>正在重新连接</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoHealth.qml" line="27"/>
+      <source>Waiting</source>
+      <translation>等待中</translation>
+    </message>
+  </context>
+  <context>
+    <name>VideoLossLabel</name>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoLossLabel.qml" line="12"/>
+      <source>VIDEO FROZEN</source>
+      <translation>视频卡死</translation>
+    </message>
+    <message>
+      <location filename="../src/VideoManager/Qml/VideoLossLabel.qml" line="12"/>
+      <source>VIDEO LOST - RECONNECTING</source>
+      <translation>视频丢失 - 正在重新连接</translation>
     </message>
   </context>
 

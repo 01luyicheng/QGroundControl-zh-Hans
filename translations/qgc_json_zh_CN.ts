@@ -399,6 +399,24 @@
       <source>nose up</source>
       <translation>机头朝上</translation>
     </message>
+    <message>
+      <extracomment>.groups[3D Buildings].heading</extracomment>
+      <location filename="../src/AppSettings/pages/FlyView.SettingsUI.json"/>
+      <source>3D Buildings</source>
+      <translation>3D 建筑</translation>
+    </message>
+    <message>
+      <extracomment>.groups[3D Buildings].keywords[2]</extracomment>
+      <location filename="../src/AppSettings/pages/FlyView.SettingsUI.json"/>
+      <source>3d buildings</source>
+      <translation>3d 建筑</translation>
+    </message>
+    <message>
+      <extracomment>.groups[3D Buildings].keywords[3]</extracomment>
+      <location filename="../src/AppSettings/pages/FlyView.SettingsUI.json"/>
+      <source>building height</source>
+      <translation>建筑物高度</translation>
+    </message>
   </context>
   <context>
     <name>GNSSReceiver.SettingsUI.json</name>
@@ -605,6 +623,120 @@
       <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
       <source>this device</source>
       <translation>本机</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Position Receiver].sectionName</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>Position Receiver</source>
+      <translation>位置接收机</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver].keywords[13]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>antenna height</source>
+      <translation>天线高度</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[10]; .groups[Position Receiver].keywords[6]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>availability</source>
+      <translation>可用性</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[6]; .groups[Position Receiver].keywords[2]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>connection details</source>
+      <translation>连接详情</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[15]; .groups[Position Receiver].keywords[10]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>constellations</source>
+      <translation>星座</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver].keywords[14]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>correction constellations</source>
+      <translation>改正数据星座</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[12]; .groups[Position Receiver].keywords[8]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>diagnostics</source>
+      <translation>诊断</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GCS Position].keywords[8]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>dual antenna</source>
+      <translation>双天线</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[9]; .groups[Position Receiver].keywords[5]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>failures</source>
+      <translation>故障</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[11]; .groups[Position Receiver].keywords[7]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>first fix</source>
+      <translation>首次定位</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GCS Position].keywords[7]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>heading</source>
+      <translation>航向</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Position Receiver].keywords[0]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>position receiver</source>
+      <translation>位置接收机</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[7]; .groups[Position Receiver].keywords[3]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>retry</source>
+      <translation>重试</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver].keywords[15]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>saved base sites</source>
+      <translation>已保存的基准站站点</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Position Receiver].keywords[1]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>second receiver</source>
+      <translation>第二接收机</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[17]; .groups[Position Receiver].keywords[12]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>signal strength</source>
+      <translation>信号强度</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[16]; .groups[Position Receiver].keywords[11]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>sky plot</source>
+      <translation>星空图</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Position Receiver].keywords[20]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>tripod</source>
+      <translation>三脚架</translation>
+    </message>
+    <message>
+      <extracomment>.groups[GNSS Receiver Status].keywords[8]; .groups[Position Receiver].keywords[4]</extracomment>
+      <location filename="../src/AppSettings/pages/GNSSReceiver.SettingsUI.json"/>
+      <source>uptime</source>
+      <translation>运行时长</translation>
     </message>
   </context>
   <context>
@@ -1638,6 +1770,72 @@
       <source>priority</source>
       <translation>优先级</translation>
     </message>
+    <message>
+      <extracomment>.groups[NTRIP Caster].heading</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>NTRIP Caster</source>
+      <translation>NTRIP 服务端</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Saved Casters].sectionName</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>Saved Casters</source>
+      <translation>已保存的服务端</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Correction Routing].keywords[7]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>active vehicle</source>
+      <translation>当前载具</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Saved Casters].keywords[3]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>backup</source>
+      <translation>备份</translation>
+    </message>
+    <message>
+      <extracomment>.groups[NTRIP Caster].keywords[4]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>base station</source>
+      <translation>基准站</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Saved Casters].keywords[4]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>failover</source>
+      <translation>故障转移</translation>
+    </message>
+    <message>
+      <extracomment>.groups[NTRIP Server].keywords[9]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>metered</source>
+      <translation>按流量计费</translation>
+    </message>
+    <message>
+      <extracomment>.groups[NTRIP Caster].keywords[0]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>ntrip caster</source>
+      <translation>ntrip 服务端</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Saved Casters].keywords[2]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>profile</source>
+      <translation>配置</translation>
+    </message>
+    <message>
+      <extracomment>.groups[NTRIP Caster].keywords[2]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>share corrections</source>
+      <translation>共享改正数据</translation>
+    </message>
+    <message>
+      <extracomment>.groups[NTRIP Server].keywords[8]</extracomment>
+      <location filename="../src/AppSettings/pages/RTKCorrections.SettingsUI.json"/>
+      <source>vehicle</source>
+      <translation>载具</translation>
+    </message>
   </context>
   <context>
     <name>RemoteID.SettingsUI.json</name>
@@ -2531,6 +2729,84 @@
       <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
       <source>quality</source>
       <translation>质量</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Tiles].heading</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>Video Tiles</source>
+      <translation>视频平铺</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Tiles].keywords[0]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>all cameras</source>
+      <translation>所有相机</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Tiles].keywords[1]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>all streams</source>
+      <translation>所有视频流</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Tiles].keywords[5]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>bandwidth</source>
+      <translation>带宽</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Settings].keywords[15]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>certificate</source>
+      <translation>证书</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Display].keywords[5]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>fill window</source>
+      <translation>填充窗口</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Display].keywords[6]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>fit</source>
+      <translation>适应</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Tiles].keywords[3]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>multi-camera</source>
+      <translation>多相机</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Settings].keywords[1]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>rotation</source>
+      <translation>旋转</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Display].keywords[3]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>scaling</source>
+      <translation>缩放</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Local Video Storage].keywords[9]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>subtitle</source>
+      <translation>字幕</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Tiles].keywords[4]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>thermal</source>
+      <translation>热成像</translation>
+    </message>
+    <message>
+      <extracomment>.groups[Video Display].keywords[4]</extracomment>
+      <location filename="../src/AppSettings/pages/Video.SettingsUI.json"/>
+      <source>whole picture</source>
+      <translation>完整画面</translation>
     </message>
   </context>
   <context>
@@ -4238,6 +4514,24 @@
       <location filename="../src/GPS/Receiver/GPSReceiverFact.json"/>
       <source>Unknown,OK,Open,Short</source>
       <translation>未知,正常,断路,短路</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[targetAccuracy].shortDesc</extracomment>
+      <location filename="../src/GPS/Receiver/GPSReceiverFact.json"/>
+      <source>Survey-In Accuracy Limit</source>
+      <translation>基站测量精度限制</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[targetDuration].shortDesc</extracomment>
+      <location filename="../src/GPS/Receiver/GPSReceiverFact.json"/>
+      <source>Survey-In Minimum Duration</source>
+      <translation>基站测量最小时长</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[fixType].enumStrings</extracomment>
+      <location filename="../src/GPS/Receiver/GPSReceiverFact.json"/>
+      <source>Unknown,No Fix,2D Lock,3D Lock,3D DGPS Lock,3D RTK GPS Lock (float),3D RTK GPS Lock (fixed),Static (fixed),Extrapolated</source>
+      <translation>未知,无定位,2D 锁定,3D 锁定,3D DGPS 锁定,3D RTK GPS 锁定（浮点）,3D RTK GPS 锁定（固定）,静态（固定）,外推</translation>
     </message>
   </context>
   <context>
@@ -7455,6 +7749,18 @@
       <source>log,time,elapsed,timestamp,console</source>
       <translation>日志,时间,经过时间,时间戳,控制台</translation>
     </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[preferredFirmwareClass].enumStrings</extracomment>
+      <location filename="../src/Settings/App.SettingsGroup.json"/>
+      <source>No preference,ArduPilot,PX4 Pro,Betaflight</source>
+      <translation>无偏好,ArduPilot,PX4 Pro,Betaflight</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[preferredFirmwareClass].keywords</extracomment>
+      <location filename="../src/Settings/App.SettingsGroup.json"/>
+      <source>firmware,ardupilot,px4,betaflight</source>
+      <translation>固件,ardupilot,px4,betaflight</translation>
+    </message>
   </context>
   <context>
     <name>AutoConnect.SettingsGroup.json</name>
@@ -8061,6 +8367,60 @@
       <source>force arm,arming,pre-arm</source>
       <translation>强制解锁,解锁,解锁前</translation>
     </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[buildingLevelHeight].label</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>Average Height for each level of the buildings</source>
+      <translation>建筑物每层的平均高度</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[buildingLevelHeight].shortDesc</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>Average floor-to-floor height, used for buildings that give a number of levels and no height.</source>
+      <translation>平均层高，用于只提供层数而不提供高度的建筑。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showRtkBaseStation].shortDesc</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>Mark the selected correction stream's base station on the Fly View map and draw a line to the active vehicle.</source>
+      <translation>在飞行视图地图上标记所选改正数据流的基准站，并绘制到当前载具的连线。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[osmFilePath].shortDesc</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>Path to an OpenStreetMap file with the buildings to show on the map in 3D.</source>
+      <translation>包含要在地图上以 3D 显示的建筑物的 OpenStreetMap 文件路径。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[osmFilePath].label</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>Path to the OSM file</source>
+      <translation>OSM 文件路径</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showRtkBaseStation].label</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>Show RTK base station on map</source>
+      <translation>在地图上显示 RTK 基准站</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[buildingLevelHeight].keywords</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>building height,3d buildings</source>
+      <translation>建筑高度,3d 建筑</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[osmFilePath].keywords</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>osm,openstreetmap,3d buildings</source>
+      <translation>osm,openstreetmap,3d 建筑</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showRtkBaseStation].keywords</extracomment>
+      <location filename="../src/Settings/FlyView.SettingsGroup.json"/>
+      <source>rtcm,gnss,baseline</source>
+      <translation>rtcm,gnss,基线</translation>
+    </message>
   </context>
   <context>
     <name>GPSCorrection.SettingsGroup.json</name>
@@ -8169,6 +8529,78 @@
       <source>UDP output port</source>
       <translation>UDP 输出端口</translation>
     </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[correctionVehicles].enumStrings</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>All vehicles,Active vehicle only</source>
+      <translation>所有载具,仅当前载具</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterPassword].label</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Caster password</source>
+      <translation>服务端密码</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterPort].label</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Caster port</source>
+      <translation>服务端端口</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[correctionSource].shortDesc</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Highest priority sends one fresh stream to vehicles, preferring the local base station, then NTRIP, then UDP. Choosing a source never falls back to another. UDP forwarding and the NTRIP caster send the same stream.</source>
+      <translation>“最高优先级”向载具发送一个最新数据流，优先本地基准站，其次 NTRIP，再次 UDP。选择某个来源后不会回退到其他来源。UDP 转发和 NTRIP 服务端发送的是同一数据流。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterEnabled].shortDesc</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Let other devices on the network receive the correction stream selected for vehicles as NTRIP clients.</source>
+      <translation>允许网络上的其他设备作为 NTRIP 客户端接收为载具选择的改正数据流。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterPassword].shortDesc</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Password that NTRIP clients need. They can use any username.</source>
+      <translation>NTRIP 客户端所需的密码。用户名可任意填写。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[correctionVehicles].shortDesc</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Send corrections on all eligible primary links or only the active vehicle's primary link. Other vehicles on the same link can also receive them.</source>
+      <translation>在所有符合条件的载具主链路上发送改正数据，或仅在当前载具的主链路上发送。同一链路上的其他载具也可能收到。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[correctionVehicles].label</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Send corrections to</source>
+      <translation>发送改正数据至</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterEnabled].label</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>Share corrections over NTRIP</source>
+      <translation>通过 NTRIP 共享改正数据</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterPort].shortDesc</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>TCP port that NTRIP clients connect to.</source>
+      <translation>NTRIP 客户端连接的 TCP 端口。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterPort].keywords; .QGC.MetaData.Facts[rtcmCasterPassword].keywords</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>caster,ntrip server</source>
+      <translation>服务端,ntrip 服务器</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[rtcmCasterEnabled].keywords</extracomment>
+      <location filename="../src/Settings/GPSCorrection.SettingsGroup.json"/>
+      <source>caster,ntrip server,share base</source>
+      <translation>服务端,ntrip 服务器,共享基准站</translation>
+    </message>
   </context>
   <context>
     <name>GimbalController.SettingsGroup.json</name>
@@ -8261,6 +8693,18 @@
       <location filename="../src/Settings/GimbalController.SettingsGroup.json"/>
       <source>Preserve yaw lock on position commands</source>
       <translation>位置指令保持偏航锁定</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[preserveYawLockOnPositionCommands].shortDesc; .QGC.MetaData.Facts[preserveYawLockOnPositionCommands].label</extracomment>
+      <location filename="../src/Settings/GimbalController.SettingsGroup.json"/>
+      <source>Keep Hold Heading on with Look Forward and Look Down</source>
+      <translation>使用“向前看”和“向下看”时保持“保持航向”开启</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[preserveYawLockOnPositionCommands].longDesc</extracomment>
+      <location filename="../src/Settings/GimbalController.SettingsGroup.json"/>
+      <source>When enabled, Look Forward and Look Down leave Hold Heading (yaw lock) as it is. Otherwise they turn it off, and the gimbal follows the vehicle.</source>
+      <translation>启用后，“向前看”和“向下看”会保持“保持航向”（偏航锁定）不变。否则会将其关闭，云台将跟随载具。</translation>
     </message>
   </context>
   <context>
@@ -8918,6 +9362,72 @@
       <source>GGA Send Interval</source>
       <translation>GGA 发送间隔</translation>
     </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripRequireVehicle].shortDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Connect only while a vehicle, or a GNSS receiver that takes corrections, is connected</source>
+      <translation>仅当已连接载具或接收改正数据的 GNSS 接收机时才连接</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripRequireVehicle].label</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Connect only with a vehicle</source>
+      <translation>仅在连接载具时连接</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripMountpoint].longDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Enter the stream name or use Browse to select a mountpoint before connecting.</source>
+      <translation>连接前请输入数据流名称或使用“浏览”选择挂载点。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripFailoverEnabled].label</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Fall back to saved casters</source>
+      <translation>回退到已保存的服务端</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripMountpoint].shortDesc; .QGC.MetaData.Facts[ntripMountpoint].label</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Mountpoint</source>
+      <translation>挂载点</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripSavedCasters].shortDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Saved NTRIP casters</source>
+      <translation>已保存的 NTRIP 服务端</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripSavedCasters].label</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Saved casters</source>
+      <translation>已保存的服务端</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripRequireVehicle].longDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Start streaming when a vehicle connects, or a GNSS receiver with Send corrections to this receiver turned on. Pause 10 seconds after the last one disconnects.</source>
+      <translation>在载具连接时开始推流，或当开启“向此接收机发送改正数据”的 GNSS 接收机连接时开始。最后一个断开后暂停 10 秒。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripFailoverEnabled].shortDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Try saved casters in order after three failed connection attempts.</source>
+      <translation>连接尝试失败三次后按顺序尝试已保存的服务端。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripFailoverEnabled].longDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Try the next saved caster after three consecutive temporary failures. Check the primary login and mountpoint if the caster rejects the request.</source>
+      <translation>连续三次临时故障后尝试下一个已保存的服务端。如果服务端拒绝请求，请检查主登录信息和挂载点。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[ntripUseTls].longDesc</extracomment>
+      <location filename="../src/Settings/NTRIP.SettingsGroup.json"/>
+      <source>Use TLS to encrypt the connection to the caster, including credentials and position reports.</source>
+      <translation>使用 TLS 加密到服务端的连接，包括凭据和位置报告。</translation>
+    </message>
   </context>
   <context>
     <name>OfflineMaps.SettingsGroup.json</name>
@@ -9370,6 +9880,138 @@
       <location filename="../src/Settings/RTK.SettingsGroup.json"/>
       <source>Compact RTCM corrections (MSM4)</source>
       <translation>精简 RTCM 改正数据(MSM4)</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[gcsHeadingOffset].shortDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Added to the heading of a dual-antenna GNSS receiver, clockwise, so that it matches the direction the ground station faces. Leave it at 0 if the receiver already corrects for how its antennas are mounted.</source>
+      <translation>按顺时针加到双天线 GNSS 接收机的航向上，使其与地面站朝向一致。如果接收机已根据天线安装方式进行了修正，请保持为 0。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[gcsHeadingOffset].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Antenna heading offset</source>
+      <translation>天线航向偏移</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[fixedBaseAntennaHeight].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Antenna height above mark</source>
+      <translation>高于标记点的天线高度</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[fixedBasePositionFormat].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Base position format</source>
+      <translation>基准站位置格式</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[savedBaseSites].shortDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Base positions saved under a name</source>
+      <translation>按名称保存的基准站位置</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[connectionType].longDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Bluetooth connects a Classic device using the Serial Port Profile. Serial connects a receiver on a local port. TCP connects a receiver's network port or a serial-to-TCP bridge. UDP listens for the output of a receiver QGroundControl does not configure.</source>
+      <translation>蓝牙通过串口配置文件连接经典设备。串口连接本地端口上的接收机。TCP 连接接收机的网络端口或串口转 TCP 桥接器。UDP 监听 QGroundControl 不配置的接收机输出。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[bluetoothAddress].shortDesc; .QGC.MetaData.Facts[bluetoothAddress].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Bluetooth device address</source>
+      <translation>蓝牙设备地址</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[bluetoothName].shortDesc; .QGC.MetaData.Facts[bluetoothName].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Bluetooth device name</source>
+      <translation>蓝牙设备名称</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[baseCorrectionConstellations].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Constellations in corrections</source>
+      <translation>改正数据中的星座</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[fixedBasePositionFormat].shortDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Coordinate format for the fixed base position</source>
+      <translation>固定基准站位置的坐标格式</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[savedBaseSites].longDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>JSON array of the saved base sites. Each entry holds name, latitude and longitude in degrees, altitude in meters above the WGS84 ellipsoid, accuracy and antenna height in meters.</source>
+      <translation>已保存基准站站点的 JSON 数组。每个条目包含名称、以度为单位的经纬度、以米为单位的 WGS84 椭球高、精度以及以米为单位的天线高度。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[fixedBasePositionFormat].enumStrings</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Latitude / longitude,ECEF X / Y / Z</source>
+      <translation>纬度/经度,ECEF X / Y / Z</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[savedBaseSites].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Saved base sites</source>
+      <translation>已保存的基准站站点</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[baseCorrectionConstellations].shortDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Select which observations to send to rovers. Sending fewer constellations uses less bandwidth. The receiver keeps tracking the same satellites.</source>
+      <translation>选择要发送给流动站的观测值。发送更少的星座会占用更少带宽。接收机会继续跟踪相同的卫星。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[sendCorrections].label</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Send corrections to this receiver</source>
+      <translation>向此接收机发送改正数据</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[sendCorrections].shortDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Sends the RTK corrections selected for vehicles to this receiver as well, for a more accurate ground station position. The receiver must support RTK and accept RTCM on this connection.</source>
+      <translation>同时将为载具选择的 RTK 改正数据发送到此接收机，以获得更准确的地面站位置。接收机必须支持 RTK 并在此连接上接受 RTCM。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[serialBaudRate].longDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Serial rate for an explicitly selected receiver. Auto (0) probes a configured base or listens for passive input at common rates without sending commands.</source>
+      <translation>显式选择接收机的串口速率。“自动 (0)”探测已配置的基准站，或在常用速率下监听被动输入，不发送命令。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[connectionType].enumStrings</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Serial,TCP,UDP,Bluetooth</source>
+      <translation>串口,TCP,UDP,蓝牙</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[gcsPositionSource].longDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Source of the ground station position. Best available prefers a usable receiver fix and falls back to this device. When a separate position receiver is enabled, only that receiver can supply the GNSS fix.</source>
+      <translation>地面站位置的来源。“最佳可用”优先使用可用的接收机定位，并回退到此设备。启用单独的位置接收机后，只有该接收机可以提供 GNSS 定位。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[fixedBaseAntennaHeight].shortDesc</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>Vertical distance from the surveyed mark to the antenna reference point. Leave at zero if the coordinates already describe the antenna.</source>
+      <translation>从测量标记点到天线参考点的垂直距离。如果坐标已描述天线，请保持为 0。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[gcsHeadingOffset].keywords</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>heading,dual antenna,moving base,gcs heading,offset</source>
+      <translation>航向,双天线,移动基准站,地面站航向,偏移</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[sendCorrections].keywords</extracomment>
+      <location filename="../src/Settings/RTK.SettingsGroup.json"/>
+      <source>rtk,rover,ntrip,rtcm,corrections</source>
+      <translation>rtk,rover,ntrip,rtcm,改正数据</translation>
     </message>
   </context>
   <context>
@@ -9879,6 +10521,30 @@
       <location filename="../src/Settings/RemoteID.SettingsGroup.json"/>
       <source>eu,class,ce marking</source>
       <translation>欧盟,等级,CE 标识</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[altitudeFixed].label</extracomment>
+      <location filename="../src/Settings/RemoteID.SettingsGroup.json"/>
+      <source>Altitude Fixed (WGS84 ellipsoid)</source>
+      <translation>固定高度（WGS84 椭球）</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[altitudeFixed].shortDesc</extracomment>
+      <location filename="../src/Settings/RemoteID.SettingsGroup.json"/>
+      <source>Fixed altitude above the WGS84 ellipsoid for operator location when not using live GNSS.</source>
+      <translation>不使用实时 GNSS 时，操作员位置在 WGS84 椭球上方的固定高度。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[altitudeFixed].longDesc</extracomment>
+      <location filename="../src/Settings/RemoteID.SettingsGroup.json"/>
+      <source>Fixed altitude to send on SYSTEM message, above the WGS84 ellipsoid. It can differ from the altitude above sea level by tens of meters.</source>
+      <translation>在 SYSTEM 消息中发送的固定高度，高于 WGS84 椭球。它可能与海拔高度相差数十米。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[locationType].enumStrings</extracomment>
+      <location filename="../src/Settings/RemoteID.SettingsGroup.json"/>
+      <source>Live GNSS,Fixed (not for FAA)</source>
+      <translation>实时 GNSS,固定（不适用于 FAA）</translation>
     </message>
   </context>
   <context>
@@ -10774,6 +11440,162 @@
       <location filename="../src/Settings/Video.SettingsGroup.json"/>
       <source>record,quality,file size,bit rate,usb camera,uvc,webcam,qt multimedia</source>
       <translation>录制,质量,文件大小,码率,USB 摄像头,网络摄像头,record,quality,file size,bit rate,usb camera,uvc,webcam,qt multimedia</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[acceptSelfSignedCertificates].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Accept self-signed certificates</source>
+      <translation>接受自签名证书</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[forcedAspectRatio].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Auto shows the video with the aspect ratio of its frames. For a camera whose video looks squeezed or stretched, choose the ratio of its picture: the video, and the photos taken of it, are then stretched to that ratio, before Rotation turns them. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Changing between Auto and a ratio restarts the video stream.</source>
+      <translation>“自动”按视频帧的宽高比显示视频。对于画面看起来被挤压或拉伸的相机，请选择其图像的宽高比：视频及从中拍摄的照片将先拉伸到该比例，再由“旋转”进行旋转。此设置适用于此处设置的视频源，不适用于载具相机公告的视频流，也不适用于 USB 相机。在“自动”和某个比例之间切换会重启视频流。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[acceptSelfSignedCertificates].shortDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Plays rtsps:// streams from servers with a self-signed certificate.</source>
+      <translation>播放使用自签名证书的服务器的 rtsps:// 视频流。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoRotation].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Rotates the video clockwise on screen and in screenshots, for a camera mounted on its side or upside down. It applies to the video source set here, not to streams a vehicle's camera announces nor to USB cameras. Recordings keep the stream's own orientation.</source>
+      <translation>在屏幕和截图中将视频顺时针旋转，适用于侧装或倒装的相机。此设置适用于此处设置的视频源，不适用于载具相机公告的视频流，也不适用于 USB 相机。录制文件保持视频流自身的朝向。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoRotation].shortDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Rotates the video clockwise, for a camera mounted on its side or upside down.</source>
+      <translation>将视频顺时针旋转，适用于侧装或倒装的相机。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoRotation].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Rotation</source>
+      <translation>旋转</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[saveTelemetrySubtitles].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Save Telemetry Subtitles</source>
+      <translation>保存遥测字幕</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[saveTelemetrySubtitles].shortDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Saves the telemetry shown while recording as a subtitle file beside each video recording.</source>
+      <translation>将录制时显示的遥测作为字幕文件保存在每个视频录制文件旁。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[saveTelemetrySubtitles].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Saves the values of the telemetry bar as a subtitle file (.ass) beside each video recording, which players show over the video. A change applies from the next recording file.</source>
+      <translation>将遥测栏的数值保存为每个视频录制文件旁的副字幕文件（.ass），播放器会在视频上显示。更改从下一个录制文件开始生效。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[trustedCertificates].shortDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Self-signed certificates trusted for rtsps:// video streams</source>
+      <translation>为 rtsps:// 视频流信任的自签名证书</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllCameras].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Show All Cameras</source>
+      <translation>显示所有相机</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllStreams].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Show All Streams of Each Camera</source>
+      <translation>显示每个相机的所有视频流</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllStreams].shortDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Show every stream of a camera in tiles, not only its current one.</source>
+      <translation>以平铺方式显示相机的每个视频流，而不仅是当前视频流。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllCameras].shortDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Show the video of the vehicle's other cameras in tiles, not only the current camera's.</source>
+      <translation>以平铺方式显示载具其他相机的视频，而不仅是当前相机的视频。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllStreams].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Shows each stream a MAVLink camera offers, such as its zoom and thermal streams, in a tile. When off, only the current stream of each camera is shown, and cameras aren't asked to send the others.</source>
+      <translation>以平铺方式显示 MAVLink 相机提供的每个视频流，例如变焦和热成像视频流。关闭时，仅显示每个相机的当前视频流，且不会要求相机发送其他视频流。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllCameras].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Shows the video of each MAVLink camera of the vehicle in a tile. When off, only the current camera's video is shown, and the other cameras aren't asked to send theirs.</source>
+      <translation>以平铺方式显示载具每个 MAVLink 相机的视频。关闭时，仅显示当前相机的视频，且不会要求其他相机发送其视频。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[acceptSelfSignedCertificates].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>The first self-signed certificate of each server is saved once its stream plays, and a different one is refused later. Turning this off forgets the saved certificates. When off, only certificates this system trusts are accepted. Qt Multimedia's player doesn't use this setting.</source>
+      <translation>每个服务器的第一个自签名证书会在其视频流成功播放后保存，之后不同的证书会被拒绝。关闭此选项会忘记已保存的证书。关闭时，仅接受本系统信任的证书。Qt Multimedia 的播放器不使用此设置。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[trustedCertificates].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Trusted video server certificates</source>
+      <translation>受信任的视频服务器证书</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoFit].label</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Video Scaling</source>
+      <translation>视频缩放</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoFit].longDesc</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Whole Picture shows all of the video, with black bars where its shape differs from the view's. Fill Window leaves no bars, and cuts off what doesn't fit.</source>
+      <translation>“完整画面”显示全部视频，视频形状与视图不同处会显示黑边。“填充窗口”不留黑边，并裁掉放不下的部分。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoFit].enumStrings</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>Whole Picture,Fill Window</source>
+      <translation>完整画面,填充窗口</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllCameras].keywords</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>multi-camera,second camera,tile,bandwidth</source>
+      <translation>多相机,第二相机,平铺,带宽</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[showAllStreams].keywords</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>multiple streams,thermal,tile,bandwidth</source>
+      <translation>多视频流,热成像,平铺,带宽</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[saveTelemetrySubtitles].keywords</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>record,subtitle,telemetry,ass</source>
+      <translation>录制,字幕,遥测,ass</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[videoRotation].keywords</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>rotate,rotation,orientation,portrait,sideways,upside down</source>
+      <translation>旋转,朝向,竖屏,侧装,倒装</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[acceptSelfSignedCertificates].keywords</extracomment>
+      <location filename="../src/Settings/Video.SettingsGroup.json"/>
+      <source>rtsps,tls,certificate,self-signed,secure,encryption</source>
+      <translation>rtsps,tls,证书,自签名,安全,加密</translation>
     </message>
   </context>
   <context>
@@ -12159,6 +12981,192 @@
       <location filename="../src/Vehicle/FactGroups/WindFact.json"/>
       <source>Wind Spd (vert)</source>
       <translation>风速（垂直）</translation>
+    </message>
+  </context>
+  <context>
+    <name>Camera.SettingsGroup.json</name>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoLapse].shortDesc</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Interval</source>
+      <translation>间隔</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoLapseCount].shortDesc</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Number of photos in a time lapse, 0 for no limit</source>
+      <translation>延时拍摄的照片数量，0 表示不限制</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoCaptureMode].label</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Photo Capture Mode</source>
+      <translation>照片拍摄模式</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoCaptureMode].enumStrings</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Single,Time Lapse</source>
+      <translation>单张,延时拍摄</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoLapse].label</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Time Lapse Interval</source>
+      <translation>延时拍摄间隔</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoLapseCount].label</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Time Lapse Photo Count</source>
+      <translation>延时拍摄照片数</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoLapse].longDesc</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Time between the photos of a time lapse.</source>
+      <translation>延时拍摄中相邻照片之间的时间。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[photoCaptureMode].shortDesc</extracomment>
+      <location filename="../src/Settings/Camera.SettingsGroup.json"/>
+      <source>Whether the shutter takes one photo or starts a time lapse</source>
+      <translation>快门是拍摄单张照片还是启动延时拍摄</translation>
+    </message>
+  </context>
+  <context>
+    <name>PositionReceiver.SettingsGroup.json</name>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[serialDevice].longDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Automatic RTK base discovery skips this USB device even when the position receiver is off. Forget the device to release it.</source>
+      <translation>即使位置接收机关闭，自动 RTK 基准站发现也会跳过此 USB 设备。忘记设备以释放它。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[serialBaudRate].shortDesc; .QGC.MetaData.Facts[serialBaudRate].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Baud rate</source>
+      <translation>波特率</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[connectionType].longDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Bluetooth connects a Classic device using the Serial Port Profile. Serial connects a receiver on a local port. TCP connects a receiver's network port or a serial-to-TCP bridge. UDP listens for the receiver's output.</source>
+      <translation>蓝牙通过串口配置文件连接经典设备。串口连接本地端口上的接收机。TCP 连接接收机的网络端口或串口转 TCP 桥接器。UDP 监听接收机的输出。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[bluetoothAddress].shortDesc; .QGC.MetaData.Facts[bluetoothAddress].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Bluetooth device address</source>
+      <translation>蓝牙设备地址</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[bluetoothName].shortDesc; .QGC.MetaData.Facts[bluetoothName].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Bluetooth device name</source>
+      <translation>蓝牙设备名称</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[tcpHost].longDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Host name or address of the receiver or serial-to-TCP bridge.</source>
+      <translation>接收机或串口转 TCP 桥接器的主机名或地址。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[udpPort].shortDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Listens on this local port for the receiver's output. The first sender is used until it stops sending. Use a port the GNSS receiver does not listen on.</source>
+      <translation>在此本地端口监听接收机的输出。使用第一个发送方直到其停止发送。请使用 GNSS 接收机未监听的端口。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[enabled].longDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>QGroundControl listens for NMEA, u-blox UBX or Septentrio SBF positions without configuring this receiver or forwarding its RTCM. Best available falls back to this device if the position receiver loses its fix. The receiver connects at startup and reconnects after a connection loss. Disconnect pauses automatic reconnection.</source>
+      <translation>QGroundControl 监听 NMEA、u-blox UBX 或 Septentrio SBF 位置，但不配置此接收机，也不转发其 RTCM。如果位置接收机丢失定位，“最佳可用”会回退到此设备。接收机在启动时连接，并在连接丢失后自动重连。断开连接会暂停自动重连。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[tcpPort].shortDesc; .QGC.MetaData.Facts[tcpPort].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Receiver TCP port</source>
+      <translation>接收机 TCP 端口</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[udpPort].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Receiver UDP port</source>
+      <translation>接收机 UDP 端口</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[connectionType].shortDesc; .QGC.MetaData.Facts[connectionType].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Receiver connection</source>
+      <translation>接收机连接</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[tcpHost].shortDesc; .QGC.MetaData.Facts[tcpHost].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Receiver host</source>
+      <translation>接收机主机</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[sendCorrections].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Send corrections to this receiver</source>
+      <translation>向此接收机发送改正数据</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[sendCorrections].shortDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Sends the RTK corrections selected for vehicles to this receiver as well, for a more accurate ground station position. The receiver must support RTK and accept RTCM on this connection.</source>
+      <translation>同时将为载具选择的 RTK 改正数据发送到此接收机，以获得更准确的地面站位置。接收机必须支持 RTK 并在此连接上接受 RTCM。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[serialDevice].shortDesc; .QGC.MetaData.Facts[serialDevice].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Serial device</source>
+      <translation>串口设备</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[serialBaudRate].longDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Serial rate of the position receiver. Auto (0) finds the rate by listening at the usual rates, without sending the receiver anything.</source>
+      <translation>位置接收机的串口速率。“自动 (0)”通过监听常用速率来发现速率，不向接收机发送任何内容。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[connectionType].enumStrings</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Serial,TCP,UDP,Bluetooth</source>
+      <translation>串口,TCP,UDP,蓝牙</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[tcpPort].longDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>TCP port of the receiver or serial-to-TCP bridge.</source>
+      <translation>接收机或串口转 TCP 桥接器的 TCP 端口。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[enabled].shortDesc</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Track the operator with a separate receiver. While enabled, the RTK base never supplies the ground station position, even if this receiver disconnects.</source>
+      <translation>使用单独的接收机跟踪操作员。启用后，即使此接收机断开，RTK 基准站也绝不提供地面站位置。</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[enabled].label</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>Use a position receiver</source>
+      <translation>使用位置接收机</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[enabled].keywords</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>position receiver,second receiver,gcs position,ground station position,nmea,external gps</source>
+      <translation>位置接收机,第二接收机,gcs 位置,地面站位置,nmea,外部 gps</translation>
+    </message>
+    <message>
+      <extracomment>.QGC.MetaData.Facts[sendCorrections].keywords</extracomment>
+      <location filename="../src/Settings/PositionReceiver.SettingsGroup.json"/>
+      <source>rtk,rover,ntrip,rtcm,corrections</source>
+      <translation>rtk,rover,ntrip,rtcm,改正数据</translation>
     </message>
   </context>
 </TS>
