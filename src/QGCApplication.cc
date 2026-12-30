@@ -501,8 +501,8 @@ void QGCApplication::showAppMessage(const QString& message, const QString& title
         QVariant varReturn;
         QVariant varMessage = QVariant::fromValue(message);
         QVariant varAdvice = QVariant::fromValue(advice);
-        QMetaObject::invokeMethod(
-            rootQmlObject, "_showMessageDialog", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, dialogTitle), Q_ARG(QVariant, varMessage), Q_ARG(QVariant, varAdvice));
+        QMetaObject::invokeMethod(rootQmlObject, "_showMessageDialogWithAdvice", Q_RETURN_ARG(QVariant, varReturn), Q_ARG(QVariant, dialogTitle), Q_ARG(QVariant, varMessage),
+                                  Q_ARG(QVariant, varAdvice));
     } else {
         // UI isn't ready yet
         _delayedAppMessages.append({dialogTitle, message, rawMessage});

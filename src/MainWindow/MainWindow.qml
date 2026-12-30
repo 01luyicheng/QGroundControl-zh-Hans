@@ -582,7 +582,7 @@ ApplicationWindow {
         y:                  ScreenTools.toolbarHeight + ScreenTools.defaultFontPixelHeight - topInset
         x:                  Math.round((mainWindow.width - width) * 0.5)
         width:              mainWindow.width  * 0.55
-        height:             criticalMessageColumn.height + _chromeHeight
+        height:             criticalVehicleMessageText.contentHeight + _adviceHeight + _chromeHeight
         topInset:           vehicleWarningHeading.height / 2
         topPadding:         padding + topInset
         modal:              false
@@ -596,6 +596,7 @@ ApplicationWindow {
 
         readonly property real _chromeHeight:   topInset + ScreenTools.defaultFontPixelHeight
         readonly property real _maxHeight:      mainWindow.height - y - ScreenTools.defaultFontPixelHeight
+        readonly property real _adviceHeight:   criticalAdviceSection.visible ? (criticalAdviceSection.implicitHeight + ScreenTools.defaultFontPixelHeight / 2) : 0
 
         function appendMessageIfRoom(message) {
             if (shownMessageCount >= maxShownMessages) {
@@ -603,7 +604,7 @@ ApplicationWindow {
             }
             const previousMessages = criticalVehicleMessage
             criticalVehicleMessage += "<br/>" + message
-            if (criticalMessageColumn.height + _chromeHeight > _maxHeight) {
+            if (criticalVehicleMessageText.contentHeight + _adviceHeight + _chromeHeight > _maxHeight) {
                 criticalVehicleMessage = previousMessages
                 return false
             }
