@@ -244,7 +244,12 @@ void ParameterManagerTest::_requestListMissingParamFail()
             paramManager->refreshAllParameters();
         }
         QVERIFY_SIGNAL_COUNT_WAIT(spyProgress, 1, TestTimeout::mediumMs());
-        QVERIFY(spyProgress.first().at(0).toFloat() > 0.0f);
+        // The initial-load retry refill can reset the progress to 0.0 before the spy is
+        // created (the >0 stream signals fire while _connectAndWaitForVehicle waits for the
+        // vehicle only), so the >0 assertion is only meaningful for the explicit refresh.
+        if (load == 2) {
+            QVERIFY(spyProgress.first().at(0).toFloat() > 0.0f);
+        }
         QVERIFY_NO_FAILURE(_finishIndexRetries(clock));
         QCOMPARE(_mockLink->paramRequestReadIndexLog().count(), load * ParameterManager::kMaxInitialLoadRetrySingleParam);
         QCOMPARE(paramManager->loadProgress(), 0.0);
