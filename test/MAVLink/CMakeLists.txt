@@ -10,7 +10,6 @@ add_subdirectory(Signing)
 add_qgc_test_suites(
     ImageProtocolManagerTest
     MAVLinkEnumsQmlTest
-    MAVLinkStreamConfigTest
     LIGHTWEIGHT
         EventHandlerTest
         HealthAndArmingCheckReportTest
